@@ -54,16 +54,24 @@ fun VideoStoryTheaterBox(
 ) {
     val context = LocalContext.current
     var showInlinePlayer by remember(story.id) { mutableStateOf(false) }
+    var webViewFailed by remember(story.id) { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     DisposableEffect(story.id) {
         onDispose {
-            webViewRef?.apply {
-                stopLoading()
-                loadUrl("about:blank")
-                destroy()
+            try {
+                webViewRef?.apply {
+                    stopLoading()
+                    loadUrl("about:blank")
+                    clearHistory()
+                    removeAllViews()
+                    destroy()
+                }
+            } catch (_: Throwable) {
+                // Safely ignore teardown errors on emulators without GPU render nodes
+            } finally {
+                webViewRef = null
             }
-            webViewRef = null
         }
     }
 
@@ -99,32 +107,62 @@ fun VideoStoryTheaterBox(
                     .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(28.dp))
             ) {
-                if (showInlinePlayer && story.hasDirectVideoId) {
+                if (showInlinePlayer && story.hasDirectVideoId && !webViewFailed) {
                     val html = remember(story.youtubeVideoId) { story.embedHtml().orEmpty() }
                     AndroidView(
                         factory = { ctx ->
-                            WebView(ctx).apply {
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                settings.mediaPlaybackRequiresUserGesture = false
-                                settings.loadWithOverviewMode = true
-                                settings.useWideViewPort = true
-                                settings.cacheMode = WebSettings.LOAD_DEFAULT
-                                webChromeClient = WebChromeClient()
-                                webViewClient = object : WebViewClient() {
-                                    override fun shouldOverrideUrlLoading(
-                                        view: WebView?,
-                                        request: WebResourceRequest?
-                                    ): Boolean = false
+                            try {
+                                WebView(ctx).apply {
+                                    settings.javaScriptEnabled = true
+                                    settings.domStorageEnabled = true
+                                    settings.mediaPlaybackRequiresUserGesture = false
+                                    settings.loadWithOverviewMode = true
+                                    settings.useWideViewPort = true
+                                    settings.cacheMode = WebSettings.LOAD_DEFAULT
+                                    if (!isHardwareAccelerated) {
+                                        setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+                                    }
+                                    webChromeClient = WebChromeClient()
+                                    webViewClient = object : WebViewClient() {
+                                        override fun shouldOverrideUrlLoading(
+                                            view: WebView?,
+                                            request: WebResourceRequest?
+                                        ): Boolean = false
+
+                                        override fun onReceivedError(
+                                            view: WebView?,
+                                            request: WebResourceRequest?,
+                                            error: android.webkit.WebResourceError?
+                                        ) {
+                                            if (request?.isForMainFrame == true) {
+                                                webViewFailed = true
+                                                showInlinePlayer = false
+                                            }
+                                        }
+
+                                        override fun onRenderProcessGone(
+                                            view: WebView?,
+                                            detail: android.webkit.RenderProcessGoneDetail?
+                                        ): Boolean {
+                                            // Prevent app crash if Chromium renderer dies (e.g. missing GPU rendernode)
+                                            webViewFailed = true
+                                            showInlinePlayer = false
+                                            return true
+                                        }
+                                    }
+                                    loadDataWithBaseURL(
+                                        "https://www.youtube-nocookie.com",
+                                        html,
+                                        "text/html",
+                                        "utf-8",
+                                        null
+                                    )
+                                    webViewRef = this
                                 }
-                                loadDataWithBaseURL(
-                                    "https://www.youtube-nocookie.com",
-                                    html,
-                                    "text/html",
-                                    "utf-8",
-                                    null
-                                )
-                                webViewRef = this
+                            } catch (_: Throwable) {
+                                webViewFailed = true
+                                showInlinePlayer = false
+                                android.view.View(ctx)
                             }
                         },
                         modifier = Modifier
