@@ -13,7 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,13 +25,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.CurriculumContent
 import com.example.model.AppLanguage
 import com.example.model.GameType
 import com.example.model.pick
-import com.example.ui.components.BouncyCard
-import com.example.ui.components.ChunkyButton
+import com.example.ui.components.*
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -39,10 +37,29 @@ import kotlinx.coroutines.delay
 fun GamesScreen(
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
+    onPlayNote: (Double) -> Unit,
     onGameWon: (gameId: String, stars: Int, msgAr: String, msgEn: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var activeGame by remember { mutableStateOf<GameType?>(null) }
+    var openXylophone by remember { mutableStateOf(false) }
+
+    if (openXylophone) {
+        MusicalXylophoneView(
+            language = language,
+            onPlayNote = onPlayNote,
+            onMelodyComplete = {
+                onGameWon(
+                    "music",
+                    10,
+                    "عازف مبدع! أتقنت لحن النجمة",
+                    "Amazing musician! You played Twinkle Star!"
+                )
+            },
+            onBack = { openXylophone = false }
+        )
+        return
+    }
 
     when (activeGame) {
         GameType.MEMORY -> MemoryGameView(
@@ -52,7 +69,7 @@ fun GamesScreen(
                 onGameWon(
                     GameType.MEMORY.id,
                     8,
-                    "ذاكرة بطل! انهيتها في $moves محاولة",
+                    "ذاكرة بطل! أنهيتها في $moves محاولة",
                     "Memory hero! Finished in $moves moves"
                 )
             },
@@ -78,8 +95,8 @@ fun GamesScreen(
                 onGameWon(
                     GameType.PUZZLE.id,
                     8,
-                    "عبقري الأنماط! +8 نجوم",
-                    "Pattern genius! +8 stars"
+                    "عبقري الأنماط! عمل رائع",
+                    "Pattern genius! Awesome job"
                 )
             },
             onBack = { activeGame = null }
@@ -93,20 +110,90 @@ fun GamesScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = language.pick("صالة الألعاب الذكية 🎮", "Brain Games Arcade 🎮"),
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = NoorInk
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.SportsEsports,
+                            containerColor = NoorTeal,
+                            size = 48.dp,
+                            iconSize = 26.dp
                         )
-                        Text(
-                            text = language.pick(
-                                "العب واكسب النجوم مع ألعاب الذاكرة والملاحظة والألغاز",
-                                "Play memory, observation & pattern puzzles to earn stars"
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NoorInkMuted
-                        )
+                        Column {
+                            Text(
+                                text = language.pick("صالة الألعاب والموسيقى", "Games & Music Arcade"),
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = NoorInk
+                            )
+                            Text(
+                                text = language.pick(
+                                    "تحديات ذكاء وموسيقى تفاعلية لتنمية التركيز",
+                                    "Brain games & musical studio to spark curiosity"
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NoorInkMuted
+                            )
+                        }
+                    }
+                }
+
+                // NEW: Featured Rainbow Musical Xylophone Card
+                item {
+                    BouncyCard(
+                        containerColor = NoorGold,
+                        lipColor = NoorGoldDark,
+                        cornerRadius = 28.dp,
+                        lipHeight = 6.dp,
+                        onClick = { openXylophone = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("game_card_xylophone")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Color.White.copy(alpha = 0.35f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Piano,
+                                    contentDescription = null,
+                                    tint = Color(0xFF7C2D12),
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Surface(color = Color(0xFF7C2D12), shape = CircleShape) {
+                                    Text(
+                                        text = language.pick("جديد", "NEW"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = language.pick("إكسيليفون النغمات", "Music Xylophone"),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Color(0xFF451A03),
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = language.pick("اعزف ألحاناً حقيقية أو تعلّم لحن النجمة", "Play real chimes or follow Twinkle Star"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFF78350F)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -130,12 +217,17 @@ fun GamesScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(RoundedCornerShape(22.dp))
+                                    .size(68.dp)
+                                    .clip(RoundedCornerShape(20.dp))
                                     .background(Color.White.copy(alpha = 0.24f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = game.emoji, fontSize = 38.sp)
+                                Icon(
+                                    imageVector = gameIcon(game),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(36.dp)
+                                )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -150,16 +242,19 @@ fun GamesScreen(
                                     color = Color.White.copy(alpha = 0.92f)
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Surface(
-                                    color = NoorGold,
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = language.pick("العب الآن +8 ⭐", "Play Now +8 ⭐"),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Color(0xFF7C2D12),
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                    )
+                                Surface(color = NoorGold, shape = CircleShape) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = language.pick("العب الآن +8", "Play Now +8"),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color(0xFF7C2D12)
+                                        )
+                                        Icon(Icons.Rounded.Star, contentDescription = null, tint = Color(0xFF7C2D12), modifier = Modifier.size(14.dp))
+                                    }
                                 }
                             }
                         }
@@ -212,7 +307,7 @@ private fun GameHeaderBar(
 
 private data class MemoryCardState(
     val id: Int,
-    val emoji: String,
+    val artCode: String,
     val isFlipped: Boolean = false,
     val isMatched: Boolean = false
 )
@@ -226,10 +321,9 @@ private fun MemoryGameView(
 ) {
     BackHandler { onBack() }
 
+    val pool = remember { listOf("lion", "rabbit", "panda", "fox", "owl", "butterfly") }
     fun createDeck(): List<MemoryCardState> =
-        (CurriculumContent.memoryEmojiPool + CurriculumContent.memoryEmojiPool)
-            .shuffled()
-            .mapIndexed { idx, emoji -> MemoryCardState(idx, emoji) }
+        (pool + pool).shuffled().mapIndexed { idx, code -> MemoryCardState(idx, code) }
 
     var deck by remember { mutableStateOf(createDeck()) }
     var firstFlippedId by remember { mutableStateOf<Int?>(null) }
@@ -237,7 +331,6 @@ private fun MemoryGameView(
     var lockBoard by remember { mutableStateOf(false) }
     var moves by remember { mutableIntStateOf(0) }
     var wonReported by remember { mutableStateOf(false) }
-
     val allMatched = deck.all { it.isMatched }
 
     LaunchedEffect(secondFlippedId) {
@@ -248,15 +341,11 @@ private fun MemoryGameView(
             val cardA = deck.first { it.id == aId }
             val cardB = deck.first { it.id == bId }
             delay(650L)
-            deck = if (cardA.emoji == cardB.emoji) {
+            deck = if (cardA.artCode == cardB.artCode) {
                 onSpeak(language.pick("رائع!", "Match!"), language.isArabic)
-                deck.map {
-                    if (it.id == aId || it.id == bId) it.copy(isMatched = true) else it
-                }
+                deck.map { if (it.id == aId || it.id == bId) it.copy(isMatched = true) else it }
             } else {
-                deck.map {
-                    if (it.id == aId || it.id == bId) it.copy(isFlipped = false) else it
-                }
+                deck.map { if (it.id == aId || it.id == bId) it.copy(isFlipped = false) else it }
             }
             firstFlippedId = null
             secondFlippedId = null
@@ -280,7 +369,7 @@ private fun MemoryGameView(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         GameHeaderBar(
-            title = language.pick("لعبة الذاكرة 🃏", "Memory Match 🃏"),
+            title = language.pick("لعبة الذاكرة", "Memory Match"),
             accent = NoorLavenderDark,
             onBack = onBack,
             trailing = {
@@ -297,31 +386,14 @@ private fun MemoryGameView(
             }
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            StatBadge(
-                label = language.pick("المحاولات", "Moves"),
-                value = moves.toString(),
-                bg = NoorSoftLavender,
-                color = NoorLavenderDark
-            )
-            StatBadge(
-                label = language.pick("الأزواج", "Matched"),
-                value = "\u200E${deck.count { it.isMatched } / 2}/6\u200E",
-                bg = NoorSoftMint,
-                color = NoorTealDark
-            )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            StatBadge(language.pick("المحاولات", "Moves"), moves.toString(), NoorSoftLavender, NoorLavenderDark)
+            StatBadge(language.pick("الأزواج", "Matched"), "\u200E${deck.count { it.isMatched } / 2}/6\u200E", NoorSoftMint, NoorTealDark)
         }
 
-        // 4x3 tactile flipping grid
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             deck.chunked(3).forEach { rowCards ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     rowCards.forEach { card ->
                         val revealed = card.isFlipped || card.isMatched
                         val rotation by animateFloatAsState(
@@ -345,9 +417,8 @@ private fun MemoryGameView(
                             onClick = {
                                 if (!lockBoard && !card.isFlipped && !card.isMatched) {
                                     deck = deck.map { if (it.id == card.id) it.copy(isFlipped = true) else it }
-                                    if (firstFlippedId == null) {
-                                        firstFlippedId = card.id
-                                    } else {
+                                    if (firstFlippedId == null) firstFlippedId = card.id
+                                    else {
                                         secondFlippedId = card.id
                                         moves++
                                     }
@@ -361,11 +432,18 @@ private fun MemoryGameView(
                                     cameraDistance = 12f * density
                                 }
                         ) {
-                            Text(
-                                text = if (revealed) card.emoji else "⭐",
-                                fontSize = if (revealed) 38.sp else 26.sp,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                if (revealed) {
+                                    VectorPictogram(code = card.artCode, size = 56.dp)
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.85f),
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -374,7 +452,7 @@ private fun MemoryGameView(
 
         if (allMatched) {
             ChunkyButton(
-                text = language.pick("العب مجدداً 🔄", "Play Again 🔄"),
+                text = language.pick("العب مجدداً", "Play Again"),
                 onClick = {
                     deck = createDeck()
                     firstFlippedId = null
@@ -384,12 +462,20 @@ private fun MemoryGameView(
                 },
                 containerColor = NoorMeadow,
                 lipColor = NoorMeadowDark,
+                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
         Spacer(modifier = Modifier.height(20.dp))
     }
 }
+
+private data class VectorOddRound(
+    val codes: List<String>,
+    val oddIndex: Int,
+    val hintAr: String,
+    val hintEn: String
+)
 
 @Composable
 private fun OddOneGameView(
@@ -400,11 +486,19 @@ private fun OddOneGameView(
 ) {
     BackHandler { onBack() }
 
-    val rounds = CurriculumContent.oddOneRounds
+    val rounds = remember {
+        listOf(
+            VectorOddRound(listOf("apple", "apple", "apple", "green_apple", "apple", "apple", "apple", "apple", "apple"), 3, "ابحث عن التفاحة الخضراء", "Find the green apple!"),
+            VectorOddRound(listOf("star", "star", "moon", "star", "star", "star", "star", "star", "star"), 2, "ابحث عن الهلال", "Spot the crescent moon!"),
+            VectorOddRound(listOf("blue_dot", "blue_dot", "blue_dot", "blue_dot", "yellow_dot", "blue_dot", "blue_dot", "blue_dot", "blue_dot"), 4, "أين الدائرة الصفراء؟", "Find the yellow circle!"),
+            VectorOddRound(listOf("fish", "fish", "planet", "fish", "fish", "fish", "fish", "fish", "fish"), 2, "من لا يعيش في البحر؟", "Which one isn't a fish?"),
+            VectorOddRound(listOf("flower", "flower", "flower", "flower", "flower", "flower", "sun", "flower", "flower"), 6, "ابحث عن الشمس المشرقة", "Spot the bright sun!")
+        )
+    }
+
     var roundIdx by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
     var wrongIdx by remember { mutableStateOf<Int?>(null) }
-
     val round = rounds[roundIdx.coerceIn(0, rounds.lastIndex)]
 
     Column(
@@ -416,11 +510,7 @@ private fun OddOneGameView(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        GameHeaderBar(
-            title = language.pick("الملاحظة السريعة 🔍", "Spot the Odd One 🔍"),
-            accent = NoorTealDark,
-            onBack = onBack
-        )
+        GameHeaderBar(language.pick("الملاحظة السريعة", "Spot the Odd One"), NoorTealDark, onBack)
 
         LinearProgressIndicator(
             progress = { if (finished) 1f else (roundIdx + 1) / rounds.size.toFloat() },
@@ -432,39 +522,17 @@ private fun OddOneGameView(
             trackColor = NoorSoftMint
         )
 
-        BouncyCard(
-            containerColor = NoorSoftMint,
-            lipColor = NoorTeal.copy(alpha = 0.4f),
-            cornerRadius = 24.dp,
-            lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = language.pick("أين الشكل المختلف؟", "Tap the one that looks different!"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = NoorInk
-                )
-                Text(
-                    text = language.pick(round.hintAr, round.hintEn),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NoorTealDark
-                )
+        BouncyCard(containerColor = NoorSoftMint, lipColor = NoorTeal.copy(alpha = 0.4f), cornerRadius = 24.dp, lipHeight = 4.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(language.pick("أين الشكل المختلف؟", "Tap the odd one out!"), style = MaterialTheme.typography.titleLarge, color = NoorInk)
+                Text(language.pick(round.hintAr, round.hintEn), style = MaterialTheme.typography.bodyMedium, color = NoorTealDark)
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            round.gridEmojis.chunked(3).forEachIndexed { r, rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    rowItems.forEachIndexed { c, emoji ->
+            round.codes.chunked(3).forEachIndexed { r, rowItems ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowItems.forEachIndexed { c, code ->
                         val flatIdx = r * 3 + c
                         val isWrong = wrongIdx == flatIdx
                         BouncyCard(
@@ -494,11 +562,9 @@ private fun OddOneGameView(
                                 .aspectRatio(1f)
                                 .testTag("odd_tile_$flatIdx")
                         ) {
-                            Text(
-                                text = emoji,
-                                fontSize = 44.sp,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                VectorPictogram(code = code, size = 56.dp)
+                            }
                         }
                     }
                 }
@@ -507,20 +573,25 @@ private fun OddOneGameView(
 
         if (finished) {
             ChunkyButton(
-                text = language.pick("العب مجدداً 🔄", "Play Again 🔄"),
-                onClick = {
-                    roundIdx = 0
-                    finished = false
-                    wrongIdx = null
-                },
+                text = language.pick("العب مجدداً", "Play Again"),
+                onClick = { roundIdx = 0; finished = false; wrongIdx = null },
                 containerColor = NoorTeal,
                 lipColor = NoorTealDark,
+                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
         Spacer(modifier = Modifier.height(20.dp))
     }
 }
+
+private data class VectorPatternRound(
+    val sequence: List<String>,
+    val options: List<String>,
+    val answer: String,
+    val tipAr: String,
+    val tipEn: String
+)
 
 @Composable
 private fun PatternPuzzleView(
@@ -531,11 +602,19 @@ private fun PatternPuzzleView(
 ) {
     BackHandler { onBack() }
 
-    val rounds = CurriculumContent.patternRounds
+    val rounds = remember {
+        listOf(
+            VectorPatternRound(listOf("apple", "banana", "apple", "banana", "?"), listOf("apple", "berry", "orange"), "apple", "تفاحة ثم موزة بالتناوب", "Apple then banana!"),
+            VectorPatternRound(listOf("star", "star", "moon", "star", "star", "?"), listOf("sun", "moon", "star"), "moon", "نجمتان ثم هلال", "Two stars then a moon!"),
+            VectorPatternRound(listOf("blue_dot", "green_dot", "yellow_dot", "blue_dot", "green_dot", "?"), listOf("red_dot", "yellow_dot", "blue_dot"), "yellow_dot", "أزرق، أخضر، أصفر", "Blue, green, then yellow!"),
+            VectorPatternRound(listOf("lion", "rabbit", "lion", "rabbit", "?"), listOf("lion", "panda", "owl"), "lion", "أسد ثم أرنب بالتناوب", "Lion, rabbit, lion..."),
+            VectorPatternRound(listOf("triangle", "diamond", "triangle", "diamond", "?"), listOf("blue_dot", "triangle", "green_dot"), "triangle", "مثلث ثم معيّن", "Triangle then diamond!")
+        )
+    }
+
     var roundIdx by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
     var wrongOpt by remember { mutableStateOf<String?>(null) }
-
     val round = rounds[roundIdx.coerceIn(0, rounds.lastIndex)]
 
     Column(
@@ -547,11 +626,7 @@ private fun PatternPuzzleView(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        GameHeaderBar(
-            title = language.pick("الألغاز والأنماط 🧩", "Pattern Puzzle 🧩"),
-            accent = NoorCoralDark,
-            onBack = onBack
-        )
+        GameHeaderBar(language.pick("الألغاز والأنماط", "Pattern Puzzle"), NoorCoralDark, onBack)
 
         LinearProgressIndicator(
             progress = { if (finished) 1f else (roundIdx + 1) / rounds.size.toFloat() },
@@ -563,56 +638,40 @@ private fun PatternPuzzleView(
             trackColor = NoorSoftPeach
         )
 
-        BouncyCard(
-            containerColor = NoorSoftPeach,
-            lipColor = NoorCoral.copy(alpha = 0.4f),
-            cornerRadius = 26.dp,
-            lipHeight = 5.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        BouncyCard(containerColor = NoorSoftPeach, lipColor = NoorCoral.copy(alpha = 0.4f), cornerRadius = 26.dp, lipHeight = 5.dp, modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = language.pick("أكمل النمط التالي!", "Complete the pattern!"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = NoorInk
-                )
+                Text(language.pick("أكمل النمط التالي", "Complete the pattern!"), style = MaterialTheme.typography.titleLarge, color = NoorInk)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    round.sequence.forEach { symbol ->
+                    round.sequence.forEach { code ->
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (symbol == "❓") NoorGold else NoorWarmSurface),
+                                .background(if (code == "?") NoorGold else NoorWarmSurface),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = symbol, fontSize = 26.sp)
+                            if (code == "?") {
+                                Icon(Icons.Rounded.QuestionMark, contentDescription = null, tint = Color(0xFF7C2D12), modifier = Modifier.size(26.dp))
+                            } else {
+                                VectorPictogram(code = code, size = 34.dp)
+                            }
                         }
                     }
                 }
-                Text(
-                    text = language.pick(round.tipAr, round.tipEn),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NoorCoralDark,
-                    textAlign = TextAlign.Center
-                )
+                Text(language.pick(round.tipAr, round.tipEn), style = MaterialTheme.typography.bodyMedium, color = NoorCoralDark, textAlign = TextAlign.Center)
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             round.options.forEach { option ->
                 val isWrong = wrongOpt == option
                 BouncyCard(
@@ -637,29 +696,22 @@ private fun PatternPuzzleView(
                             }
                         }
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(92.dp)
+                    modifier = Modifier.weight(1f).height(94.dp)
                 ) {
-                    Text(
-                        text = option,
-                        fontSize = 42.sp,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        VectorPictogram(code = option, size = 54.dp)
+                    }
                 }
             }
         }
 
         if (finished) {
             ChunkyButton(
-                text = language.pick("العب مجدداً 🔄", "Play Again 🔄"),
-                onClick = {
-                    roundIdx = 0
-                    finished = false
-                    wrongOpt = null
-                },
+                text = language.pick("العب مجدداً", "Play Again"),
+                onClick = { roundIdx = 0; finished = false; wrongOpt = null },
                 containerColor = NoorCoral,
                 lipColor = NoorCoralDark,
+                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -669,10 +721,7 @@ private fun PatternPuzzleView(
 
 @Composable
 private fun StatBadge(label: String, value: String, bg: Color, color: Color) {
-    Surface(
-        color = bg,
-        shape = RoundedCornerShape(18.dp)
-    ) {
+    Surface(color = bg, shape = RoundedCornerShape(18.dp)) {
         Column(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally

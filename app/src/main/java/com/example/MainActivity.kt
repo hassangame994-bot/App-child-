@@ -46,6 +46,9 @@ private fun NoorKidsApp(
     viewModel: NoorViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
+    val spokenRange by viewModel.spokenRange.collectAsStateWithLifecycle()
+    val slowNarration by viewModel.slowNarration.collectAsStateWithLifecycle()
     val lang = uiState.language
 
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
@@ -207,15 +210,35 @@ private fun NoorKidsApp(
                                                 activeSubject = subject
                                             },
                                             onStoriesShortcut = {
-                                                viewModel.audioEngine.playPop()
+                                                viewModel.playPageTurn()
                                                 currentTab = AppTab.STORIES
+                                            },
+                                            onGamesShortcut = {
+                                                viewModel.audioEngine.playPop()
+                                                currentTab = AppTab.GAMES
+                                            },
+                                            onMascotTap = {
+                                                viewModel.playSparkle()
+                                                viewModel.speak(
+                                                    lang.pick(
+                                                        "أهلاً يا بطل! هيا نكتشف ونتعلم معاً اليوم",
+                                                        "Hi superstar! Let's explore and learn together!"
+                                                    ),
+                                                    lang.isArabic
+                                                )
                                             },
                                             onClaimMission = viewModel::claimMission
                                         )
                                         AppTab.STORIES -> StoriesScreen(
                                             language = lang,
+                                            isSpeaking = isSpeaking,
+                                            spokenRange = spokenRange,
+                                            slowNarration = slowNarration,
+                                            onToggleSlowNarration = viewModel::toggleSlowNarration,
                                             onSpeak = viewModel::speak,
                                             onStopSpeaking = viewModel::stopSpeaking,
+                                            onPlaySparkle = viewModel::playSparkle,
+                                            onPlayPageTurn = viewModel::playPageTurn,
                                             onStoryFinished = {
                                                 viewModel.completeActivity(
                                                     subjectId = "stories",
@@ -230,6 +253,7 @@ private fun NoorKidsApp(
                                         AppTab.GAMES -> GamesScreen(
                                             language = lang,
                                             onSpeak = viewModel::speak,
+                                            onPlayNote = viewModel::playNote,
                                             onGameWon = { _, stars, msgAr, msgEn ->
                                                 viewModel.completeActivity(
                                                     subjectId = "games",
@@ -241,7 +265,13 @@ private fun NoorKidsApp(
                                                 )
                                             }
                                         )
-                                        AppTab.REWARDS -> RewardsScreen(uiState = uiState)
+                                        AppTab.REWARDS -> RewardsScreen(
+                                            uiState = uiState,
+                                            onStickerTap = { stickerName ->
+                                                viewModel.playSparkle()
+                                                viewModel.speak(stickerName, lang.isArabic)
+                                            }
+                                        )
                                     }
                                 }
                             }

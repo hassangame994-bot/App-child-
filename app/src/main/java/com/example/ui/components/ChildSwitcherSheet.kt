@@ -1,19 +1,18 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.local.ChildProfileEntity
 import com.example.model.AppLanguage
 import com.example.model.pick
@@ -41,7 +40,7 @@ fun ChildSwitcherSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = language.pick("من سيتعلم اليوم؟ 🌟", "Who's learning today? 🌟"),
+                text = language.pick("من سيتعلم اليوم؟", "Who's learning today?"),
                 style = MaterialTheme.typography.headlineMedium,
                 color = NoorInk
             )
@@ -61,7 +60,7 @@ fun ChildSwitcherSheet(
                         .border(
                             width = if (isSelected) 2.dp else 0.dp,
                             color = if (isSelected) NoorCoral else Color.Transparent,
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+                            shape = RoundedCornerShape(22.dp)
                         )
                 ) {
                     Row(
@@ -71,25 +70,29 @@ fun ChildSwitcherSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Color(child.avatarColorHex)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = child.avatarEmoji, fontSize = 26.sp)
-                        }
+                        ChildAvatarArt(
+                            avatarId = child.avatarEmoji,
+                            colorHex = child.avatarColorHex,
+                            size = 48.dp
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = child.name, style = MaterialTheme.typography.titleLarge, color = NoorInk)
-                            Text(
-                                text = language.pick(
-                                    "${child.age} سنوات • ⭐ ${child.stars} نجمة",
-                                    "Age ${child.age} • ⭐ ${child.stars} stars"
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NoorInkMuted
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = language.pick("${child.age} سنوات •", "Age ${child.age} •"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = NoorInkMuted
+                                )
+                                Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGold, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = "${child.stars}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = NoorInkMuted
+                                )
+                            }
                         }
                         if (isSelected) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = NoorCoral)
@@ -98,13 +101,14 @@ fun ChildSwitcherSheet(
                 }
             }
             ChunkyButton(
-                text = language.pick("إدارة الأطفال من بوابة ولي الأمر 🔒", "Manage kids in Parent Gate 🔒"),
+                text = language.pick("إدارة الأطفال من بوابة ولي الأمر", "Manage kids in Parent Gate"),
                 onClick = {
                     onDismiss()
                     onOpenParentDashboard()
                 },
                 containerColor = NoorLavender,
                 lipColor = NoorLavenderDark,
+                leadingIcon = { Icon(Icons.Rounded.Shield, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp)) },
                 modifier = Modifier.fillMaxWidth()
             )
         }

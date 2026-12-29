@@ -253,6 +253,23 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    val isSpeaking: StateFlow<Boolean> = audioEngine.isSpeaking
+    val spokenRange: StateFlow<IntRange?> = audioEngine.spokenRange
+
+    private val _slowNarration = MutableStateFlow(false)
+    val slowNarration: StateFlow<Boolean> = _slowNarration.asStateFlow()
+
+    fun toggleSlowNarration() {
+        val next = !_slowNarration.value
+        _slowNarration.value = next
+        audioEngine.slowNarration = next
+        audioEngine.playPop()
+    }
+
+    fun playSparkle() = audioEngine.playSparkle()
+    fun playPageTurn() = audioEngine.playPageTurn()
+    fun playNote(freqHz: Double) = audioEngine.playNote(freqHz)
+
     fun speak(text: String, isArabic: Boolean = uiState.value.language.isArabic) {
         audioEngine.speak(text, isArabic)
     }

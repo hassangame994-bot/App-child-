@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.local.ChildProfileEntity
 import com.example.model.AppLanguage
 import com.example.model.pick
@@ -52,7 +51,6 @@ fun PlayfulBackground(
             .fillMaxSize()
             .background(NoorCreamBg)
             .drawBehind {
-                // Soft warm sunshine & oasis sky clouds in background
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0x55FFD6A5), Color.Transparent),
@@ -85,9 +83,6 @@ fun PlayfulBackground(
     )
 }
 
-/**
- * Tactile 3D storybook card with bottom lip bevel and gentle spring press animation.
- */
 @Composable
 fun BouncyCard(
     modifier: Modifier = Modifier,
@@ -189,7 +184,7 @@ fun TopKidHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // Active child pill (tap to switch child profile)
+        // Active child pill with crisp vector avatar
         Surface(
             onClick = onChildClick,
             shape = CircleShape,
@@ -205,18 +200,11 @@ fun TopKidHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color(activeChild?.avatarColorHex ?: 0xFFFF6B4AL)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = activeChild?.avatarEmoji ?: "🦁",
-                        fontSize = 18.sp
-                    )
-                }
+                ChildAvatarArt(
+                    avatarId = activeChild?.avatarEmoji ?: "lion",
+                    colorHex = activeChild?.avatarColorHex ?: 0xFFFF6B4AL,
+                    size = 34.dp
+                )
                 Column {
                     Text(
                         text = activeChild?.name ?: language.pick("بطل", "Hero"),
@@ -224,12 +212,23 @@ fun TopKidHeader(
                         color = NoorInk,
                         maxLines = 1
                     )
-                    Text(
-                        text = "⭐ ${activeChild?.stars ?: 0}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = NoorGoldDark,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = NoorGold,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "${activeChild?.stars ?: 0}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NoorGoldDark,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -244,7 +243,6 @@ fun TopKidHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Language live toggle (AR / EN)
             Surface(
                 onClick = onToggleLanguage,
                 shape = CircleShape,
@@ -267,7 +265,6 @@ fun TopKidHeader(
                 }
             }
 
-            // Sound toggle
             IconButton(
                 onClick = onToggleSound,
                 modifier = Modifier.testTag("toggle_sound_button")
@@ -280,7 +277,6 @@ fun TopKidHeader(
                 )
             }
 
-            // Parental Gate Lock button
             IconButton(
                 onClick = onParentGateClick,
                 modifier = Modifier.testTag("parent_gate_button")
@@ -318,9 +314,10 @@ fun CelebrationOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.25f)),
+                .background(Color.Black.copy(alpha = 0.28f)),
             contentAlignment = Alignment.Center
         ) {
+            ConfettiLayer()
             BouncyCard(
                 containerColor = NoorWarmSurface,
                 lipColor = NoorGoldDark,
@@ -337,7 +334,7 @@ fun CelebrationOverlay(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(text = "🌟🎉🌟", fontSize = 40.sp)
+                    NoorMascot(size = 86.dp)
                     Text(
                         text = language.pick(state.messageAr, state.messageEn),
                         style = MaterialTheme.typography.headlineMedium,
@@ -348,13 +345,19 @@ fun CelebrationOverlay(
                         color = NoorSoftLemon,
                         shape = CircleShape
                     ) {
-                        Text(
-                            text = "+${state.stars} ⭐",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = NoorGoldDark,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGoldDark, modifier = Modifier.size(22.dp))
+                            Text(
+                                text = "+${state.stars}",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = NoorGoldDark,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                 }
             }

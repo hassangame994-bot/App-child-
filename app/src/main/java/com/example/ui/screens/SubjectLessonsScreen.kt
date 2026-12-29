@@ -14,8 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,8 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CurriculumContent
 import com.example.model.*
-import com.example.ui.components.BouncyCard
-import com.example.ui.components.ChunkyButton
+import com.example.ui.components.*
 import com.example.ui.theme.*
 
 @Composable
@@ -50,7 +49,6 @@ fun SubjectLessonsScreen(
             .widthIn(max = 680.dp)
             .padding(horizontal = 16.dp)
     ) {
-        // Header bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -58,10 +56,7 @@ fun SubjectLessonsScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.testTag("lesson_back_button")
-            ) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("lesson_back_button")) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -83,7 +78,12 @@ fun SubjectLessonsScreen(
                     .background(subject.accent),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = subject.emoji, fontSize = 22.sp)
+                Icon(
+                    imageVector = subjectIcon(subject),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -130,15 +130,16 @@ private fun LettersPlayground(
     onEarnReward: (String, Int, Int, String, String) -> Unit
 ) {
     var showArabicScript by remember(language) { mutableStateOf(language.isArabic) }
+    var tracingMode by remember { mutableStateOf(false) }
     val letters = if (showArabicScript) CurriculumContent.arabicLetters else CurriculumContent.englishLetters
     var selected by remember(showArabicScript) { mutableStateOf(letters.first()) }
     val learnedIds = remember { mutableStateListOf<String>() }
 
     Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Script switcher pills
+        // Script switcher
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -165,133 +166,201 @@ private fun LettersPlayground(
             )
         }
 
-        // Featured Letter Hero Card
-        BouncyCard(
-            containerColor = if (showArabicScript) NoorSoftPeach else NoorSoftSky,
-            lipColor = if (showArabicScript) NoorCoral.copy(alpha = 0.4f) else NoorOcean.copy(alpha = 0.4f),
-            cornerRadius = 28.dp,
-            lipHeight = 6.dp,
-            onClick = {
-                val phrase = if (selected.isArabicScript) {
-                    "${selected.nameAr}، ${selected.wordAr}"
-                } else {
-                    "${selected.symbol}, ${selected.wordEn}"
-                }
-                onSpeak(phrase, selected.isArabicScript)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("letter_hero_card")
+        // Listen vs Finger Tracing toggle
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            val accent = if (showArabicScript) NoorCoral else NoorOcean
+            Surface(
+                onClick = { tracingMode = false },
+                color = if (!tracingMode) accent.copy(alpha = 0.16f) else NoorWarmSurface,
+                shape = CircleShape,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, if (!tracingMode) accent else NoorOutline, CircleShape)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = if (!tracingMode) accent else NoorInkMuted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = language.pick("استمع وتعلم", "Listen"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (!tracingMode) accent else NoorInkMuted
+                    )
+                }
+            }
+            Surface(
+                onClick = { tracingMode = true },
+                color = if (tracingMode) accent.copy(alpha = 0.16f) else NoorWarmSurface,
+                shape = CircleShape,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, if (tracingMode) accent else NoorOutline, CircleShape)
+                    .testTag("letter_tracing_tab")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Rounded.Draw, contentDescription = null, tint = if (tracingMode) accent else NoorInkMuted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = language.pick("تتبّع بإصبعك", "Trace"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (tracingMode) accent else NoorInkMuted
+                    )
+                }
+            }
+        }
+
+        val activeAccent = if (showArabicScript) NoorCoral else NoorOcean
+        val activeAccentDark = if (showArabicScript) NoorCoralDark else NoorOceanDark
+
+        if (tracingMode) {
+            LetterTracingPad(
+                letter = selected,
+                accent = activeAccent,
+                language = language,
+                onCompleted = {
+                    if (!learnedIds.contains("trace_${selected.id}")) {
+                        learnedIds.add("trace_${selected.id}")
+                        onEarnReward(
+                            SubjectId.LETTERS.id,
+                            5,
+                            20,
+                            "خط رائع! كتبت حرف ${selected.symbol}",
+                            "Awesome writing! You traced ${selected.symbol}"
+                        )
+                    }
+                }
+            )
+        } else {
+            BouncyCard(
+                containerColor = if (showArabicScript) NoorSoftPeach else NoorSoftSky,
+                lipColor = activeAccent.copy(alpha = 0.4f),
+                cornerRadius = 28.dp,
+                lipHeight = 6.dp,
+                onClick = {
+                    val phrase = if (selected.isArabicScript) "${selected.nameAr}، ${selected.wordAr}" else "${selected.symbol}, ${selected.wordEn}"
+                    onSpeak(phrase, selected.isArabicScript)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .testTag("letter_hero_card")
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(86.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(NoorWarmSurface),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = selected.symbol,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (showArabicScript) NoorCoral else NoorOcean
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = selected.emoji, fontSize = 44.sp)
-                    Text(
-                        text = if (selected.isArabicScript) selected.wordAr else selected.wordEn,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = NoorInk,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = if (selected.isArabicScript) selected.wordEn else selected.wordAr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NoorInkMuted
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconButton(
-                        onClick = {
-                            val phrase = if (selected.isArabicScript) {
-                                "${selected.nameAr}، ${selected.wordAr}"
-                            } else {
-                                "${selected.symbol}, ${selected.wordEn}"
-                            }
-                            onSpeak(phrase, selected.isArabicScript)
-                        }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(if (showArabicScript) NoorCoral else NoorOcean),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.VolumeUp,
-                                contentDescription = language.pick("استمع", "Listen"),
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = {
-                            if (!learnedIds.contains(selected.id)) {
-                                learnedIds.add(selected.id)
-                                onEarnReward(
-                                    SubjectId.LETTERS.id,
-                                    3,
-                                    15,
-                                    "رائع! تعلمت حرف ${selected.symbol}!",
-                                    "Yay! You learned letter ${selected.symbol}!"
-                                )
-                            } else {
-                                onSpeak(
-                                    if (selected.isArabicScript) selected.wordAr else selected.wordEn,
-                                    selected.isArabicScript
-                                )
-                            }
-                        },
-                        shape = CircleShape,
-                        color = if (learnedIds.contains(selected.id)) NoorMeadow else NoorGold,
+                    Box(
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("letter_learned_button")
+                            .size(84.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(NoorWarmSurface),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (learnedIds.contains(selected.id)) "✓" else "+3⭐",
-                            color = if (learnedIds.contains(selected.id)) Color.White else Color(0xFF7C2D12),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            text = selected.symbol,
+                            fontSize = 48.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = activeAccent
                         )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        VectorPictogram(code = selected.emoji, size = 46.dp)
+                        Text(
+                            text = if (selected.isArabicScript) selected.wordAr else selected.wordEn,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = NoorInk,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = if (selected.isArabicScript) selected.wordEn else selected.wordAr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NoorInkMuted
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IconButton(
+                            onClick = {
+                                val phrase = if (selected.isArabicScript) "${selected.nameAr}، ${selected.wordAr}" else "${selected.symbol}, ${selected.wordEn}"
+                                onSpeak(phrase, selected.isArabicScript)
+                            }
+                        ) {
+                            IconBadge(Icons.Rounded.VolumeUp, activeAccent, size = 42.dp, iconSize = 22.dp)
+                        }
+                        Surface(
+                            onClick = {
+                                if (!learnedIds.contains(selected.id)) {
+                                    learnedIds.add(selected.id)
+                                    onEarnReward(
+                                        SubjectId.LETTERS.id,
+                                        3,
+                                        15,
+                                        "رائع! تعلمت حرف ${selected.symbol}",
+                                        "You learned letter ${selected.symbol}!"
+                                    )
+                                } else {
+                                    onSpeak(
+                                        if (selected.isArabicScript) selected.wordAr else selected.wordEn,
+                                        selected.isArabicScript
+                                    )
+                                }
+                            },
+                            shape = CircleShape,
+                            color = if (learnedIds.contains(selected.id)) NoorMeadow else NoorGold,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("letter_learned_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (learnedIds.contains(selected.id)) Icons.Rounded.Check else Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = if (learnedIds.contains(selected.id)) Color.White else Color(0xFF7C2D12),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                if (!learnedIds.contains(selected.id)) {
+                                    Text(
+                                        text = "+3",
+                                        color = Color(0xFF7C2D12),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Interactive Letter Grid
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 72.dp),
+            columns = GridCells.Adaptive(minSize = 68.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
@@ -299,15 +368,15 @@ private fun LettersPlayground(
         ) {
             items(letters, key = { it.id }) { card ->
                 val isSelected = selected.id == card.id
-                val isLearned = learnedIds.contains(card.id)
+                val isLearned = learnedIds.contains(card.id) || learnedIds.contains("trace_${card.id}")
                 BouncyCard(
                     containerColor = when {
-                        isSelected -> if (showArabicScript) NoorCoral else NoorOcean
+                        isSelected -> activeAccent
                         isLearned -> NoorSoftMint
                         else -> NoorWarmSurface
                     },
                     lipColor = when {
-                        isSelected -> if (showArabicScript) NoorCoralDark else NoorOceanDark
+                        isSelected -> activeAccentDark
                         isLearned -> NoorTeal.copy(alpha = 0.4f)
                         else -> NoorOutline
                     },
@@ -318,21 +387,14 @@ private fun LettersPlayground(
                         val phrase = if (card.isArabicScript) "${card.nameAr}، ${card.wordAr}" else "${card.symbol}, ${card.wordEn}"
                         onSpeak(phrase, card.isArabicScript)
                     },
-                    modifier = Modifier.height(74.dp)
+                    modifier = Modifier.height(68.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = card.symbol,
-                            fontSize = 26.sp,
+                            fontSize = 28.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (isSelected) Color.White else NoorInk
-                        )
-                        Text(
-                            text = card.emoji,
-                            fontSize = 14.sp
                         )
                     }
                 }
@@ -395,24 +457,19 @@ private fun MathPlayground(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     IconButton(
-                        onClick = {
-                            onSpeak(
-                                language.pick(current.promptAr, current.promptEn),
-                                language.isArabic
-                            )
-                        }
+                        onClick = { onSpeak(language.pick(current.promptAr, current.promptEn), language.isArabic) }
                     ) {
                         Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = NoorOcean)
                     }
                 }
 
-                // Visual object equation
+                // Crisp vector counting groups
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    EmojiGroupBox(current.leftEmoji, current.leftCount, NoorSoftSky)
+                    VectorGroupBox(current.leftEmoji, current.leftCount, NoorSoftSky)
                     Text(
                         text = current.operator,
                         fontSize = 36.sp,
@@ -420,15 +477,12 @@ private fun MathPlayground(
                         color = NoorOcean,
                         modifier = Modifier.padding(horizontal = 10.dp)
                     )
-                    EmojiGroupBox(current.leftEmoji, current.rightCount, NoorSoftPeach)
+                    VectorGroupBox(current.leftEmoji, current.rightCount, NoorSoftPeach)
                 }
 
-                Surface(
-                    color = NoorSoftLemon,
-                    shape = RoundedCornerShape(18.dp)
-                ) {
+                Surface(color = NoorSoftLemon, shape = RoundedCornerShape(18.dp)) {
                     Text(
-                        text = "${current.leftCount}  ${current.operator}  ${current.rightCount}  =  ?",
+                        text = "\u200E${current.leftCount}  ${current.operator}  ${current.rightCount}  =  ?\u200E",
                         style = MaterialTheme.typography.headlineLarge,
                         color = NoorInk,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
@@ -437,7 +491,6 @@ private fun MathPlayground(
             }
         }
 
-        // Answer grid (2x2 big chunky buttons)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             current.options.chunked(2).forEach { rowItems ->
                 Row(
@@ -464,10 +517,7 @@ private fun MathPlayground(
                                     index++
                                 } else {
                                     wrongChoice = option
-                                    onSpeak(
-                                        language.pick("حاول مرة أخرى يا بطل", "Try again, superstar!"),
-                                        language.isArabic
-                                    )
+                                    onSpeak(language.pick("حاول مرة أخرى يا بطل", "Try again, superstar!"), language.isArabic)
                                 }
                             },
                             modifier = Modifier
@@ -490,7 +540,7 @@ private fun MathPlayground(
 
         if (wrongChoice != null) {
             Text(
-                text = language.pick("قريب جداً! عُدّ الأشكال مرة أخرى 😊", "So close! Try counting again 😊"),
+                text = language.pick("قريب جداً! عُدّ الأشكال مرة أخرى", "So close! Count the shapes again"),
                 style = MaterialTheme.typography.titleMedium,
                 color = NoorRose
             )
@@ -500,21 +550,17 @@ private fun MathPlayground(
 }
 
 @Composable
-private fun EmojiGroupBox(emoji: String, count: Int, bg: Color) {
-    Surface(
-        color = bg,
-        shape = RoundedCornerShape(20.dp)
-    ) {
+private fun VectorGroupBox(code: String, count: Int, bg: Color) {
+    Surface(color = bg, shape = RoundedCornerShape(20.dp)) {
         Column(
             modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            val rows = List(count) { emoji }.chunked(3)
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            List(count) { code }.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { item ->
-                        Text(text = item, fontSize = 22.sp)
+                        VectorPictogram(code = item, size = 28.dp)
                     }
                 }
             }
@@ -553,9 +599,9 @@ private fun ValuesPlayground(
                         .fillMaxWidth()
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(text = scenario.emoji, fontSize = 54.sp)
+                    VectorPictogram(code = scenario.emoji, size = 64.dp)
                     Text(
                         text = language.pick(scenario.titleAr, scenario.titleEn),
                         style = MaterialTheme.typography.headlineMedium,
@@ -568,15 +614,8 @@ private fun ValuesPlayground(
                         color = NoorInk,
                         textAlign = TextAlign.Center
                     )
-                    IconButton(
-                        onClick = {
-                            onSpeak(
-                                language.pick(scenario.situationAr, scenario.situationEn),
-                                language.isArabic
-                            )
-                        }
-                    ) {
-                        Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = NoorMeadowDark)
+                    IconButton(onClick = { onSpeak(language.pick(scenario.situationAr, scenario.situationEn), language.isArabic) }) {
+                        IconBadge(Icons.Rounded.VolumeUp, NoorMeadow, size = 40.dp, iconSize = 20.dp)
                     }
                 }
             }
@@ -590,14 +629,8 @@ private fun ValuesPlayground(
 
         choices.forEach { (isGood, text) ->
             BouncyCard(
-                containerColor = when {
-                    answeredGood && isGood -> NoorMeadow
-                    else -> NoorWarmSurface
-                },
-                lipColor = when {
-                    answeredGood && isGood -> NoorMeadowDark
-                    else -> NoorOutline
-                },
+                containerColor = if (answeredGood && isGood) NoorMeadow else NoorWarmSurface,
+                lipColor = if (answeredGood && isGood) NoorMeadowDark else NoorOutline,
                 cornerRadius = 22.dp,
                 lipHeight = 4.dp,
                 onClick = {
@@ -605,20 +638,11 @@ private fun ValuesPlayground(
                         if (!answeredGood) {
                             answeredGood = true
                             feedbackTryAgain = false
-                            onEarnReward(
-                                SubjectId.VALUES.id,
-                                6,
-                                22,
-                                item.praiseAr,
-                                item.praiseEn
-                            )
+                            onEarnReward(SubjectId.VALUES.id, 6, 22, item.praiseAr, item.praiseEn)
                         }
                     } else {
                         feedbackTryAgain = true
-                        onSpeak(
-                            language.pick("فكّر مرة أخرى، ما هو التصرف اللطيف؟", "Think again, which choice is kinder?"),
-                            language.isArabic
-                        )
+                        onSpeak(language.pick("فكّر مرة أخرى، ما هو التصرف اللطيف؟", "Think again, which choice is kinder?"), language.isArabic)
                     }
                 },
                 modifier = Modifier
@@ -632,23 +656,24 @@ private fun ValuesPlayground(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(text = if (answeredGood && isGood) "🌟" else "💭", fontSize = 24.sp)
+                    Icon(
+                        imageVector = if (answeredGood && isGood) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (answeredGood && isGood) Color.White else NoorMeadow
+                    )
                     Text(
                         text = text,
                         style = MaterialTheme.typography.titleMedium,
                         color = if (answeredGood && isGood) Color.White else NoorInk,
                         modifier = Modifier.weight(1f)
                     )
-                    if (answeredGood && isGood) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color.White)
-                    }
                 }
             }
         }
 
         if (feedbackTryAgain) {
             Text(
-                text = language.pick("دعنا نجرب التصرف الألطف والأجمل 😊", "Let's pick the kinder choice 😊"),
+                text = language.pick("دعنا نجرب التصرف الألطف والأجمل", "Let's pick the kinder choice"),
                 style = MaterialTheme.typography.titleMedium,
                 color = NoorCoral,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -657,7 +682,7 @@ private fun ValuesPlayground(
 
         if (answeredGood) {
             ChunkyButton(
-                text = language.pick("الموقف التالي ▶", "Next Story Card ▶"),
+                text = language.pick("الموقف التالي", "Next Story Card"),
                 onClick = {
                     answeredGood = false
                     feedbackTryAgain = false
@@ -665,6 +690,7 @@ private fun ValuesPlayground(
                 },
                 containerColor = NoorMeadow,
                 lipColor = NoorMeadowDark,
+                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color.White) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -702,9 +728,9 @@ private fun DiscoveryPlayground(
                     .fillMaxWidth()
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(text = card.emoji, fontSize = 58.sp)
+                VectorPictogram(code = card.emoji, size = 68.dp)
                 Text(
                     text = language.pick(card.titleAr, card.titleEn),
                     style = MaterialTheme.typography.headlineMedium,
@@ -718,12 +744,11 @@ private fun DiscoveryPlayground(
                     textAlign = TextAlign.Center
                 )
                 ChunkyButton(
-                    text = language.pick("🔊 استمع للمعلومة", "🔊 Read Fact Aloud"),
-                    onClick = {
-                        onSpeak(language.pick(card.factAr, card.factEn), language.isArabic)
-                    },
+                    text = language.pick("استمع للمعلومة", "Read Fact Aloud"),
+                    onClick = { onSpeak(language.pick(card.factAr, card.factEn), language.isArabic) },
                     containerColor = subject.accent,
-                    lipColor = subject.accentDark
+                    lipColor = subject.accentDark,
+                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp)) }
                 )
             }
         }
@@ -746,13 +771,7 @@ private fun DiscoveryPlayground(
                     if (isCorrect) {
                         if (!solved) {
                             solved = true
-                            onEarnReward(
-                                subject.id,
-                                5,
-                                20,
-                                "اكتشاف رائع! +5 نجوم",
-                                "Great discovery! +5 stars"
-                            )
+                            onEarnReward(subject.id, 5, 20, "اكتشاف رائع!", "Great discovery!")
                         }
                     } else {
                         onSpeak(language.pick("جرّب إجابة أخرى!", "Try another answer!"), language.isArabic)
@@ -778,22 +797,25 @@ private fun DiscoveryPlayground(
                         style = MaterialTheme.typography.titleMedium,
                         color = if (solved && isCorrect) Color.White else NoorInk
                     )
-                    if (solved && isCorrect) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color.White)
-                    }
+                    Icon(
+                        imageVector = if (solved && isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (solved && isCorrect) Color.White else NoorOutline
+                    )
                 }
             }
         }
 
         if (solved) {
             ChunkyButton(
-                text = language.pick("المعلومة التالية ▶", "Next Discovery ▶"),
+                text = language.pick("المعلومة التالية", "Next Discovery"),
                 onClick = {
                     solved = false
                     index++
                 },
                 containerColor = subject.accent,
                 lipColor = subject.accentDark,
+                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color.White) },
                 modifier = Modifier.fillMaxWidth()
             )
         }

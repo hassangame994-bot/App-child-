@@ -40,7 +40,9 @@ import com.example.model.SubjectId
 import com.example.model.pick
 import com.example.ui.NoorUiState
 import com.example.ui.components.BouncyCard
+import com.example.ui.components.ChildAvatarArt
 import com.example.ui.components.ChunkyButton
+import com.example.ui.components.IconBadge
 import com.example.ui.theme.*
 import kotlin.random.Random
 
@@ -416,15 +418,11 @@ private fun ParentProgressOverview(uiState: NoorUiState, language: AppLanguage) 
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .background(Color(child.avatarColorHex)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = child.avatarEmoji, fontSize = 28.sp)
-                    }
+                    ChildAvatarArt(
+                        avatarId = child.avatarEmoji,
+                        colorHex = child.avatarColorHex,
+                        size = 54.dp
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "${child.name} (${language.pick("${child.age} سنوات", "Age ${child.age}")})",
@@ -441,12 +439,18 @@ private fun ParentProgressOverview(uiState: NoorUiState, language: AppLanguage) 
                         )
                     }
                     Surface(color = NoorSoftLemon, shape = CircleShape) {
-                        Text(
-                            text = "⭐ ${child.stars}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = NoorGoldDark,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGoldDark, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "${child.stars}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = NoorGoldDark
+                            )
+                        }
                     }
                 }
             }
@@ -535,25 +539,29 @@ private fun ChildManageCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(Color(child.avatarColorHex)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = child.avatarEmoji, fontSize = 26.sp)
-            }
+            ChildAvatarArt(
+                avatarId = child.avatarEmoji,
+                colorHex = child.avatarColorHex,
+                size = 50.dp
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = child.name, style = MaterialTheme.typography.titleMedium, color = NoorInk)
-                Text(
-                    text = language.pick(
-                        "${child.age} سنوات • ⭐ ${child.stars} • مستوى ${child.level}",
-                        "Age ${child.age} • ⭐ ${child.stars} • Lv.${child.level}"
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NoorInkMuted
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = language.pick("${child.age} سنوات •", "Age ${child.age} •"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NoorInkMuted
+                    )
+                    Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGold, modifier = Modifier.size(15.dp))
+                    Text(
+                        text = language.pick("${child.stars} • مستوى ${child.level}", "${child.stars} • Lv.${child.level}"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NoorInkMuted
+                    )
+                }
             }
             if (isActive) {
                 Surface(color = NoorCoral, shape = CircleShape) {
@@ -686,15 +694,16 @@ private fun OfflinePackRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (pack.isDownloaded) NoorSoftMint else NoorSoftPeach),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = pack.emoji, fontSize = 24.sp)
-            }
+            IconBadge(
+                icon = when (pack.packId) {
+                    "pack_letters" -> Icons.Rounded.Translate
+                    "pack_stories" -> Icons.Rounded.AutoStories
+                    else -> Icons.Rounded.Science
+                },
+                containerColor = if (pack.isDownloaded) NoorTeal else NoorCoral,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = language.pick(pack.titleAr, pack.titleEn),
@@ -1000,9 +1009,7 @@ private fun AddChildDialog(
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .size(44.dp)
                                 .clip(CircleShape)
-                                .background(Color(option.second).copy(alpha = if (isPicked) 1f else 0.35f))
                                 .border(
                                     width = if (isPicked) 3.dp else 0.dp,
                                     color = if (isPicked) NoorInk else Color.Transparent,
@@ -1011,7 +1018,11 @@ private fun AddChildDialog(
                                 .clickable { selectedAvatar = option },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = option.first, fontSize = 22.sp)
+                            ChildAvatarArt(
+                                avatarId = option.first,
+                                colorHex = option.second,
+                                size = 44.dp
+                            )
                         }
                     }
                 }
