@@ -48,4 +48,22 @@ class NoorContentUnitTest {
             assertTrue(story.correctOptionIndex in story.quizOptionsAr.indices)
         }
     }
+
+    @Test
+    fun mujtahidContentAndDailyPlansAreComplete() {
+        assertEquals(3, com.example.data.MujtahidContent.threeFoundations.size)
+        assertTrue(com.example.data.MujtahidContent.prophetStories.size >= 5)
+        assertTrue(com.example.data.MujtahidContent.voiceNasheeds.size >= 5)
+        assertTrue(com.example.data.MujtahidContent.coloringTemplates.size >= 6)
+        assertTrue(com.example.data.MujtahidContent.tinyCoderLevels.size >= 4)
+        (1..8).forEach { day ->
+            val plan = com.example.data.MujtahidContent.planForDay(day)
+            assertEquals(day, plan.dayNumber)
+            assertEquals(3, plan.wordItems.size)
+            assertTrue(plan.foundationIndex in com.example.data.MujtahidContent.threeFoundations.indices)
+            assertTrue(plan.situationIndex in IslamicContent.yesNoSituations.indices)
+            assertTrue(plan.nasheedIndex in com.example.data.MujtahidContent.voiceNasheeds.indices)
+            assertTrue(plan.coloringIndex in com.example.data.MujtahidContent.coloringTemplates.indices)
+        }
+    }
 }

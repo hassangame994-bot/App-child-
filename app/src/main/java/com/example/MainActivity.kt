@@ -2,18 +2,27 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,10 +32,7 @@ import com.example.model.AppTab
 import com.example.model.SubjectId
 import com.example.model.pick
 import com.example.ui.NoorViewModel
-import com.example.ui.components.CelebrationOverlay
-import com.example.ui.components.ChildSwitcherSheet
-import com.example.ui.components.PlayfulBackground
-import com.example.ui.components.TopKidHeader
+import com.example.ui.components.*
 import com.example.ui.screens.*
 import com.example.ui.theme.*
 
@@ -59,14 +65,23 @@ private fun NoorKidsApp(
     val completedDhikrIds by viewModel.completedDhikrIds.collectAsStateWithLifecycle()
     val aiQuizState by viewModel.aiQuizState.collectAsStateWithLifecycle()
     val aiReviewState by viewModel.aiReviewState.collectAsStateWithLifecycle()
+    val sessionMinutesElapsed by viewModel.sessionMinutesElapsed.collectAsStateWithLifecycle()
     val lang = uiState.language
 
-    var currentTab by remember { mutableStateOf(AppTab.HOME) }
+    var currentTab by remember { mutableStateOf(AppTab.TODAY) }
+    var activeWorldDestination by remember { mutableStateOf<WorldDestination?>(null) }
     var activeSubject by remember { mutableStateOf<SubjectId?>(null) }
     var showParentGate by remember { mutableStateOf(false) }
     var showParentDashboard by remember { mutableStateOf(false) }
     var showChildSwitcher by remember { mutableStateOf(false) }
-    var openQuizHubFromHome by remember { mutableStateOf(false) }
+
+    val closeSubScreens: () -> Unit = {
+        viewModel.stopSpeaking()
+        viewModel.stopQuran()
+        viewModel.resetAiStates()
+        activeWorldDestination = null
+        activeSubject = null
+    }
 
     val layoutDirection = if (lang.isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -74,16 +89,16 @@ private fun NoorKidsApp(
         PlayfulBackground {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useNavRail = maxWidth >= 700.dp
-                val showChrome = !showParentDashboard && activeSubject == null
+                val showChrome = !showParentDashboard && activeSubject == null && activeWorldDestination == null
 
                 Scaffold(
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets.safeDrawing,
                     bottomBar = {
                         if (showChrome && !useNavRail) {
                             NavigationBar(
-                                containerColor = NoorWarmSurface.copy(alpha = 0.96f),
-                                tonalElevation = 6.dp
+                                containerColor = NoorWarmSurface.copy(alpha = 0.97f),
+                                tonalElevation = 8.dp
                             ) {
                                 AppTab.entries.forEach { tab ->
                                     val selected = currentTab == tab
@@ -91,19 +106,22 @@ private fun NoorKidsApp(
                                         selected = selected,
                                         onClick = {
                                             viewModel.audioEngine.playPop()
-                                            if (tab != AppTab.ISLAMIC) viewModel.stopQuran()
+                                            viewModel.stopSpeaking()
+                                            viewModel.stopQuran()
                                             currentTab = tab
                                         },
                                         icon = {
                                             Icon(
                                                 imageVector = tabIcon(tab, selected),
-                                                contentDescription = lang.pick(tab.labelAr, tab.labelEn)
+                                                contentDescription = lang.pick(tab.labelAr, tab.labelEn),
+                                                modifier = Modifier.size(30.dp)
                                             )
                                         },
                                         label = {
                                             Text(
                                                 text = lang.pick(tab.labelAr, tab.labelEn),
-                                                style = MaterialTheme.typography.labelLarge
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
                                             )
                                         },
                                         colors = NavigationBarItemDefaults.colors(
@@ -127,28 +145,31 @@ private fun NoorKidsApp(
                     ) {
                         if (showChrome && useNavRail) {
                             NavigationRail(
-                                containerColor = NoorWarmSurface.copy(alpha = 0.94f)
+                                containerColor = NoorWarmSurface.copy(alpha = 0.95f)
                             ) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(20.dp))
                                 AppTab.entries.forEach { tab ->
                                     val selected = currentTab == tab
                                     NavigationRailItem(
                                         selected = selected,
                                         onClick = {
                                             viewModel.audioEngine.playPop()
-                                            if (tab != AppTab.ISLAMIC) viewModel.stopQuran()
+                                            viewModel.stopSpeaking()
+                                            viewModel.stopQuran()
                                             currentTab = tab
                                         },
                                         icon = {
                                             Icon(
                                                 imageVector = tabIcon(tab, selected),
-                                                contentDescription = lang.pick(tab.labelAr, tab.labelEn)
+                                                contentDescription = lang.pick(tab.labelAr, tab.labelEn),
+                                                modifier = Modifier.size(28.dp)
                                             )
                                         },
                                         label = {
                                             Text(
                                                 text = lang.pick(tab.labelAr, tab.labelEn),
-                                                style = MaterialTheme.typography.labelLarge
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                                             )
                                         },
                                         colors = NavigationRailItemDefaults.colors(
@@ -174,6 +195,7 @@ private fun NoorKidsApp(
                                         onAddChild = viewModel::addChild,
                                         onDeleteChild = viewModel::deleteChild,
                                         onUpdateSettings = viewModel::updateParentSettings,
+                                        onUpdateScreenTime = viewModel::updateChildScreenTime,
                                         onDownloadPack = viewModel::downloadOrUpdatePack,
                                         onDeletePack = viewModel::deleteOfflinePack,
                                         onDeleteAllPacks = viewModel::deleteAllOfflinePacks,
@@ -204,6 +226,202 @@ private fun NoorKidsApp(
                                     )
                                 }
 
+                                activeWorldDestination != null -> {
+                                    when (activeWorldDestination!!) {
+                                        WorldDestination.FOUNDATIONS -> ThreeFoundationsScreen(
+                                            language = lang,
+                                            onSpeak = viewModel::speak,
+                                            onStopSpeaking = viewModel::stopSpeaking,
+                                            onReward = {
+                                                viewModel.completeActivity(
+                                                    subjectId = "values",
+                                                    stars = 10,
+                                                    xp = 25,
+                                                    missionCategory = "lesson",
+                                                    messageAr = "ما شاء الله! أتقنت الأصول الثلاثة!",
+                                                    messageEn = "MashaAllah! Great job!"
+                                                )
+                                            },
+                                            onBack = closeSubScreens
+                                        )
+                                        WorldDestination.PROPHETS -> ProphetStoriesScreen(
+                                            language = lang,
+                                            onSpeak = viewModel::speak,
+                                            onStopSpeaking = viewModel::stopSpeaking,
+                                            onReward = {
+                                                viewModel.completeActivity(
+                                                    subjectId = "stories",
+                                                    stars = 12,
+                                                    xp = 30,
+                                                    missionCategory = "story",
+                                                    messageAr = "بارك الله فيك! قصة نبي جميلة!",
+                                                    messageEn = "Awesome Prophet story!"
+                                                )
+                                            },
+                                            onBack = closeSubScreens
+                                        )
+                                        WorldDestination.QURAN -> SimpleBackWrapper(
+                                            title = lang.pick("القرآن والأذان والأذكار والأحاديث", "Quran, Adhan & Hadith"),
+                                            onBack = closeSubScreens
+                                        ) {
+                                            IslamicHubScreen(
+                                                language = lang,
+                                                playback = quranPlayback,
+                                                memorizedAyahKeys = memorizedAyahKeys,
+                                                completedDhikrIds = completedDhikrIds,
+                                                onPlayAyah = viewModel::playQuranAyah,
+                                                onStopQuran = viewModel::stopQuran,
+                                                onSetRepeat = viewModel::setQuranRepeat,
+                                                onToggleMemorized = viewModel::toggleAyahMemorized,
+                                                onToggleDhikr = viewModel::toggleDhikrCompleted,
+                                                onSpeak = viewModel::speak,
+                                                onStopSpeaking = viewModel::stopSpeaking,
+                                                onReward = { subjectId, stars, xp, msgAr, msgEn ->
+                                                    viewModel.completeActivity(
+                                                        subjectId = subjectId,
+                                                        stars = stars,
+                                                        xp = xp,
+                                                        missionCategory = "lesson",
+                                                        messageAr = msgAr,
+                                                        messageEn = msgEn
+                                                    )
+                                                }
+                                            )
+                                        }
+                                        WorldDestination.COLORING -> ColoringStudioView(
+                                            language = lang,
+                                            onFinishPainting = {
+                                                viewModel.completeActivity(
+                                                    subjectId = "games",
+                                                    stars = 8,
+                                                    xp = 20,
+                                                    missionCategory = "game",
+                                                    messageAr = "فنان مبدع! لوحة رائعة!",
+                                                    messageEn = "Creative artist! Lovely painting!"
+                                                )
+                                                closeSubScreens()
+                                            },
+                                            onBack = closeSubScreens
+                                        )
+                                        WorldDestination.NASHEEDS -> VoiceNasheedsScreen(
+                                            language = lang,
+                                            onSpeak = viewModel::speak,
+                                            onStopSpeaking = viewModel::stopSpeaking,
+                                            onReward = {
+                                                viewModel.completeActivity(
+                                                    subjectId = "values",
+                                                    stars = 8,
+                                                    xp = 15,
+                                                    missionCategory = "lesson",
+                                                    messageAr = "صوت جميل بدون موسيقى!",
+                                                    messageEn = "Lovely voice-only chant!"
+                                                )
+                                            },
+                                            onBack = closeSubScreens
+                                        )
+                                        WorldDestination.STORIES -> SimpleBackWrapper(
+                                            title = lang.pick("القصص المتحركة", "Animated Stories"),
+                                            onBack = closeSubScreens
+                                        ) {
+                                            StoriesScreen(
+                                                language = lang,
+                                                isSpeaking = isSpeaking,
+                                                spokenRange = spokenRange,
+                                                slowNarration = slowNarration,
+                                                onToggleSlowNarration = viewModel::toggleSlowNarration,
+                                                onSpeak = viewModel::speak,
+                                                onStopSpeaking = viewModel::stopSpeaking,
+                                                onPlaySparkle = viewModel::playSparkle,
+                                                onPlayPageTurn = viewModel::playPageTurn,
+                                                onStoryFinished = {
+                                                    viewModel.completeActivity(
+                                                        subjectId = "stories",
+                                                        stars = 10,
+                                                        xp = 30,
+                                                        missionCategory = "story",
+                                                        messageAr = "أحسنت يا قارئ القصص!",
+                                                        messageEn = "Awesome story reader!"
+                                                    )
+                                                }
+                                            )
+                                        }
+                                        WorldDestination.AI_QUIZ -> SmartQuizHubScreen(
+                                            language = lang,
+                                            aiQuizState = aiQuizState,
+                                            aiReviewState = aiReviewState,
+                                            onGenerateAiQuiz = viewModel::generateAiQuiz,
+                                            onRequestAiReview = viewModel::requestAiReview,
+                                            onResetAiStates = viewModel::resetAiStates,
+                                            onSpeak = viewModel::speak,
+                                            onRecordMistake = viewModel::recordQuizMistake,
+                                            onQuizReward = { stars, xp, msgAr, msgEn ->
+                                                viewModel.completeActivity(
+                                                    subjectId = "games",
+                                                    stars = stars,
+                                                    xp = xp,
+                                                    missionCategory = "game",
+                                                    messageAr = msgAr,
+                                                    messageEn = msgEn
+                                                )
+                                            },
+                                            onBack = closeSubScreens
+                                        )
+                                        WorldDestination.CODING -> TinyCoderGameView(
+                                            language = lang,
+                                            onSpeak = viewModel::speak,
+                                            onWon = {
+                                                viewModel.completeActivity(
+                                                    subjectId = "science",
+                                                    stars = 15,
+                                                    xp = 35,
+                                                    missionCategory = "game",
+                                                    messageAr = "عبقري البرمجة الصغير!",
+                                                    messageEn = "Tiny Coder Genius!"
+                                                )
+                                            },
+                                            onBack = closeSubScreens
+                                        )
+                                        WorldDestination.GAMES -> SimpleBackWrapper(
+                                            title = lang.pick("ألعاب الذكاء", "Brain Games"),
+                                            onBack = closeSubScreens
+                                        ) {
+                                            GamesScreen(
+                                                language = lang,
+                                                aiQuizState = aiQuizState,
+                                                aiReviewState = aiReviewState,
+                                                onGenerateAiQuiz = viewModel::generateAiQuiz,
+                                                onRequestAiReview = viewModel::requestAiReview,
+                                                onResetAiStates = viewModel::resetAiStates,
+                                                onRecordMistake = viewModel::recordQuizMistake,
+                                                onSpeak = viewModel::speak,
+                                                onPlayNote = viewModel::playNote,
+                                                onGameWon = { _, stars, msgAr, msgEn ->
+                                                    viewModel.completeActivity(
+                                                        subjectId = "games",
+                                                        stars = stars,
+                                                        xp = 25,
+                                                        missionCategory = "game",
+                                                        messageAr = msgAr,
+                                                        messageEn = msgEn
+                                                    )
+                                                }
+                                            )
+                                        }
+                                        WorldDestination.REWARDS -> SimpleBackWrapper(
+                                            title = lang.pick("كؤوسي وميدالياتي", "My Trophies & Badges"),
+                                            onBack = closeSubScreens
+                                        ) {
+                                            RewardsScreen(
+                                                uiState = uiState,
+                                                onStickerTap = { stickerName ->
+                                                    viewModel.playSparkle()
+                                                    viewModel.speak(stickerName, lang.isArabic)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
                                 else -> {
                                     TopKidHeader(
                                         activeChild = uiState.activeChild,
@@ -216,113 +434,27 @@ private fun NoorKidsApp(
                                     )
 
                                     when (currentTab) {
-                                        AppTab.HOME -> HomeScreen(
-                                            uiState = uiState,
-                                            onSubjectClick = { subject ->
-                                                viewModel.audioEngine.playPop()
-                                                activeSubject = subject
-                                            },
-                                            onQuranShortcut = {
-                                                viewModel.audioEngine.playPop()
-                                                currentTab = AppTab.ISLAMIC
-                                            },
-                                            onQuizShortcut = {
-                                                viewModel.audioEngine.playPop()
-                                                openQuizHubFromHome = true
-                                                currentTab = AppTab.GAMES
-                                            },
-                                            onStoriesShortcut = {
-                                                viewModel.playPageTurn()
-                                                currentTab = AppTab.STORIES
-                                            },
-                                            onGamesShortcut = {
-                                                viewModel.audioEngine.playPop()
-                                                currentTab = AppTab.GAMES
-                                            },
-                                            onMascotTap = {
-                                                viewModel.playSparkle()
-                                                viewModel.speak(
-                                                    lang.pick(
-                                                        "أهلاً يا بطل! بسم الله هيا نكتشف ونتعلم معاً اليوم",
-                                                        "Hi superstar! Let's explore and learn together!"
-                                                    ),
-                                                    lang.isArabic
-                                                )
-                                            },
-                                            onClaimMission = viewModel::claimMission
-                                        )
-                                        AppTab.ISLAMIC -> IslamicHubScreen(
+                                        AppTab.TODAY -> DailyAdventureHomeScreen(
+                                            child = uiState.activeChild,
                                             language = lang,
-                                            playback = quranPlayback,
-                                            memorizedAyahKeys = memorizedAyahKeys,
-                                            completedDhikrIds = completedDhikrIds,
-                                            onPlayAyah = viewModel::playQuranAyah,
-                                            onStopQuran = viewModel::stopQuran,
-                                            onSetRepeat = viewModel::setQuranRepeat,
-                                            onToggleMemorized = viewModel::toggleAyahMemorized,
-                                            onToggleDhikr = viewModel::toggleDhikrCompleted,
-                                            onSpeak = viewModel::speak,
-                                            onStopSpeaking = viewModel::stopSpeaking,
-                                            onReward = { subjectId, stars, xp, msgAr, msgEn ->
-                                                viewModel.completeActivity(
-                                                    subjectId = subjectId,
-                                                    stars = stars,
-                                                    xp = xp,
-                                                    missionCategory = "lesson",
-                                                    messageAr = msgAr,
-                                                    messageEn = msgEn
-                                                )
-                                            }
-                                        )
-                                        AppTab.STORIES -> StoriesScreen(
-                                            language = lang,
-                                            isSpeaking = isSpeaking,
-                                            spokenRange = spokenRange,
-                                            slowNarration = slowNarration,
-                                            onToggleSlowNarration = viewModel::toggleSlowNarration,
+                                            sessionMinutesElapsed = sessionMinutesElapsed,
                                             onSpeak = viewModel::speak,
                                             onStopSpeaking = viewModel::stopSpeaking,
                                             onPlaySparkle = viewModel::playSparkle,
-                                            onPlayPageTurn = viewModel::playPageTurn,
-                                            onStoryFinished = {
-                                                viewModel.completeActivity(
-                                                    subjectId = "stories",
-                                                    stars = 10,
-                                                    xp = 30,
-                                                    missionCategory = "story",
-                                                    messageAr = "أحسنت يا قارئ القصص!",
-                                                    messageEn = "Awesome story reader!"
-                                                )
-                                            }
+                                            onCompleteStation = viewModel::completeDailyStation,
+                                            onAdvanceToNextDay = viewModel::advanceToNextDay,
+                                            onOpenParentGate = { showParentGate = true }
                                         )
-                                        AppTab.GAMES -> GamesScreen(
+                                        AppTab.WORLD -> ExploreWorldScreen(
                                             language = lang,
-                                            aiQuizState = aiQuizState,
-                                            aiReviewState = aiReviewState,
-                                            onGenerateAiQuiz = viewModel::generateAiQuiz,
-                                            onRequestAiReview = viewModel::requestAiReview,
-                                            onResetAiStates = viewModel::resetAiStates,
-                                            onRecordMistake = viewModel::recordQuizMistake,
-                                            onSpeak = viewModel::speak,
-                                            onPlayNote = viewModel::playNote,
-                                            onGameWon = { _, stars, msgAr, msgEn ->
-                                                viewModel.completeActivity(
-                                                    subjectId = "games",
-                                                    stars = stars,
-                                                    xp = 25,
-                                                    missionCategory = "game",
-                                                    messageAr = msgAr,
-                                                    messageEn = msgEn
-                                                )
+                                            trophiesCount = uiState.activeChild?.trophiesEarned ?: 0,
+                                            onOpenDestination = { dest ->
+                                                viewModel.audioEngine.playPop()
+                                                activeWorldDestination = dest
                                             },
-                                            initialOpenQuizHub = openQuizHubFromHome,
-                                            onQuizHubOpened = { openQuizHubFromHome = false }
-                                        )
-                                        AppTab.REWARDS -> RewardsScreen(
-                                            uiState = uiState,
-                                            onStickerTap = { stickerName ->
-                                                viewModel.playSparkle()
-                                                viewModel.speak(stickerName, lang.isArabic)
+                                            onOpenSubject = { subject ->
+                                                viewModel.audioEngine.playPop()
+                                                activeSubject = subject
                                             }
                                         )
                                     }
@@ -364,10 +496,48 @@ private fun NoorKidsApp(
     }
 }
 
+@Composable
+private fun SimpleBackWrapper(
+    title: String,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    BackHandler { onBack() }
+    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 720.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("world_sub_back_button")) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(NoorWarmSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = NoorInk)
+                }
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = NoorInk,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
+            )
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            content()
+        }
+    }
+}
+
 private fun tabIcon(tab: AppTab, selected: Boolean) = when (tab) {
-    AppTab.HOME -> if (selected) Icons.Rounded.Home else Icons.Outlined.Home
-    AppTab.ISLAMIC -> if (selected) Icons.Rounded.Mosque else Icons.Outlined.Mosque
-    AppTab.STORIES -> if (selected) Icons.Rounded.MenuBook else Icons.Outlined.MenuBook
-    AppTab.GAMES -> if (selected) Icons.Rounded.SportsEsports else Icons.Outlined.SportsEsports
-    AppTab.REWARDS -> if (selected) Icons.Rounded.EmojiEvents else Icons.Outlined.EmojiEvents
+    AppTab.TODAY -> if (selected) Icons.Rounded.WbSunny else Icons.Outlined.WbSunny
+    AppTab.WORLD -> if (selected) Icons.Rounded.Explore else Icons.Outlined.Explore
 }

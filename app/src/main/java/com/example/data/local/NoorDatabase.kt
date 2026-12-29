@@ -17,10 +17,17 @@ data class ChildProfileEntity(
     val lessonsCompleted: Int = 0,
     val storiesCompleted: Int = 0,
     val gamesPlayed: Int = 0,
+    val currentDay: Int = 1,
+    val completedStationsMask: Int = 0, // bit 0..3 for the 4 daily gated stations
+    val trophiesEarned: Int = 0,
+    val screenTimeLimitMin: Int = 20,
     val createdAt: Long = System.currentTimeMillis()
 ) {
     val level: Int get() = (xp / 100) + 1
     val xpInCurrentLevel: Int get() = xp % 100
+    fun isStationDone(index: Int): Boolean = (completedStationsMask and (1 shl index)) != 0
+    val completedStationCount: Int get() = (0..3).count { isStationDone(it) }
+    val isDayComplete: Boolean get() = completedStationCount >= 4
 }
 
 /**
@@ -220,7 +227,7 @@ interface NoorDao {
         CompletedDhikrEntity::class,
         QuizMistakeEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class NoorDatabase : RoomDatabase() {

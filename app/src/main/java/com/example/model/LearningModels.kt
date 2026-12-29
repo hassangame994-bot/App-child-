@@ -223,9 +223,6 @@ enum class AppTab(
     val labelAr: String,
     val labelEn: String
 ) {
-    HOME("home", "الرئيسية", "Home"),
-    ISLAMIC("islamic", "القرآن", "Quran"),
-    STORIES("stories", "القصص", "Stories"),
-    GAMES("games", "الألعاب", "Quiz & Play"),
-    REWARDS("rewards", "إنجازاتي", "Rewards")
+    TODAY("today", "رحلتي اليوم", "My Day"),
+    WORLD("world", "عالمي", "My World")
 }

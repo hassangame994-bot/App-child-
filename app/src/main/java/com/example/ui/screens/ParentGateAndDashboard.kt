@@ -186,6 +186,7 @@ fun ParentDashboardScreen(
     onAddChild: (String, Int, String, Long) -> Unit,
     onDeleteChild: (Int) -> Unit,
     onUpdateSettings: ((ParentSettingsEntity) -> ParentSettingsEntity) -> Unit,
+    onUpdateScreenTime: (childId: Int, minutes: Int) -> Unit,
     onDownloadPack: (OfflinePackEntity) -> Unit,
     onDeletePack: (OfflinePackEntity) -> Unit,
     onDeleteAllPacks: () -> Unit,
@@ -313,7 +314,11 @@ fun ParentDashboardScreen(
             when (section) {
                 ParentSection.PROGRESS -> {
                     item {
-                        ParentProgressOverview(uiState = uiState, language = lang)
+                        ParentProgressOverview(
+                            uiState = uiState,
+                            language = lang,
+                            onUpdateScreenTime = onUpdateScreenTime
+                        )
                     }
                 }
                 ParentSection.CHILDREN -> {
@@ -391,7 +396,11 @@ fun ParentDashboardScreen(
 }
 
 @Composable
-private fun ParentProgressOverview(uiState: NoorUiState, language: AppLanguage) {
+private fun ParentProgressOverview(
+    uiState: NoorUiState,
+    language: AppLanguage,
+    onUpdateScreenTime: (childId: Int, minutes: Int) -> Unit
+) {
     val child = uiState.activeChild ?: return
     val childEvents = uiState.events.filter { it.childId == child.id }
 
@@ -505,6 +514,72 @@ private fun ParentProgressOverview(uiState: NoorUiState, language: AppLanguage) 
                                 style = MaterialTheme.typography.labelSmall,
                                 color = NoorInkMuted
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Per-child Screen-Time Limit selector
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 24.dp, lipHeight = 4.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = NoorOcean)
+                    Column {
+                        Text(
+                            text = language.pick("حد وقت الشاشة لـ ${child.name}", "Screen-Time Limit for ${child.name}"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NoorInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = language.pick(
+                                "ينبه التطبيق الطفل بلطف للراحة عند انتهاء الوقت",
+                                "Gently reminds your child to rest when time is up"
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NoorInkMuted
+                        )
+                    }
+                }
+                val options = listOf(10, 20, 30, 45, 0)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    options.forEach { min ->
+                        val selected = child.screenTimeLimitMin == min
+                        val label = if (min == 0) {
+                            language.pick("بلا حد", "Off")
+                        } else {
+                            language.pick("${min}د", "${min}m")
+                        }
+                        Surface(
+                            onClick = { onUpdateScreenTime(child.id, min) },
+                            color = if (selected) NoorOcean else NoorSoftSky,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("screen_time_${min}")
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) Color.White else NoorOceanDark,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }

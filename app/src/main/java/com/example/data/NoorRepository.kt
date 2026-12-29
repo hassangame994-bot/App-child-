@@ -315,4 +315,40 @@ class NoorRepository(context: Context) {
             )
         )
     }
+
+    suspend fun completeDailyStation(childId: Int, stationIndex: Int): Boolean {
+        val child = dao.getChildById(childId) ?: return false
+        val newMask = child.completedStationsMask or (1 shl stationIndex.coerceIn(0, 3))
+        val wasComplete = child.isDayComplete
+        val nowComplete = (0..3).all { (newMask and (1 shl it)) != 0 }
+        val trophyBonus = if (!wasComplete && nowComplete) 1 else 0
+        val starBonus = if (child.completedStationsMask != newMask) (if (trophyBonus > 0) 20 else 8) else 0
+        val xpBonus = if (child.completedStationsMask != newMask) (if (trophyBonus > 0) 40 else 15) else 0
+        dao.updateChild(
+            child.copy(
+                completedStationsMask = newMask,
+                trophiesEarned = child.trophiesEarned + trophyBonus,
+                stars = child.stars + starBonus,
+                xp = child.xp + xpBonus,
+                lessonsCompleted = if (child.completedStationsMask != newMask) child.lessonsCompleted + 1 else child.lessonsCompleted
+            )
+        )
+        return trophyBonus > 0
+    }
+
+    suspend fun advanceToNextDay(childId: Int) {
+        val child = dao.getChildById(childId) ?: return
+        dao.updateChild(
+            child.copy(
+                currentDay = child.currentDay + 1,
+                completedStationsMask = 0,
+                streakDays = child.streakDays + 1
+            )
+        )
+    }
+
+    suspend fun updateChildScreenTime(childId: Int, minutes: Int) {
+        val child = dao.getChildById(childId) ?: return
+        dao.updateChild(child.copy(screenTimeLimitMin = minutes))
+    }
 }

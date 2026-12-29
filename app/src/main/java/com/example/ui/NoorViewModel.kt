@@ -147,10 +147,19 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = NoorUiState()
     )
 
+    private val _sessionMinutesElapsed = MutableStateFlow(0)
+    val sessionMinutesElapsed: StateFlow<Int> = _sessionMinutesElapsed.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
             _diskBytes.value = repository.packManager.totalBytesUsed()
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(60_000L)
+                _sessionMinutesElapsed.value += 1
+            }
         }
     }
 
@@ -428,6 +437,50 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     fun resetAiStates() {
         _aiQuizState.value = AiQuizUiState.Idle
         _aiReviewState.value = AiReviewUiState.Idle
+    }
+
+    fun completeDailyStation(stationIndex: Int) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            val wonDayTrophy = repository.completeDailyStation(child.id, stationIndex)
+            if (wonDayTrophy) {
+                audioEngine.playSuccess()
+                showCelebration(
+                    stars = 20,
+                    msgAr = "ما شاء الله! ربحت كأس اليوم الذهبي!",
+                    msgEn = "MashaAllah! Golden Day Trophy Won!"
+                )
+            } else {
+                audioEngine.playSparkle()
+                showCelebration(
+                    stars = 8,
+                    msgAr = "أحسنت! انفتحت المحطة التالية!",
+                    msgEn = "Great job! Next step unlocked!"
+                )
+            }
+        }
+    }
+
+    fun advanceToNextDay() {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.advanceToNextDay(child.id)
+            _sessionMinutesElapsed.value = 0
+            audioEngine.playSuccess()
+            showCelebration(
+                stars = 5,
+                msgAr = "أهلاً بك في يوم جديد من المغامرة!",
+                msgEn = "Welcome to a brand new day!"
+            )
+        }
+    }
+
+    fun updateChildScreenTime(childId: Int, minutes: Int) {
+        viewModelScope.launch {
+            repository.updateChildScreenTime(childId, minutes)
+            _sessionMinutesElapsed.value = 0
+            audioEngine.playPop()
+        }
     }
 
     override fun onCleared() {
