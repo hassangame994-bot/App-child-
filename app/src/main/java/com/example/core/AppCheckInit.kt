@@ -15,11 +15,41 @@ private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
+private const val GOOGLE_APP_ID_RES = "google_app_id"
+
+fun isFirebaseReady(context: Context): Boolean {
+    return try {
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            true
+        } else {
+            val resId = context.resources.getIdentifier(GOOGLE_APP_ID_RES, "string", context.packageName)
+            if (resId == 0) {
+                false
+            } else {
+                FirebaseApp.initializeApp(context) != null
+            }
+        }
+    } catch (_: Throwable) {
+        false
+    }
+}
 
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context)
+            val resId = context.resources.getIdentifier(GOOGLE_APP_ID_RES, "string", context.packageName)
+            if (resId == 0) {
+                Log.w(
+                    TAG,
+                    "google_app_id string resource missing (google-services.json was not included in this build). Skipping Firebase App Check setup."
+                )
+                return
+            }
+            val initialized = FirebaseApp.initializeApp(context)
+            if (initialized == null) {
+                Log.e(TAG, "FirebaseApp.initializeApp(context) returned null.")
+                return
+            }
         }
 
         if (BuildConfig.DEBUG) {

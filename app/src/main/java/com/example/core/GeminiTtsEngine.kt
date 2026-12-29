@@ -57,7 +57,8 @@ sealed interface GeminiTtsState {
  */
 class GeminiTtsEngine(context: Context) {
 
-    private val cacheDir = File(context.applicationContext.cacheDir, "noor_gemini_tts").apply { mkdirs() }
+    private val appContext = context.applicationContext
+    private val cacheDir = File(appContext.cacheDir, "noor_gemini_tts").apply { mkdirs() }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var mediaPlayer: MediaPlayer? = null
@@ -96,6 +97,16 @@ class GeminiTtsEngine(context: Context) {
                     _isUsingCachedAudio.value = true
                     cachedFile
                 } else {
+                    if (!isFirebaseReady(appContext)) {
+                        _state.value = GeminiTtsState.Error(
+                            if (isArabic) {
+                                "صوت الذكاء الاصطناعي غير مفعّل في هذه النسخة (ينقصها ملف google-services.json). يمكنك استخدام صوت الجهاز الآن."
+                            } else {
+                                "Cloud AI voice is not configured in this APK build (missing google-services.json). You can use the device voice instead."
+                            }
+                        )
+                        return@launch
+                    }
                     _isUsingCachedAudio.value = false
                     _state.value = GeminiTtsState.Synthesizing
                     val synthesized = withContext(Dispatchers.IO) {
@@ -134,10 +145,19 @@ class GeminiTtsEngine(context: Context) {
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Gemini TTS failed", e)
-                _state.value = GeminiTtsState.Error(
-                    e.localizedMessage
-                        ?: if (isArabic) "تعذر توليد الصوت الآن." else "Could not generate expressive voice."
-                )
+                val raw = e.localizedMessage.orEmpty()
+                val msg = if (raw.contains("FirebaseApp", ignoreCase = true) || raw.contains("not initialized", ignoreCase = true)) {
+                    if (isArabic) {
+                        "صوت الذكاء الاصطناعي غير مفعّل في هذه النسخة (ينقصها ملف google-services.json). يمكنك استخدام صوت الجهاز الآن."
+                    } else {
+                        "Cloud AI voice is not configured in this APK build (missing google-services.json). You can use the device voice instead."
+                    }
+                } else {
+                    raw.ifBlank {
+                        if (isArabic) "تعذر توليد الصوت الآن." else "Could not generate expressive voice."
+                    }
+                }
+                _state.value = GeminiTtsState.Error(msg)
             }
         }
     }

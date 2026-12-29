@@ -10,6 +10,7 @@ import com.example.core.KidsAudioEngine
 import com.example.core.QuranAudioPlayer
 import com.example.core.QuranPlaybackState
 import com.example.core.StoryVoicePersona
+import com.example.core.isFirebaseReady
 import com.example.data.*
 import com.example.data.local.*
 import com.example.model.AppLanguage
@@ -373,6 +374,10 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val child = uiState.value.activeChild
         val lang = uiState.value.language
+        if (!isFirebaseReady(getApplication())) {
+            _aiStoryGenState.value = AiStoryGenState.Error(firebaseNotConfiguredMessage(lang))
+            return
+        }
         val resolvedHero = heroNameOverride.trim().ifEmpty {
             child?.name ?: if (lang.isArabic) "نور" else "Noor"
         }
@@ -434,8 +439,12 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 Log.e("NoorViewModel", "AI story generation failed", e)
                 _aiStoryGenState.value = AiStoryGenState.Error(
-                    e.localizedMessage
-                        ?: if (lang.isArabic) "تعذر إنشاء قصة جديدة الآن." else "Could not create story right now."
+                    friendlyAiErrorMessage(
+                        e = e,
+                        lang = lang,
+                        fallbackAr = "تعذر إنشاء قصة جديدة الآن.",
+                        fallbackEn = "Could not create story right now."
+                    )
                 )
             }
         }
@@ -493,6 +502,11 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     fun generateAiQuiz(topicKey: String) {
         val child = uiState.value.activeChild
         val lang = uiState.value.language
+        if (!isFirebaseReady(getApplication())) {
+            _aiQuizState.value = AiQuizUiState.Error(firebaseNotConfiguredMessage(lang))
+            _aiReviewState.value = AiReviewUiState.Idle
+            return
+        }
         val mistakes = recentMistakesForChild.value
         _aiQuizState.value = AiQuizUiState.Loading
         _aiReviewState.value = AiReviewUiState.Idle
@@ -517,23 +531,14 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 Log.e("NoorViewModel", "AI quiz generation failed", e)
-                val rawMsg = e.message.orEmpty().lowercase()
-                val friendlyMsg = when {
-                    "app check" in rawMsg || "403" in rawMsg -> if (lang.isArabic) {
-                        "يلزم تفعيل التحقق من التطبيق (App Check) عبر بيئة AI Studio أو نسخة الإصدار الرسمية للوصول إلى المساعد الذكي."
-                    } else {
-                        "App Check verification is required in this build to reach the AI Coach."
-                    }
-                    "unknownhost" in rawMsg || "unable to resolve host" in rawMsg || "network" in rawMsg -> if (lang.isArabic) {
-                        "لا يوجد اتصال بالإنترنت حالياً. جرّب اختبارات الصور والحروف بالأسفل أو أعد المحاولة."
-                    } else {
-                        "No internet connection right now. Try offline quizzes or retry when online."
-                    }
-                    else -> e.localizedMessage
-                        ?: if (lang.isArabic) "تعذر الاتصال بالمساعد الذكي، حاول مجدداً."
-                        else "Could not reach AI coach. Please try again."
-                }
-                _aiQuizState.value = AiQuizUiState.Error(friendlyMsg)
+                _aiQuizState.value = AiQuizUiState.Error(
+                    friendlyAiErrorMessage(
+                        e = e,
+                        lang = lang,
+                        fallbackAr = "تعذر الاتصال بالمساعد الذكي، حاول مجدداً.",
+                        fallbackEn = "Could not reach AI coach. Please try again."
+                    )
+                )
             }
         }
     }
@@ -541,6 +546,10 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     fun requestAiReview(score: Int, total: Int, topicLabel: String, missed: List<String>) {
         val child = uiState.value.activeChild
         val lang = uiState.value.language
+        if (!isFirebaseReady(getApplication())) {
+            _aiReviewState.value = AiReviewUiState.Error(firebaseNotConfiguredMessage(lang))
+            return
+        }
         _aiReviewState.value = AiReviewUiState.Loading
         viewModelScope.launch {
             try {
@@ -564,9 +573,43 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 Log.e("NoorViewModel", "AI review failed", e)
                 _aiReviewState.value = AiReviewUiState.Error(
-                    e.localizedMessage ?: if (lang.isArabic) "تعذر تحميل التقييم الآن." else "Could not load coach review."
+                    friendlyAiErrorMessage(
+                        e = e,
+                        lang = lang,
+                        fallbackAr = "تعذر تحميل التقييم الآن.",
+                        fallbackEn = "Could not load coach review."
+                    )
                 )
             }
+        }
+    }
+
+    private fun firebaseNotConfiguredMessage(lang: AppLanguage): String = if (lang.isArabic) {
+        "خدمة الذكاء الاصطناعي غير مفعّلة في ملف APK هذا لأن ملف google-services.json لم يُضمّن أثناء البناء على GitHub. شغّل التطبيق داخل AI Studio أو أضف google-services.json إلى المستودع وأعد بناء APK، ويمكنك الآن الاستمتاع بجميع الاختبارات بدون إنترنت!"
+    } else {
+        "AI Coach is not configured in this APK because google-services.json was missing during the build. Run inside AI Studio or include app/google-services.json in your GitHub build, or play all offline quizzes below!"
+    }
+
+    private fun friendlyAiErrorMessage(
+        e: Exception,
+        lang: AppLanguage,
+        fallbackAr: String,
+        fallbackEn: String
+    ): String {
+        val rawMsg = e.message.orEmpty().lowercase()
+        return when {
+            "not initialized" in rawMsg || "firebaseapp" in rawMsg -> firebaseNotConfiguredMessage(lang)
+            "app check" in rawMsg || "403" in rawMsg -> if (lang.isArabic) {
+                "يلزم تفعيل التحقق من التطبيق (App Check) عبر بيئة AI Studio أو نسخة الإصدار الرسمية للوصول إلى المساعد الذكي."
+            } else {
+                "App Check verification is required in this build to reach the AI Coach."
+            }
+            "unknownhost" in rawMsg || "unable to resolve host" in rawMsg || "network" in rawMsg -> if (lang.isArabic) {
+                "لا يوجد اتصال بالإنترنت حالياً. جرّب اختبارات الصور والكلمات بالأسفل أو أعد المحاولة."
+            } else {
+                "No internet connection right now. Try offline quizzes or retry when online."
+            }
+            else -> e.localizedMessage ?: if (lang.isArabic) fallbackAr else fallbackEn
         }
     }
 
