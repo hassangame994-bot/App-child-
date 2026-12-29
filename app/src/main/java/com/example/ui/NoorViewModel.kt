@@ -112,6 +112,18 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         all.filter { it.childId == activeId }.take(16)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val dueReviewsForChild: StateFlow<List<SpacedReviewItemEntity>> = combine(
+        repository.spacedReviews,
+        repository.settings,
+        repository.children
+    ) { all, settings, children ->
+        val activeChild = children.find { it.id == settings?.activeChildId } ?: children.firstOrNull()
+        val activeId = activeChild?.id ?: -1
+        val currentDay = activeChild?.currentDay ?: 1
+        all.filter { it.childId == activeId && it.reviewStage < 4 && it.nextDueDay <= currentDay }
+            .sortedWith(compareByDescending<SpacedReviewItemEntity> { it.lapses }.thenBy { it.nextDueDay })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val uiState: StateFlow<NoorUiState> = combine(
         repository.children,
         repository.settings,
@@ -535,6 +547,35 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         val child = uiState.value.activeChild ?: return
         viewModelScope.launch {
             repository.recordQuizMistake(child.id, category, summary)
+        }
+    }
+
+    fun markDailyWordsIntroduced(dayNumber: Int, words: List<DailyWordItem>) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.registerWordsLearned(child.id, dayNumber, words)
+        }
+    }
+
+    fun recordSpacedReviewResult(
+        itemKey: String,
+        wordAr: String,
+        wordEn: String,
+        artCode: String,
+        dayNumber: Int,
+        correct: Boolean
+    ) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.recordSpacedReviewOutcome(
+                childId = child.id,
+                itemKey = itemKey,
+                wordAr = wordAr,
+                wordEn = wordEn,
+                artCode = artCode,
+                currentDay = dayNumber,
+                correct = correct
+            )
         }
     }
 

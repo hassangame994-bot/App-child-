@@ -145,6 +145,28 @@ data class AiStoryEntity(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+/**
+ * Planned Spaced Repetition System (+3 -> +7 -> +21 -> Mastered) per child profile.
+ * Ensures old words only reappear on their scheduled review milestones or after lapses.
+ */
+@Entity(
+    tableName = "spaced_review_items",
+    primaryKeys = ["childId", "itemKey"]
+)
+data class SpacedReviewItemEntity(
+    val childId: Int,
+    val itemKey: String,
+    val itemType: String, // "word", "concept"
+    val wordAr: String,
+    val wordEn: String,
+    val artCode: String,
+    val introducedDay: Int,
+    val reviewStage: Int = 1, // 1: +3d, 2: +7d, 3: +21d, 4: Mastered (999)
+    val nextDueDay: Int,
+    val lapses: Int = 0,
+    val lastReviewedAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface NoorDao {
     @Query("SELECT * FROM child_profiles ORDER BY id ASC")
@@ -245,6 +267,21 @@ interface NoorDao {
 
     @Query("DELETE FROM ai_stories WHERE storyId = :storyId")
     suspend fun deleteAiStory(storyId: String)
+
+    @Query("SELECT * FROM spaced_review_items ORDER BY lapses DESC, nextDueDay ASC")
+    fun observeAllSpacedReviews(): Flow<List<SpacedReviewItemEntity>>
+
+    @Query("SELECT * FROM spaced_review_items WHERE childId = :childId AND reviewStage < 4 AND nextDueDay <= :dayNumber ORDER BY lapses DESC, nextDueDay ASC")
+    suspend fun getDueSpacedReviewsOnce(childId: Int, dayNumber: Int): List<SpacedReviewItemEntity>
+
+    @Query("SELECT * FROM spaced_review_items WHERE childId = :childId AND itemKey = :itemKey LIMIT 1")
+    suspend fun getSpacedReview(childId: Int, itemKey: String): SpacedReviewItemEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSpacedReviewsIgnore(items: List<SpacedReviewItemEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSpacedReview(item: SpacedReviewItemEntity)
 }
 
 @Database(
@@ -257,9 +294,10 @@ interface NoorDao {
         MemorizedAyahEntity::class,
         CompletedDhikrEntity::class,
         QuizMistakeEntity::class,
-        AiStoryEntity::class
+        AiStoryEntity::class,
+        SpacedReviewItemEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class NoorDatabase : RoomDatabase() {

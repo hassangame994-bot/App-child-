@@ -38,7 +38,7 @@ fun RealWordPhoto(
     cornerRadius: Dp = 22.dp,
     fallbackCode: String = keyOrCode
 ) {
-    val pair = RealWordMediaCatalog.resolvePhotoPair(keyOrCode)
+    val pair = RealWordMediaCatalog.resolvePhotoPair(keyOrCode, fallbackCode)
     val imageUrl = if (useAlternate) pair.alternateUrl else pair.primaryUrl
     val context = LocalContext.current
 

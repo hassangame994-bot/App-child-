@@ -21,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
@@ -29,7 +28,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,10 +35,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.core.LetterSequenceUiState
 import com.example.data.*
+import com.example.data.local.SpacedReviewItemEntity
 import com.example.model.AppLanguage
 import com.example.model.pick
 import com.example.ui.components.*
 import com.example.ui.theme.*
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun JourneyMap90Dialog(
@@ -69,7 +69,7 @@ internal fun JourneyMap90Dialog(
             shape = RoundedCornerShape(32.dp),
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.86f)
+                .fillMaxHeight(0.88f)
                 .widthIn(max = 640.dp)
                 .testTag("journey_map_90_dialog")
         ) {
@@ -77,7 +77,7 @@ internal fun JourneyMap90Dialog(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -158,13 +158,16 @@ internal fun JourneyMap90Dialog(
                     }
                 }
 
-                // Selected Month Subtitle Banner
+                // Selected Month Subtitle Banner + Zero-Repeat Type Legend
                 Surface(
                     color = selectedMonth.accent.copy(alpha = 0.14f),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
                             text = language.pick(selectedMonth.titleAr, selectedMonth.titleEn),
                             style = MaterialTheme.typography.titleMedium,
@@ -176,11 +179,33 @@ internal fun JourneyMap90Dialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = NoorInk
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MapLegendChip(
+                                icon = Icons.Rounded.SmartDisplay,
+                                label = language.pick("فيديو (٤٢)", "Video (42)"),
+                                tint = NoorCoralDark
+                            )
+                            MapLegendChip(
+                                icon = Icons.Rounded.AutoStories,
+                                label = language.pick("مشهد (٤٨)", "Scene (48)"),
+                                tint = NoorTealDark
+                            )
+                            MapLegendChip(
+                                icon = Icons.Rounded.WorkspacePremium,
+                                label = language.pick("مراجعة/وسام", "Milestone"),
+                                tint = NoorGoldDark
+                            )
+                        }
                     }
                 }
 
                 val monthDays = remember(selectedMonth) { selectedMonth.range.toList() }
                 val unlockedMax = (highestDayCompleted + 1).coerceAtMost(Curriculum90Days.TOTAL_DAYS)
+                val milestoneDays = remember { setOf(3, 7, 21, 30, 60, 88, 89, 90) }
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(5),
@@ -193,6 +218,8 @@ internal fun JourneyMap90Dialog(
                         val isDone = day <= highestDayCompleted
                         val isCurrent = day == activeDay
                         val isUnlocked = day <= unlockedMax
+                        val isVideo = remember(day) { Curriculum90Days.isVideoDay(day) }
+                        val isMilestone = day in milestoneDays
 
                         val bg = when {
                             isDone -> NoorSoftLemon
@@ -202,6 +229,7 @@ internal fun JourneyMap90Dialog(
                         }
                         val borderCol = when {
                             isCurrent -> NoorGold
+                            isMilestone && isUnlocked -> NoorGoldDark
                             isDone -> NoorGoldDark.copy(alpha = 0.55f)
                             isUnlocked -> selectedMonth.accent.copy(alpha = 0.45f)
                             else -> Color.Transparent
@@ -224,6 +252,24 @@ internal fun JourneyMap90Dialog(
                                 .testTag("map_day_$day"),
                             contentAlignment = Alignment.Center
                         ) {
+                            Icon(
+                                imageVector = when {
+                                    isMilestone -> Icons.Rounded.WorkspacePremium
+                                    isVideo -> Icons.Rounded.SmartDisplay
+                                    else -> Icons.Rounded.AutoStories
+                                },
+                                contentDescription = null,
+                                tint = when {
+                                    isCurrent -> Color.White.copy(alpha = 0.8f)
+                                    isMilestone -> NoorGoldDark
+                                    isVideo -> NoorCoral.copy(alpha = 0.72f)
+                                    else -> NoorTeal.copy(alpha = 0.72f)
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .size(12.dp)
+                            )
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(
                                     imageVector = when {
@@ -239,7 +285,7 @@ internal fun JourneyMap90Dialog(
                                         isUnlocked -> selectedMonth.accent
                                         else -> Color(0xFF9C8F82)
                                     },
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Text(
                                     text = "$day",
@@ -262,16 +308,35 @@ internal fun JourneyMap90Dialog(
 }
 
 @Composable
+private fun MapLegendChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = NoorInk, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 internal fun DailyStationRunner(
     stationIndex: Int,
     plan: DayPlan90,
     language: AppLanguage,
+    dueReviews: List<SpacedReviewItemEntity> = emptyList(),
     letterSequenceState: LetterSequenceUiState = LetterSequenceUiState(),
     onSpeak: (String, Boolean) -> Unit,
     onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> },
     onStopLetterSequence: () -> Unit = {},
     onSpeakPraise: () -> Unit = {},
     onRecordMistake: (String, String) -> Unit = { _, _ -> },
+    onMarkWordsIntroduced: (Int, List<DailyWordItem>) -> Unit = { _, _ -> },
+    onRecordSpacedReview: (String, String, String, String, Int, Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    onPlayQuranAyah: (QuranSurah, Int) -> Unit = { _, _ -> },
     onStopSpeaking: () -> Unit,
     onPlaySparkle: () -> Unit,
     onStationCompleted: (Int) -> Unit,
@@ -332,19 +397,35 @@ internal fun DailyStationRunner(
         }
 
         when (stationIndex) {
-            0 -> MiniLessonStationBody(plan, language, onSpeak, onPlaySparkle) { onStationCompleted(0) }
-            1 -> WordsAndMatchStationBody(
+            // Step 1: Watch Video Story (42) OR Unique Interactive Scene (48) + Age Quiz
+            0 -> WatchAndContemplateStationBody(
                 plan = plan,
                 language = language,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onRecordMistake = onRecordMistake,
+                onPlayQuranAyah = onPlayQuranAyah,
+                onPlaySparkle = onPlaySparkle
+            ) { onStationCompleted(0) }
+
+            // Step 2: Today's 2 New Words + Scheduled +3 / +7 / +21 Spaced Review + Word Video + 4-Step Quiz
+            1 -> WordsAndSrsStationBody(
+                plan = plan,
+                language = language,
+                dueReviews = dueReviews,
                 letterSequenceState = letterSequenceState,
                 onSpeak = onSpeak,
                 onSpeakLetterSequence3x = onSpeakLetterSequence3x,
                 onStopLetterSequence = onStopLetterSequence,
                 onSpeakPraise = onSpeakPraise,
                 onRecordMistake = onRecordMistake,
+                onMarkWordsIntroduced = onMarkWordsIntroduced,
+                onRecordSpacedReview = onRecordSpacedReview,
                 onPlaySparkle = onPlaySparkle
             ) { onStationCompleted(1) }
-            2 -> StoryDecisionStationBody(
+
+            // Step 3: Unique Real-Life Dilemma (90 Situations) + Milestone Transfer Check
+            2 -> LifeSituationStationBody(
                 plan = plan,
                 language = language,
                 onSpeak = onSpeak,
@@ -352,7 +433,18 @@ internal fun DailyStationRunner(
                 onRecordMistake = onRecordMistake,
                 onPlaySparkle = onPlaySparkle
             ) { onStationCompleted(2) }
-            3 -> EthicsAndLogicStationBody(plan, language, onSpeak, onPlaySparkle) { onStationCompleted(3) }
+
+            // Step 4: Age-Scaled Non-Repeating Logic & Math Challenge
+            3 -> LogicAndMathStationBody(
+                plan = plan,
+                language = language,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onRecordMistake = onRecordMistake,
+                onPlaySparkle = onPlaySparkle
+            ) { onStationCompleted(3) }
+
+            // Step 5: Planned 5-Day Finale Rotation (Coloring, Nasheed, Snake, Coder, Photo Memory)
             else -> CreativeFinaleStationBody(
                 plan = plan,
                 language = language,
@@ -366,173 +458,276 @@ internal fun DailyStationRunner(
     }
 }
 
+/**
+ * Station 1 (index 0): Watch Today's Unique Video Story (42 days) OR Interactive Scene (48 days) + Age Quiz.
+ */
 @Composable
-private fun MiniLessonStationBody(
+private fun WatchAndContemplateStationBody(
     plan: DayPlan90,
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
+    onRecordMistake: (String, String) -> Unit,
+    onPlayQuranAyah: (QuranSurah, Int) -> Unit,
     onPlaySparkle: () -> Unit,
     onNext: () -> Unit
 ) {
-    val lesson = plan.miniLesson
-    var heard by remember(plan.dayNumber) { mutableStateOf(false) }
-    var solved by remember(plan.dayNumber) { mutableStateOf(false) }
+    val video = plan.primaryVideoStory
+    val scene = plan.interactiveScene
+    val questions = remember(plan.dayNumber, plan.childAge) {
+        when {
+            video != null -> video.quizzesForAge(plan.childAge)
+            scene != null -> scene.quizzesForAge(plan.childAge)
+            else -> emptyList()
+        }
+    }
+    var interacted by remember(plan.dayNumber) { mutableStateOf(false) }
+    var solvedIndices by remember(plan.dayNumber) { mutableStateOf(setOf<Int>()) }
+    val allSolved = solvedIndices.size >= questions.size
 
-    BouncyCard(
-        containerColor = NoorWarmSurface,
-        lipColor = lesson.accent.copy(alpha = 0.50f),
-        cornerRadius = 28.dp,
-        lipHeight = 5.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            ) {
-                MultiSceneStoryStage(
-                    storyId = "lesson_${plan.dayNumber}",
-                    pageIndex = plan.dayNumber % 6,
-                    explicitSceneKey = lesson.sceneKey,
-                    isNarrating = heard,
-                    modifier = Modifier.fillMaxSize()
+    Surface(color = plan.ageTier.accent.copy(alpha = 0.14f), shape = CircleShape) {
+        Text(
+            text = if (video != null) {
+                language.pick(
+                    "قصة فيديو فريدة • ${plan.ageTier.titleAr}",
+                    "Unique Video Story • ${plan.ageTier.titleEn}"
                 )
-                Surface(
-                    color = lesson.accent,
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = language.pick(lesson.badgeAr, lesson.badgeEn),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
-                }
-            }
+            } else {
+                language.pick(
+                    "${scene?.badgeAr ?: ""} • ${plan.ageTier.titleAr}",
+                    "${scene?.badgeEn ?: ""} • ${plan.ageTier.titleEn}"
+                )
+            },
+            style = MaterialTheme.typography.labelLarge,
+            color = plan.ageTier.accent,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+        )
+    }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = language.pick(lesson.titleAr, lesson.titleEn),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = NoorInk,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = language.pick(lesson.bodyAr, lesson.bodyEn),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = NoorInk,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 28.sp
-                )
-                val citation = language.pick(lesson.citationAr, lesson.citationEn)
-                if (citation.isNotBlank()) {
-                    Surface(color = NoorSoftMint, shape = CircleShape) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(Icons.Rounded.Verified, contentDescription = null, tint = NoorMeadowDark, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = citation,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NoorMeadowDark,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-                ChunkyButton(
-                    text = if (heard) language.pick("استمع مرة أخرى", "Listen Again") else language.pick("استمع للدرس أولاً", "Listen First"),
-                    onClick = {
-                        heard = true
-                        onPlaySparkle()
-                        onSpeak(
-                            language.pick(
-                                "${lesson.titleAr}. ${lesson.bodyAr}",
-                                "${lesson.titleEn}. ${lesson.bodyEn}"
-                            ),
-                            language.isArabic
-                        )
-                    },
-                    containerColor = lesson.accent,
-                    lipColor = lesson.accent.copy(alpha = 0.72f),
-                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Color.White) },
+    if (video != null) {
+        VideoStoryTheaterBox(
+            story = video,
+            language = language,
+            onVideoInteracted = { interacted = true },
+            onSpeak = onSpeak
+        )
+    } else if (scene != null) {
+        BouncyCard(
+            containerColor = NoorWarmSurface,
+            lipColor = scene.accent.copy(alpha = 0.50f),
+            cornerRadius = 28.dp,
+            lipHeight = 5.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .testTag("station_lesson_listen_button")
-                )
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                ) {
+                    MultiSceneStoryStage(
+                        storyId = scene.id,
+                        pageIndex = plan.dayNumber % 6,
+                        explicitSceneKey = scene.sceneKey,
+                        isNarrating = interacted,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Surface(
+                        color = scene.accent,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = language.pick("مشهد فريد ${plan.dayNumber}/90", "Unique Scene ${plan.dayNumber}/90"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = language.pick(scene.titleAr, scene.titleEn),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = NoorInk,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = language.pick(scene.bodyAr, scene.bodyEn),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = NoorInk,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 28.sp
+                    )
+                    val citation = language.pick(scene.citationAr, scene.citationEn)
+                    if (citation.isNotBlank()) {
+                        Surface(color = NoorSoftMint, shape = CircleShape) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Rounded.Verified, contentDescription = null, tint = NoorMeadowDark, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = citation,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = NoorMeadowDark,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    val matchingSurah = remember(scene.surahNumber) {
+                        scene.surahNumber?.let { num -> IslamicContent.surahs.find { it.number == num } }
+                    }
+                    if (matchingSurah != null && scene.ayahNumber != null) {
+                        ChunkyButton(
+                            text = language.pick("استمع للآية بصوت الشيخ المنشاوي المعلم", "Listen to Sheikh Al-Minshawi"),
+                            onClick = {
+                                interacted = true
+                                onPlaySparkle()
+                                val ayahIdx = (scene.ayahNumber - 1).coerceIn(0, matchingSurah.ayat.lastIndex)
+                                onPlayQuranAyah(matchingSurah, ayahIdx)
+                            },
+                            containerColor = NoorTeal,
+                            lipColor = NoorTealDark,
+                            leadingIcon = { Icon(Icons.Rounded.Mosque, contentDescription = null, tint = Color.White) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 54.dp)
+                                .testTag("station_minshawi_ayah_button")
+                        )
+                    }
+
+                    ChunkyButton(
+                        text = if (interacted) language.pick("استمع للشرح مرة أخرى", "Listen Again") else language.pick("استمع للتأمل والدرس أولاً", "Listen to Story First"),
+                        onClick = {
+                            interacted = true
+                            onPlaySparkle()
+                            onSpeak(
+                                language.pick("${scene.titleAr}. ${scene.bodyAr}", "${scene.titleEn}. ${scene.bodyEn}"),
+                                language.isArabic
+                            )
+                        },
+                        containerColor = scene.accent,
+                        lipColor = scene.accent.copy(alpha = 0.72f),
+                        leadingIcon = { Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Color.White) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .testTag("station_lesson_listen_button")
+                    )
+                }
             }
         }
     }
 
     Text(
-        text = language.pick(lesson.questionAr, lesson.questionEn),
+        text = language.pick(
+            "أسئلة الفهم لعمر ${plan.childAge} سنوات (\u200E${solvedIndices.size}/${questions.size}\u200E)",
+            "Age ${plan.childAge} Comprehension (\u200E${solvedIndices.size}/${questions.size}\u200E)"
+        ),
         style = MaterialTheme.typography.titleMedium,
         color = NoorInk,
         fontWeight = FontWeight.ExtraBold,
         textAlign = TextAlign.Center
     )
 
-    val options = if (language.isArabic) lesson.optionsAr else lesson.optionsEn
-    options.forEachIndexed { idx, opt ->
-        val isCorrectPicked = solved && idx == lesson.correctIndex
+    questions.forEachIndexed { qIdx, q ->
+        val qSolved = qIdx in solvedIndices
         BouncyCard(
-            containerColor = if (isCorrectPicked) NoorMeadow else NoorWarmSurface,
-            lipColor = if (isCorrectPicked) NoorMeadowDark else NoorOutline,
+            containerColor = if (qSolved) NoorSoftMint else NoorWarmSurface,
+            lipColor = if (qSolved) NoorMeadow.copy(alpha = 0.55f) else NoorOutline,
             cornerRadius = 22.dp,
             lipHeight = 4.dp,
-            onClick = {
-                if (idx == lesson.correctIndex) {
-                    solved = true
-                    onPlaySparkle()
-                    onSpeak(language.pick("ما شاء الله! إجابة ممتازة يا بطل!", "MashaAllah! Awesome answer!"), language.isArabic)
-                } else {
-                    onSpeak(language.pick("فكّر مرة أخرى يا بطل وجرّب!", "Think carefully and try again!"), language.isArabic)
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("station_lesson_option_$idx")
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = opt,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isCorrectPicked) Color.White else NoorInk,
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
-            )
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${qIdx + 1}) ${language.pick(q.questionAr, q.questionEn)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NoorInk,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                val opts = if (language.isArabic) q.optionsAr else q.optionsEn
+                opts.forEachIndexed { idx, opt ->
+                    val isCorrect = qSolved && idx == q.correctIndex
+                    Surface(
+                        onClick = {
+                            if (!interacted) interacted = true
+                            if (idx == q.correctIndex) {
+                                val nextSolved = solvedIndices + qIdx
+                                solvedIndices = nextSolved
+                                onPlaySparkle()
+                                if (nextSolved.size >= questions.size) {
+                                    onSpeakPraise()
+                                } else {
+                                    onSpeak(language.pick("ممتاز! إجابة رائعة!", "Excellent comprehension!"), language.isArabic)
+                                }
+                            } else {
+                                val topicTitle = video?.titleAr ?: scene?.titleAr ?: "Day ${plan.dayNumber}"
+                                onRecordMistake("watch_quiz", topicTitle)
+                                onSpeak(language.pick("فكّر في الدرس وجرّب مرة أخرى!", "Think about the story and try again!"), language.isArabic)
+                            }
+                        },
+                        color = if (isCorrect) NoorMeadow else Color.White,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .border(
+                                width = if (isCorrect) 0.dp else 1.dp,
+                                color = if (isCorrect) Color.Transparent else NoorOutline,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .testTag("station_watch_quiz_${qIdx}_$idx")
+                    ) {
+                        Text(
+                            text = opt,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (isCorrect) Color.White else NoorInk,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 
-    val unlocked = heard && solved
+    val unlocked = interacted && allSolved
     GatedNextButton(
         unlocked = unlocked,
-        readyLabel = language.pick("التالي — أحسنت!", "Next — Great Job!"),
+        readyLabel = language.pick("التالي — إلى كلمات اليوم!", "Next — Today's Words!"),
         lockedLabel = when {
-            !heard -> language.pick("استمع للدرس أولاً", "Tap Listen First")
-            else -> language.pick("أجب على سؤال الفهم أولاً", "Answer the Question First")
+            !interacted -> language.pick("شاهد الفيديو أو استمع للتأمل أولاً", "Watch or Listen First")
+            else -> language.pick("أجب على جميع أسئلة الفهم أولاً", "Answer All Questions First")
         },
         onClick = {
             if (unlocked) onNext()
-            else onSpeak(language.pick("استمع للدرس وأجب على السؤال أولاً!", "Listen and answer first!"), language.isArabic)
+            else onSpeak(language.pick("شاهد أو استمع ثم أجب على الأسئلة أولاً!", "Watch or listen and solve the quiz first!"), language.isArabic)
         }
     )
 }
@@ -547,38 +742,106 @@ private fun extractStarterChar(word: String, isArabic: Boolean): String {
     }
 }
 
+private data class ScheduledReviewCard(
+    val itemKey: String,
+    val word: DailyWordItem,
+    val decoy: DailyWordItem,
+    val badgeAr: String,
+    val badgeEn: String
+)
+
+/**
+ * Station 2 (index 1):
+ * - Today's 2 brand-new unique words (3x letter/word drill + real photos)
+ * - Word Educational YouTube Clip
+ * - Scheduled +3 / +7 / +21 Spaced Repetition cards (using alternate real photos)
+ * - 4-step progressive mastery quiz
+ */
 @Composable
-private fun WordsAndMatchStationBody(
+private fun WordsAndSrsStationBody(
     plan: DayPlan90,
     language: AppLanguage,
+    dueReviews: List<SpacedReviewItemEntity>,
     letterSequenceState: LetterSequenceUiState,
     onSpeak: (String, Boolean) -> Unit,
     onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit,
     onStopLetterSequence: () -> Unit,
     onSpeakPraise: () -> Unit,
     onRecordMistake: (String, String) -> Unit,
+    onMarkWordsIntroduced: (Int, List<DailyWordItem>) -> Unit,
+    onRecordSpacedReview: (String, String, String, String, Int, Boolean) -> Unit,
     onPlaySparkle: () -> Unit,
     onNext: () -> Unit
 ) {
-    val words = plan.words
-    var tappedIndices by remember(plan.dayNumber) { mutableStateOf(setOf<Int>()) }
-    val allHeard = tappedIndices.size >= words.size
-    val targetIdx = plan.matchTargetIndex.coerceIn(0, words.lastIndex)
-    val targetWord = words[targetIdx]
-    val decoyWord = words[(targetIdx + 1) % words.size]
+    val newWords = plan.newWords
+    LaunchedEffect(plan.dayNumber) {
+        onMarkWordsIntroduced(plan.dayNumber, newWords)
+    }
 
-    // 4-step progressive mastery quiz:
-    // Step 0: Stage-1 primary real photo -> pick Word
-    // Step 1: Word + Photo -> pick Starting Letter
-    // Step 2: Letter + Word -> pick matching Real Photo among 3 photos
-    // Step 3: Visibly different Alternate Real Photo -> binary identity check ("Target or Decoy?")
+    var tappedNewIndices by remember(plan.dayNumber) { mutableStateOf(setOf<Int>()) }
+    val allNewHeard = tappedNewIndices.size >= newWords.size
+
+    // Build due Spaced Review cards (+3d, +7d, +21d, or prior lapses)
+    val srsCards = remember(plan.dayNumber, dueReviews, plan.reviewPreviewWords) {
+        val pool = DailyWordCatalog90.all180NewWords
+        val fromRoom = dueReviews
+            .filter { entity -> newWords.none { it.wordAr == entity.wordAr } }
+            .take(2)
+            .map { entity ->
+                val word = DailyWordItem(
+                    artCode = entity.artCode,
+                    wordAr = entity.wordAr,
+                    wordEn = entity.wordEn,
+                    speakAr = entity.wordAr,
+                    speakEn = entity.wordEn
+                )
+                val decoy = pool.firstOrNull { it.wordAr != entity.wordAr && newWords.none { nw -> nw.wordAr == it.wordAr } }
+                    ?: newWords.first()
+                val (bAr, bEn) = when {
+                    entity.lapses > 0 -> "مراجعة ذكية لخطأ سابق" to "Smart Mistake Review"
+                    entity.reviewStage == 1 -> "مراجعة مجدولة (+٣ أيام)" to "Scheduled Review (+3d)"
+                    entity.reviewStage == 2 -> "مراجعة مجدولة (+٧ أيام)" to "Scheduled Review (+7d)"
+                    else -> "مراجعة مجدولة (+٢١ يوماً)" to "Scheduled Review (+21d)"
+                }
+                ScheduledReviewCard(entity.itemKey, word, decoy, bAr, bEn)
+            }
+
+        if (fromRoom.isNotEmpty()) {
+            fromRoom
+        } else {
+            plan.reviewPreviewWords.take(2).map { (intervalDays, w) ->
+                val decoy = pool.firstOrNull { it.wordAr != w.wordAr && newWords.none { nw -> nw.wordAr == it.wordAr } }
+                    ?: newWords.first()
+                ScheduledReviewCard(
+                    itemKey = "word_${w.artCode}_${w.wordEn.lowercase()}",
+                    word = w,
+                    decoy = decoy,
+                    badgeAr = "مراجعة مجدولة (+${intervalDays} يوماً)",
+                    badgeEn = "Scheduled Review (+${intervalDays}d)"
+                )
+            }
+        }
+    }
+
+    var solvedReviewKeys by remember(plan.dayNumber) { mutableStateOf(setOf<String>()) }
+    val allReviewsSolved = solvedReviewKeys.size >= srsCards.size
+
+    val quizWords = remember(plan.dayNumber) {
+        if (plan.words.size >= 3) plan.words.take(3)
+        else (newWords + DailyWordCatalog90.listForDay((plan.dayNumber % 10) + 15)).distinctBy { it.wordAr }.take(3)
+    }
+    val targetIdx = plan.matchTargetIndex.coerceIn(0, newWords.lastIndex)
+    val targetWord = newWords[targetIdx]
+    val decoyWord = quizWords.firstOrNull { it.wordAr != targetWord.wordAr } ?: targetWord
+    val wordVideo = remember(targetWord) { RealWordMediaCatalog.educationalVideoFor(targetWord.artCode) }
+
     var activeWordIdx by remember(plan.dayNumber) { mutableStateOf<Int?>(null) }
     var quizStep by remember(plan.dayNumber) { mutableIntStateOf(0) }
     var matchedRight by remember(plan.dayNumber) { mutableStateOf(false) }
     var wrongHint by remember(plan.dayNumber, quizStep) { mutableStateOf("") }
 
     Text(
-        text = language.pick("١) المس كل بطاقة حقيقية لتسمع الحرف والكلمة ٣ مرات", "1) Tap every real photo card to hear the 3x drill"),
+        text = language.pick("١) كلمتا اليوم الجديدتان (المس كل بطاقة للنطق ٣ مرات)", "1) Today's 2 New Words (Tap each card for 3x drill)"),
         style = MaterialTheme.typography.titleLarge,
         color = NoorInk,
         fontWeight = FontWeight.ExtraBold,
@@ -587,8 +850,8 @@ private fun WordsAndMatchStationBody(
     Surface(color = NoorSoftSky, shape = CircleShape) {
         Text(
             text = language.pick(
-                "سمعت \u200E${tappedIndices.size}/${words.size}\u200E كلمات",
-                "Heard \u200E${tappedIndices.size}/${words.size}\u200E words"
+                "سمعت \u200E${tappedNewIndices.size}/${newWords.size}\u200E كلمات جديدة",
+                "Heard \u200E${tappedNewIndices.size}/${newWords.size}\u200E new words"
             ),
             style = MaterialTheme.typography.titleMedium,
             color = NoorOceanDark,
@@ -597,8 +860,8 @@ private fun WordsAndMatchStationBody(
         )
     }
 
-    words.forEachIndexed { idx, item ->
-        val heard = idx in tappedIndices
+    newWords.forEachIndexed { idx, item ->
+        val heard = idx in tappedNewIndices
         val displayedWord = language.pick(item.wordAr, item.wordEn)
         val starter = remember(displayedWord, language) { extractStarterChar(displayedWord, language.isArabic) }
         val cue = remember(starter, language) {
@@ -613,7 +876,7 @@ private fun WordsAndMatchStationBody(
             lipHeight = 5.dp,
             onClick = {
                 activeWordIdx = idx
-                tappedIndices = tappedIndices + idx
+                tappedNewIndices = tappedNewIndices + idx
                 onPlaySparkle()
                 onSpeakLetterSequence3x(starter, cue, displayedWord, language.isArabic)
             },
@@ -628,30 +891,18 @@ private fun WordsAndMatchStationBody(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // TOP: Real photograph
-                RealWordPhoto(
-                    keyOrCode = item.wordAr,
-                    contentDescription = displayedWord,
-                    fallbackCode = item.artCode,
-                    cornerRadius = 20.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(162.dp)
-                )
-
-                // MIDDLE: Large Starting Letter + Live 3x Status
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(color = NoorSoftPeach, shape = CircleShape) {
+                    Surface(color = NoorTeal, shape = CircleShape) {
                         Text(
-                            text = starter,
-                            fontSize = 26.sp,
+                            text = language.pick("جديد اليوم", "New Today"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
                             fontWeight = FontWeight.ExtraBold,
-                            color = NoorCoralDark,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                     Surface(
@@ -670,11 +921,8 @@ private fun WordsAndMatchStationBody(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (activeDrill) {
-                                    language.pick("نطق ٣×...", "3x Drill...")
-                                } else {
-                                    language.pick("نطق ٣× للحرف والكلمة", "3x Letter + Word")
-                                },
+                                text = if (activeDrill) language.pick("نطق ٣×...", "3x Drill...")
+                                else language.pick("نطق ٣× للحرف والكلمة", "3x Letter + Word"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -683,26 +931,50 @@ private fun WordsAndMatchStationBody(
                     }
                 }
 
-                // BOTTOM: Highlighted word
-                val styledWord = buildAnnotatedString {
-                    val pos = displayedWord.indexOf(starter.firstOrNull() ?: ' ')
-                    if (pos >= 0) {
-                        append(displayedWord.substring(0, pos))
-                        withStyle(SpanStyle(color = NoorCoralDark, fontWeight = FontWeight.Black)) {
-                            append(displayedWord.substring(pos, pos + 1))
-                        }
-                        append(displayedWord.substring(pos + 1))
-                    } else {
-                        append(displayedWord)
-                    }
-                }
-                Text(
-                    text = styledWord,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = NoorInk,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
+                RealWordPhoto(
+                    keyOrCode = item.wordAr,
+                    contentDescription = displayedWord,
+                    fallbackCode = item.artCode,
+                    cornerRadius = 20.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(162.dp)
                 )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Surface(color = NoorSoftPeach, shape = CircleShape) {
+                        Text(
+                            text = starter,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NoorCoralDark,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    val styledWord = buildAnnotatedString {
+                        val pos = displayedWord.indexOf(starter.firstOrNull() ?: ' ')
+                        if (pos >= 0) {
+                            append(displayedWord.substring(0, pos))
+                            withStyle(SpanStyle(color = NoorCoralDark, fontWeight = FontWeight.Black)) {
+                                append(displayedWord.substring(pos, pos + 1))
+                            }
+                            append(displayedWord.substring(pos + 1))
+                        } else {
+                            append(displayedWord)
+                        }
+                    }
+                    Text(
+                        text = styledWord,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = NoorInk,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
                 Text(
                     text = language.pick(item.wordEn, item.wordAr),
                     style = MaterialTheme.typography.bodyMedium,
@@ -712,11 +984,149 @@ private fun WordsAndMatchStationBody(
         }
     }
 
-    // 4-Step Progressive Mastery Quiz once all words are heard!
-    if (allHeard) {
+    // Educational YouTube Clip specifically about Today's Target Word
+    Text(
+        text = language.pick(
+            "فيديو تعليمي عن كلمة اليوم: ${targetWord.wordAr}",
+            "Educational Clip for Today's Word: ${targetWord.wordEn}"
+        ),
+        style = MaterialTheme.typography.titleMedium,
+        color = NoorTealDark,
+        fontWeight = FontWeight.ExtraBold,
+        textAlign = TextAlign.Center
+    )
+    YouTubeVideoEmbedBox(
+        videoId = wordVideo.youtubeVideoId,
+        title = language.pick(wordVideo.titleAr, wordVideo.titleEn),
+        subtitle = wordVideo.channelName,
+        watchUrl = "https://www.youtube.com/watch?v=${wordVideo.youtubeVideoId}",
+        thumbnailUrl = "https://img.youtube.com/vi/${wordVideo.youtubeVideoId}/hqdefault.jpg",
+        accent = NoorTeal,
+        language = language,
+        sceneKey = targetWord.artCode,
+        storyId = "word_${wordVideo.youtubeVideoId}",
+        onVideoInteracted = {},
+        onSpeak = onSpeak,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    // Scheduled Spaced Repetition Section (+3 / +7 / +21 days)
+    if (srsCards.isNotEmpty()) {
+        Text(
+            text = language.pick(
+                "٢) مراجعة ذكية مجدولة لكلمات سابقة (${solvedReviewKeys.size}/${srsCards.size})",
+                "2) Scheduled Spaced Review (${solvedReviewKeys.size}/${srsCards.size})"
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = NoorLavenderDark,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center
+        )
+
+        srsCards.forEachIndexed { rIdx, card ->
+            val isReviewDone = card.itemKey in solvedReviewKeys
+            var reviewFeedback by remember(card.itemKey, plan.dayNumber) { mutableStateOf("") }
+            val opts = remember(card.itemKey, plan.dayNumber, language) {
+                val rightFirst = (plan.dayNumber + rIdx) % 2 == 0
+                if (rightFirst) listOf(card.word to true, card.decoy to false)
+                else listOf(card.decoy to false, card.word to true)
+            }
+
+            BouncyCard(
+                containerColor = if (isReviewDone) NoorSoftMint else NoorSoftLavender.copy(alpha = 0.65f),
+                lipColor = if (isReviewDone) NoorMeadow.copy(alpha = 0.55f) else NoorLavender.copy(alpha = 0.55f),
+                cornerRadius = 24.dp,
+                lipHeight = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("srs_review_card_$rIdx")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(color = NoorLavenderDark, shape = CircleShape) {
+                        Text(
+                            text = language.pick(card.badgeAr, card.badgeEn),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                    Text(
+                        text = language.pick("ما هذه الصورة الجديدة من مراجعتك؟", "What is this alternate photo from your review?"),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NoorInk,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    RealWordPhoto(
+                        keyOrCode = card.word.wordAr,
+                        contentDescription = language.pick(card.word.wordAr, card.word.wordEn),
+                        fallbackCode = card.word.artCode,
+                        useAlternate = true,
+                        cornerRadius = 18.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(144.dp)
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        opts.forEachIndexed { optIdx, (optWord, isRight) ->
+                            val markedRight = isReviewDone && isRight
+                            ChunkyButton(
+                                text = language.pick(optWord.wordAr, optWord.wordEn),
+                                onClick = {
+                                    if (isRight) {
+                                        solvedReviewKeys = solvedReviewKeys + card.itemKey
+                                        reviewFeedback = language.pick("ذاكرة ذهبية! تمت الجدولة للمرحلة التالية!", "Golden memory! Advanced to next interval!")
+                                        onPlaySparkle()
+                                        onRecordSpacedReview(
+                                            card.itemKey, card.word.wordAr, card.word.wordEn, card.word.artCode,
+                                            plan.dayNumber, true
+                                        )
+                                        onSpeak(language.pick("أحسنت! لم تنسَ الكلمة أبداً!", "Great recall!"), language.isArabic)
+                                    } else {
+                                        reviewFeedback = language.pick("لا بأس! سنراجعها غداً لتثبت تماماً!", "No worries! We'll review it again tomorrow!")
+                                        onRecordSpacedReview(
+                                            card.itemKey, card.word.wordAr, card.word.wordEn, card.word.artCode,
+                                            plan.dayNumber, false
+                                        )
+                                        onSpeak(reviewFeedback, language.isArabic)
+                                    }
+                                },
+                                containerColor = if (markedRight) NoorMeadow else if (optIdx == 0) NoorTeal else NoorCoral,
+                                lipColor = if (markedRight) NoorMeadowDark else if (optIdx == 0) NoorTealDark else NoorCoralDark,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
+                                    .testTag("srs_review_opt_${rIdx}_$optIdx")
+                            )
+                        }
+                    }
+                    if (reviewFeedback.isNotBlank()) {
+                        Text(
+                            text = reviewFeedback,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isReviewDone) NoorMeadowDark else NoorCoralDark,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // 4-Step Progressive Mastery Quiz once new words heard & scheduled reviews solved
+    if (allNewHeard && allReviewsSolved) {
         val targetStarter = remember(targetWord, language) {
             extractStarterChar(language.pick(targetWord.wordAr, targetWord.wordEn), language.isArabic)
         }
+        val quizTargetIdx = quizWords.indexOfFirst { it.wordAr == targetWord.wordAr }.coerceAtLeast(0)
 
         BouncyCard(
             containerColor = NoorSoftLemon,
@@ -790,14 +1200,14 @@ private fun WordsAndMatchStationBody(
                                 .height(176.dp)
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            words.forEachIndexed { idx, w ->
+                            quizWords.forEachIndexed { idx, w ->
                                 BouncyCard(
                                     containerColor = Color.White,
                                     lipColor = NoorOutline,
                                     cornerRadius = 18.dp,
                                     lipHeight = 4.dp,
                                     onClick = {
-                                        if (idx == targetIdx) {
+                                        if (idx == quizTargetIdx) {
                                             wrongHint = ""
                                             quizStep = 1
                                             onPlaySparkle()
@@ -862,10 +1272,10 @@ private fun WordsAndMatchStationBody(
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }
-                        val letterPool = remember(targetWord, words, language) {
+                        val letterPool = remember(targetWord, quizWords, language) {
                             val fallbacks = if (language.isArabic) listOf("أ", "ب", "ت", "ج", "س", "ف", "م", "ن")
                             else listOf("A", "B", "C", "F", "L", "M", "R", "S")
-                            val fromWords = words.map { extractStarterChar(language.pick(it.wordAr, it.wordEn), language.isArabic) }
+                            val fromWords = quizWords.map { extractStarterChar(language.pick(it.wordAr, it.wordEn), language.isArabic) }
                             val combined = (listOf(targetStarter) + fromWords + fallbacks).distinct().take(3)
                             val rot = plan.dayNumber % combined.size
                             combined.indices.map { i -> combined[(i + rot) % combined.size] }
@@ -924,14 +1334,14 @@ private fun WordsAndMatchStationBody(
                             textAlign = TextAlign.Center
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            words.forEachIndexed { idx, w ->
+                            quizWords.forEachIndexed { idx, w ->
                                 BouncyCard(
                                     containerColor = Color.White,
                                     lipColor = NoorOutline,
                                     cornerRadius = 18.dp,
                                     lipHeight = 4.dp,
                                     onClick = {
-                                        if (idx == targetIdx) {
+                                        if (idx == quizTargetIdx) {
                                             wrongHint = ""
                                             quizStep = 3
                                             onPlaySparkle()
@@ -1040,12 +1450,13 @@ private fun WordsAndMatchStationBody(
         }
     }
 
-    val unlocked = allHeard && matchedRight
+    val unlocked = allNewHeard && allReviewsSolved && matchedRight
     GatedNextButton(
         unlocked = unlocked,
-        readyLabel = language.pick("التالي — أتقنت الكلمات!", "Next — Words Mastered!"),
+        readyLabel = language.pick("التالي — أتقنت الكلمات والمراجعة!", "Next — Words Mastered!"),
         lockedLabel = when {
-            !allHeard -> language.pick("اسمع الكلمات الثلاث أولاً", "Tap All 3 Words First")
+            !allNewHeard -> language.pick("اسمع كلمتي اليوم الجديدتين أولاً", "Tap Both New Words First")
+            !allReviewsSolved -> language.pick("أكمل بطاقات المراجعة المجدولة", "Complete Scheduled Reviews First")
             else -> language.pick("أكمل مراحل التثبيت الأربع (${quizStep}/4)", "Finish 4-Step Quiz (${quizStep}/4)")
         },
         onClick = {
@@ -1053,14 +1464,18 @@ private fun WordsAndMatchStationBody(
                 onStopLetterSequence()
                 onNext()
             } else {
-                onSpeak(language.pick("اسمع الكلمات وأكمل خطوات الاختبار الأربع!", "Hear all words and finish the 4 quiz steps!"), language.isArabic)
+                onSpeak(language.pick("اسمع الكلمات وأكمل المراجعة واختبار التثبيت!", "Hear new words, solve scheduled review, and complete quiz!"), language.isArabic)
             }
         }
     )
 }
 
+/**
+ * Station 3 (index 2): 1 of 90 Completely Unique Real-Life Moral Dilemmas
+ * + Behavioral Transfer Check on +7 / +21 Milestone Days.
+ */
 @Composable
-private fun StoryDecisionStationBody(
+private fun LifeSituationStationBody(
     plan: DayPlan90,
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
@@ -1069,180 +1484,21 @@ private fun StoryDecisionStationBody(
     onPlaySparkle: () -> Unit,
     onNext: () -> Unit
 ) {
-    val story = remember(plan.storyId) {
-        VideoStoriesCatalog.findById(plan.storyId) ?: VideoStoriesCatalog.allStories.first()
-    }
-    val targetWord = remember(plan) {
-        plan.words[plan.matchTargetIndex.coerceIn(0, plan.words.lastIndex)]
-    }
-    val wordVideo = remember(targetWord) { RealWordMediaCatalog.educationalVideoFor(targetWord.wordAr) }
-    val questions = remember(story.id, plan.childAge) { story.quizzesForAge(plan.childAge) }
-    var interacted by remember(story.id, plan.dayNumber) { mutableStateOf(false) }
-    var solvedIndices by remember(story.id, plan.dayNumber) { mutableStateOf(setOf<Int>()) }
-    val allSolved = solvedIndices.size >= questions.size
-
-    Surface(color = plan.ageTier.accent.copy(alpha = 0.14f), shape = CircleShape) {
-        Text(
-            text = language.pick(
-                "فيديو القصة وكلمة اليوم • ${plan.ageTier.titleAr}",
-                "Story & Word Video • ${plan.ageTier.titleEn}"
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = plan.ageTier.accent,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-        )
+    val sit = plan.lifeSituation
+    val transfer = plan.transferSituation
+    val (choices, correctIndex) = remember(sit.id, plan.childAge, language) {
+        sit.builtChoices(plan.childAge, language.isArabic)
     }
 
-    VideoStoryTheaterBox(
-        story = story,
-        language = language,
-        onVideoInteracted = { interacted = true },
-        onSpeak = onSpeak
-    )
+    var solved by remember(plan.dayNumber, plan.childAge) { mutableStateOf(false) }
+    var feedbackText by remember(plan.dayNumber, plan.childAge) { mutableStateOf("") }
+    var transferDone by remember(plan.dayNumber) { mutableStateOf(transfer == null) }
 
-    // Embedded Educational YouTube Video specifically about Today's Word!
-    Text(
-        text = language.pick(
-            "فيديو تعليمي عن كلمة اليوم: ${targetWord.wordAr}",
-            "Educational Clip for Today's Word: ${targetWord.wordEn}"
-        ),
-        style = MaterialTheme.typography.titleMedium,
-        color = NoorTealDark,
-        fontWeight = FontWeight.ExtraBold,
-        textAlign = TextAlign.Center
-    )
-    YouTubeVideoEmbedBox(
-        videoId = wordVideo.youtubeVideoId,
-        title = language.pick(wordVideo.titleAr, wordVideo.titleEn),
-        subtitle = wordVideo.channelName,
-        watchUrl = "https://www.youtube.com/watch?v=${wordVideo.youtubeVideoId}",
-        thumbnailUrl = "https://img.youtube.com/vi/${wordVideo.youtubeVideoId}/hqdefault.jpg",
-        accent = NoorTeal,
-        language = language,
-        sceneKey = targetWord.artCode,
-        storyId = "word_${wordVideo.youtubeVideoId}",
-        onVideoInteracted = { interacted = true },
-        onSpeak = onSpeak,
-        modifier = Modifier.fillMaxWidth()
-    )
-
-    Text(
-        text = language.pick(
-            "اختبار الفهم لعمر ${plan.childAge} سنوات (\u200E${solvedIndices.size}/${questions.size}\u200E)",
-            "Age ${plan.childAge} Mastery Quiz (\u200E${solvedIndices.size}/${questions.size}\u200E)"
-        ),
-        style = MaterialTheme.typography.titleMedium,
-        color = NoorInk,
-        fontWeight = FontWeight.ExtraBold,
-        textAlign = TextAlign.Center
-    )
-
-    questions.forEachIndexed { qIdx, q ->
-        val qSolved = qIdx in solvedIndices
-        BouncyCard(
-            containerColor = if (qSolved) NoorSoftMint else NoorWarmSurface,
-            lipColor = if (qSolved) NoorMeadow.copy(alpha = 0.55f) else NoorOutline,
-            cornerRadius = 22.dp,
-            lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "${qIdx + 1}) ${language.pick(q.questionAr, q.questionEn)}",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = NoorInk,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                val opts = if (language.isArabic) q.optionsAr else q.optionsEn
-                opts.forEachIndexed { idx, opt ->
-                    val isCorrect = qSolved && idx == q.correctIndex
-                    Surface(
-                        onClick = {
-                            if (!interacted) interacted = true
-                            if (idx == q.correctIndex) {
-                                val nextSolved = solvedIndices + qIdx
-                                solvedIndices = nextSolved
-                                onPlaySparkle()
-                                if (nextSolved.size >= questions.size) {
-                                    onSpeakPraise()
-                                } else {
-                                    onSpeak(language.pick("ممتاز! فهمت القصة جيداً!", "Excellent story comprehension!"), language.isArabic)
-                                }
-                            } else {
-                                onRecordMistake("story_quiz", story.titleAr)
-                                onSpeak(language.pick("فكّر في القصة وجرّب مرة أخرى!", "Try another choice!"), language.isArabic)
-                            }
-                        },
-                        color = if (isCorrect) NoorMeadow else Color.White,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .border(
-                                width = if (isCorrect) 0.dp else 1.dp,
-                                color = if (isCorrect) Color.Transparent else NoorOutline,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            .testTag("station_story_quiz_${qIdx}_$idx")
-                    ) {
-                        Text(
-                            text = opt,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isCorrect) Color.White else NoorInk,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 12.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    val unlocked = interacted && allSolved
-    GatedNextButton(
-        unlocked = unlocked,
-        readyLabel = language.pick("التالي — أتقنت القصة!", "Next — Story Mastered!"),
-        lockedLabel = when {
-            !interacted -> language.pick("شاهد الفيديو أو اسمع الملخص أولاً", "Watch or Listen First")
-            else -> language.pick("أجب على جميع أسئلة القصة", "Answer All Story Questions")
-        },
-        onClick = {
-            if (unlocked) onNext()
-            else onSpeak(language.pick("شاهد القصة وأجب على الأسئلة أولاً!", "Watch and answer the quiz first!"), language.isArabic)
-        }
-    )
-}
-
-@Composable
-private fun EthicsAndLogicStationBody(
-    plan: DayPlan90,
-    language: AppLanguage,
-    onSpeak: (String, Boolean) -> Unit,
-    onPlaySparkle: () -> Unit,
-    onNext: () -> Unit
-) {
-    val situation = IslamicContent.yesNoSituations[plan.situationIndex.coerceIn(0, IslamicContent.yesNoSituations.lastIndex)]
-    val challenge = plan.logicChallenge
-
-    var ethicsSolved by remember(plan.dayNumber, plan.childAge) { mutableStateOf(false) }
-    var ethicsFeedback by remember(plan.dayNumber, plan.childAge) { mutableStateOf("") }
-    var logicSolved by remember(plan.dayNumber, plan.childAge) { mutableStateOf(false) }
-
-    // Part 1: Ethics Situation
     BouncyCard(
         containerColor = NoorSoftSky,
         lipColor = NoorOcean.copy(alpha = 0.45f),
         cornerRadius = 26.dp,
-        lipHeight = 4.dp,
+        lipHeight = 5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -1252,98 +1508,202 @@ private fun EthicsAndLogicStationBody(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Surface(color = NoorOcean, shape = CircleShape) {
+                Text(
+                    text = language.pick("موقف حياتي فريد • ${plan.dayNumber}/90", "Unique Dilemma • ${plan.dayNumber}/90"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+            VectorPictogram(code = sit.artCode, size = 76.dp)
             Text(
-                text = language.pick("١) موقف الأخلاق", "1) Ethics Check"),
-                style = MaterialTheme.typography.labelLarge,
-                color = NoorOceanDark,
-                fontWeight = FontWeight.ExtraBold
-            )
-            VectorPictogram(code = situation.artCode, size = 76.dp)
-            Text(
-                text = language.pick(situation.situationAr, situation.situationEn),
+                text = language.pick(sit.situationAr, sit.situationEn),
                 style = MaterialTheme.typography.titleLarge,
                 color = NoorInk,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 lineHeight = 30.sp
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChunkyButton(
-                    text = language.pick("نعم", "Yes"),
+
+            choices.forEachIndexed { idx, optText ->
+                val isCorrectChoice = solved && idx == correctIndex
+                BouncyCard(
+                    containerColor = if (isCorrectChoice) NoorMeadow else Color.White,
+                    lipColor = if (isCorrectChoice) NoorMeadowDark else NoorOutline,
+                    cornerRadius = 20.dp,
+                    lipHeight = 4.dp,
                     onClick = {
-                        if (situation.correctAnswerIsYes) {
-                            ethicsSolved = true
-                            ethicsFeedback = language.pick(situation.feedbackAr, situation.feedbackEn)
+                        if (idx == correctIndex) {
+                            solved = true
+                            feedbackText = language.pick(sit.reasonAr, sit.reasonEn)
                             onPlaySparkle()
-                            onSpeak(ethicsFeedback, language.isArabic)
+                            if (transferDone) onSpeakPraise()
+                            else onSpeak(feedbackText, language.isArabic)
                         } else {
-                            ethicsFeedback = language.pick("فكّر مرة أخرى يا بطل!", "Think carefully and try again!")
-                            onSpeak(ethicsFeedback, language.isArabic)
+                            onRecordMistake("life_situation", sit.situationAr)
+                            feedbackText = language.pick("فكّر في الأثر الطيب وجرّب خياراً أجمل!", "Think kindly and pick a better response!")
+                            onSpeak(feedbackText, language.isArabic)
                         }
                     },
-                    containerColor = NoorMeadow,
-                    lipColor = NoorMeadowDark,
-                    leadingIcon = { Icon(Icons.Rounded.ThumbUp, contentDescription = null, tint = Color.White) },
                     modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .testTag("station_yes_button")
-                )
-                ChunkyButton(
-                    text = language.pick("لا", "No"),
-                    onClick = {
-                        if (!situation.correctAnswerIsYes) {
-                            ethicsSolved = true
-                            ethicsFeedback = language.pick(situation.feedbackAr, situation.feedbackEn)
-                            onPlaySparkle()
-                            onSpeak(ethicsFeedback, language.isArabic)
-                        } else {
-                            ethicsFeedback = language.pick("فكّر مرة أخرى يا بطل!", "Think carefully and try again!")
-                            onSpeak(ethicsFeedback, language.isArabic)
-                        }
-                    },
-                    containerColor = NoorCoral,
-                    lipColor = NoorCoralDark,
-                    leadingIcon = { Icon(Icons.Rounded.ThumbDown, contentDescription = null, tint = Color.White) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .testTag("station_no_button")
-                )
+                        .fillMaxWidth()
+                        .testTag("station_situation_choice_$idx")
+                ) {
+                    Text(
+                        text = optText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isCorrectChoice) Color.White else NoorInk,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                    )
+                }
             }
-            if (ethicsFeedback.isNotBlank()) {
-                Text(
-                    text = ethicsFeedback,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (ethicsSolved) NoorMeadowDark else NoorCoralDark,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
+
+            if (feedbackText.isNotBlank()) {
+                Surface(
+                    color = if (solved) NoorSoftMint else NoorSoftPeach,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (solved) language.pick("لماذا؟ $feedbackText", "Why? $feedbackText") else feedbackText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (solved) NoorMeadowDark else NoorCoralDark,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
         }
     }
 
-    // Part 2: Age-Tailored Math & Logic Challenge!
+    // +7 / +21 Day Behavioral Transfer Check!
+    if (transfer != null) {
+        BouncyCard(
+            containerColor = NoorSoftLemon,
+            lipColor = NoorGoldDark.copy(alpha = 0.5f),
+            cornerRadius = 24.dp,
+            lipHeight = 4.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(color = NoorGoldDark, shape = CircleShape) {
+                    Text(
+                        text = language.pick(
+                            "متابعة خلق من اليوم ${transfer.dayNumber}",
+                            "Habit Check from Day ${transfer.dayNumber}"
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+                Text(
+                    text = language.pick(transfer.transferAr, transfer.transferEn),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFF7C2D12),
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ChunkyButton(
+                        text = language.pick("نعم، طبّقته اليوم!", "Yes, I practiced it!"),
+                        onClick = {
+                            transferDone = true
+                            onPlaySparkle()
+                            onSpeakPraise()
+                        },
+                        containerColor = if (transferDone) NoorMeadow else NoorTeal,
+                        lipColor = if (transferDone) NoorMeadowDark else NoorTealDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChunkyButton(
+                        text = language.pick("سأطبّقه الآن بإذن الله", "Will do it next!"),
+                        onClick = {
+                            transferDone = true
+                            onPlaySparkle()
+                            onSpeak(language.pick("نية طيبة يا بطل!", "Wonderful intention, Champion!"), language.isArabic)
+                        },
+                        containerColor = NoorCoral,
+                        lipColor = NoorCoralDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+
+    val unlocked = solved && transferDone
+    GatedNextButton(
+        unlocked = unlocked,
+        readyLabel = language.pick("التالي — خلق نبيل!", "Next — Noble Character!"),
+        lockedLabel = if (!solved) {
+            language.pick("اختر التصرف الحكيم أولاً", "Choose the Wise Action First")
+        } else {
+            language.pick("أكمل متابعة الخُلق أولاً", "Complete Habit Check First")
+        },
+        onClick = {
+            if (unlocked) onNext()
+            else onSpeak(language.pick("اختر التصرف الصحيح في الموقف أولاً!", "Pick the wise action first!"), language.isArabic)
+        }
+    )
+}
+
+/**
+ * Station 4 (index 3): Age-Scaled Non-Repeating Logic & Math Challenge (90 unique puzzles per AgeTier).
+ */
+@Composable
+private fun LogicAndMathStationBody(
+    plan: DayPlan90,
+    language: AppLanguage,
+    onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
+    onRecordMistake: (String, String) -> Unit,
+    onPlaySparkle: () -> Unit,
+    onNext: () -> Unit
+) {
+    val challenge = plan.logicChallenge
+    var logicSolved by remember(plan.dayNumber, plan.childAge) { mutableStateOf(false) }
+
     BouncyCard(
         containerColor = plan.ageTier.accent.copy(alpha = 0.12f),
         lipColor = plan.ageTier.accent.copy(alpha = 0.45f),
-        cornerRadius = 26.dp,
-        lipHeight = 4.dp,
+        cornerRadius = 28.dp,
+        lipHeight = 5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = language.pick("٢) ${challenge.badgeAr}", "2) ${challenge.badgeEn}"),
-                style = MaterialTheme.typography.labelLarge,
-                color = plan.ageTier.accent,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Surface(color = plan.ageTier.accent, shape = CircleShape) {
+                Text(
+                    text = language.pick(
+                        "${challenge.badgeAr} • عمر ${plan.childAge}",
+                        "${challenge.badgeEn} • Age ${plan.childAge}"
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                )
+            }
             Text(
                 text = language.pick(challenge.promptAr, challenge.promptEn),
                 style = MaterialTheme.typography.headlineSmall,
@@ -1354,7 +1714,7 @@ private fun EthicsAndLogicStationBody(
             )
             Text(
                 text = language.pick(challenge.tipAr, challenge.tipEn),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = NoorInkMuted,
                 textAlign = TextAlign.Center
             )
@@ -1370,9 +1730,10 @@ private fun EthicsAndLogicStationBody(
                             if (idx == challenge.correctIndex) {
                                 logicSolved = true
                                 onPlaySparkle()
-                                onSpeak(language.pick("عبقري! إجابة صحيحة لعمرك!", "Genius! Spot on!"), language.isArabic)
+                                onSpeakPraise()
                             } else {
-                                onSpeak(language.pick("ركّز وحاول مرة أخرى يا بطل!", "Think calmly and try again!"), language.isArabic)
+                                onRecordMistake("logic_math", challenge.promptAr)
+                                onSpeak(language.pick("ركّز وحاول مرة أخرى يا عبقري!", "Think calmly and try again!"), language.isArabic)
                             }
                         },
                         modifier = Modifier
@@ -1382,12 +1743,12 @@ private fun EthicsAndLogicStationBody(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 14.dp),
+                                .padding(vertical = 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = opt,
-                                fontSize = 22.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (isCorrect) Color.White else NoorInk
                             )
@@ -1398,21 +1759,21 @@ private fun EthicsAndLogicStationBody(
         }
     }
 
-    val unlocked = ethicsSolved && logicSolved
     GatedNextButton(
-        unlocked = unlocked,
-        readyLabel = language.pick("التالي — فكر رائع!", "Next — Sharp Mind!"),
-        lockedLabel = when {
-            !ethicsSolved -> language.pick("أجب على موقف الأخلاق أولاً", "Answer Ethics Check First")
-            else -> language.pick("حل تحدّي الذكاء أولاً", "Solve Logic Challenge First")
-        },
+        unlocked = logicSolved,
+        readyLabel = language.pick("التالي — إلى اللعب والإبداع!", "Next — Creative Finale!"),
+        lockedLabel = language.pick("حل تحدّي الذكاء أولاً", "Solve Logic Challenge First"),
         onClick = {
-            if (unlocked) onNext()
-            else onSpeak(language.pick("أجب على الموقف وتحدّي الذكاء أولاً!", "Solve both ethics and logic!"), language.isArabic)
+            if (logicSolved) onNext()
+            else onSpeak(language.pick("حل لغز الذكاء أولاً يا بطل!", "Solve the logic puzzle first!"), language.isArabic)
         }
     )
 }
 
+/**
+ * Station 5 (index 4): Planned 5-Day Finale Rotation:
+ * Coloring -> Voice Nasheed -> Letter Snake -> Tiny Coder -> Real-Photo Memory Match.
+ */
 @Composable
 private fun CreativeFinaleStationBody(
     plan: DayPlan90,
@@ -1423,192 +1784,419 @@ private fun CreativeFinaleStationBody(
     onPlaySparkle: () -> Unit,
     onFinishDay: () -> Unit
 ) {
-    if (plan.useColoringStation) {
-        var strokes by remember(plan.dayNumber) { mutableIntStateOf(0) }
-        var uniqueColors by remember(plan.dayNumber) { mutableIntStateOf(0) }
-        val ready = strokes >= 5 && uniqueColors >= 2
+    when (plan.finaleKind) {
+        DailyFinaleKind.COLORING -> {
+            var strokes by remember(plan.dayNumber) { mutableIntStateOf(0) }
+            var uniqueColors by remember(plan.dayNumber) { mutableIntStateOf(0) }
+            val ready = strokes >= 5 && uniqueColors >= 2
 
-        Text(
-            text = language.pick("لوّن بـ ٥ لمسات ولونين على الأقل!", "Paint 5+ strokes using 2+ colors!"),
-            style = MaterialTheme.typography.headlineSmall,
-            color = NoorInk,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = if (strokes >= 5) NoorSoftMint else NoorSoftLavender, shape = CircleShape) {
-                Text(
-                    text = language.pick(
-                        "لمسات: \u200E${strokes.coerceAtMost(5)}/5\u200E",
-                        "Strokes: \u200E${strokes.coerceAtMost(5)}/5\u200E"
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (strokes >= 5) NoorMeadowDark else NoorLavenderDark,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                )
-            }
-            Surface(color = if (uniqueColors >= 2) NoorSoftMint else NoorSoftPeach, shape = CircleShape) {
-                Text(
-                    text = language.pick(
-                        "ألوان: \u200E${uniqueColors.coerceAtMost(2)}/2\u200E",
-                        "Colors: \u200E${uniqueColors.coerceAtMost(2)}/2\u200E"
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (uniqueColors >= 2) NoorMeadowDark else NoorCoralDark,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                )
-            }
-        }
-
-        ColoringStudioView(
-            language = language,
-            initialTemplateIndex = plan.coloringIndex,
-            showTemplatePicker = false,
-            embeddedMode = true,
-            onColorStatsChanged = { s, c ->
-                strokes = s
-                uniqueColors = c
-            }
-        )
-
-        GatedNextButton(
-            unlocked = ready,
-            readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
-            lockedLabel = when {
-                uniqueColors < 2 -> language.pick("اختر لونين مختلفين (2/2)", "Use at Least 2 Colors")
-                else -> language.pick("أضف المزيد من اللمسات (5/5)", "Paint at Least 5 Strokes")
-            },
-            onClick = {
-                if (ready) {
-                    onPlaySparkle()
-                    onSpeakPraise()
-                    onFinishDay()
-                } else {
-                    onSpeak(language.pick("استخدم لونين على الأقل وارسم ٥ لمسات جميلة!", "Use 2 colors and 5 strokes first!"), language.isArabic)
-                }
-            }
-        )
-    } else if (plan.dayNumber % 3 == 0) {
-        var snakeDone by remember(plan.dayNumber) { mutableStateOf(false) }
-
-        LetterSnakeGameView(
-            language = language,
-            embeddedMode = true,
-            onSpeak = onSpeak,
-            onSpeakPraise = onSpeakPraise,
-            onWon = { snakeDone = true },
-            onBack = {}
-        )
-
-        GatedNextButton(
-            unlocked = snakeDone,
-            readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
-            lockedLabel = language.pick("أكمل كلمة لعبة الثعبان أولاً", "Complete the Snake Word First"),
-            onClick = {
-                if (snakeDone) {
-                    onPlaySparkle()
-                    onSpeakPraise()
-                    onFinishDay()
-                } else {
-                    onSpeak(language.pick("وجّه الثعبان لأكل حروف الكلمة بالترتيب!", "Guide the snake to eat letters in order!"), language.isArabic)
-                }
-            }
-        )
-    } else {
-        var nasheedDone by remember(plan.dayNumber) { mutableStateOf(false) }
-        var phraseVerified by remember(plan.dayNumber) { mutableStateOf(false) }
-        val nasheed = MujtahidContent.voiceNasheeds[plan.nasheedIndex.coerceIn(0, MujtahidContent.voiceNasheeds.lastIndex)]
-        val decoyNasheed = MujtahidContent.voiceNasheeds[(plan.nasheedIndex + 1) % MujtahidContent.voiceNasheeds.size]
-
-        Text(
-            text = language.pick("استمع للنشيد الصوتي ثم اختر رسالته!", "Listen to the voice chant & pick its phrase!"),
-            style = MaterialTheme.typography.headlineSmall,
-            color = NoorInk,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center
-        )
-
-        VoiceNasheedPlayer(
-            nasheed = nasheed,
-            language = language,
-            embeddedMode = true,
-            onSpeak = onSpeak,
-            onStopSpeaking = onStopSpeaking,
-            onCompleted = {
-                nasheedDone = true
-                onPlaySparkle()
-            }
-        )
-
-        if (nasheedDone) {
             Text(
-                text = language.pick("أي عبارة سمعتها في النشيد؟", "Which line did you hear in the chant?"),
-                style = MaterialTheme.typography.titleMedium,
+                text = language.pick("لوّن بـ ٥ لمسات ولونين على الأقل!", "Paint 5+ strokes using 2+ colors!"),
+                style = MaterialTheme.typography.headlineSmall,
                 color = NoorInk,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
             )
-            val realLine = language.pick(nasheed.linesAr.first(), nasheed.linesEn.first())
-            val decoyLine = language.pick(decoyNasheed.linesAr.first(), decoyNasheed.linesEn.first())
-            val options = remember(plan.dayNumber, language) {
-                if (plan.dayNumber % 2 == 0) listOf(realLine to true, decoyLine to false)
-                else listOf(decoyLine to false, realLine to true)
-            }
-            options.forEachIndexed { idx, (label, isRight) ->
-                val markedRight = phraseVerified && isRight
-                BouncyCard(
-                    containerColor = if (markedRight) NoorMeadow else NoorWarmSurface,
-                    lipColor = if (markedRight) NoorMeadowDark else NoorOutline,
-                    cornerRadius = 20.dp,
-                    lipHeight = 4.dp,
-                    onClick = {
-                        if (isRight) {
-                            phraseVerified = true
-                            onPlaySparkle()
-                            onSpeak(language.pick("أحسنت! تركيزك رائع!", "Great listening!"), language.isArabic)
-                        } else {
-                            onSpeak(language.pick("جرّب العبارة الأخرى يا بطل!", "Try the other line!"), language.isArabic)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("nasheed_check_option_$idx")
-                ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(color = if (strokes >= 5) NoorSoftMint else NoorSoftLavender, shape = CircleShape) {
                     Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (markedRight) Color.White else NoorInk,
+                        text = language.pick("لمسات: \u200E${strokes.coerceAtMost(5)}/5\u200E", "Strokes: \u200E${strokes.coerceAtMost(5)}/5\u200E"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (strokes >= 5) NoorMeadowDark else NoorLavenderDark,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+                Surface(color = if (uniqueColors >= 2) NoorSoftMint else NoorSoftPeach, shape = CircleShape) {
+                    Text(
+                        text = language.pick("ألوان: \u200E${uniqueColors.coerceAtMost(2)}/2\u200E", "Colors: \u200E${uniqueColors.coerceAtMost(2)}/2\u200E"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (uniqueColors >= 2) NoorMeadowDark else NoorCoralDark,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                     )
                 }
             }
+
+            ColoringStudioView(
+                language = language,
+                initialTemplateIndex = plan.coloringIndex,
+                showTemplatePicker = false,
+                embeddedMode = true,
+                onColorStatsChanged = { s, c ->
+                    strokes = s
+                    uniqueColors = c
+                }
+            )
+
+            GatedNextButton(
+                unlocked = ready,
+                readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
+                lockedLabel = when {
+                    uniqueColors < 2 -> language.pick("اختر لونين مختلفين (2/2)", "Use at Least 2 Colors")
+                    else -> language.pick("أضف المزيد من اللمسات (5/5)", "Paint at Least 5 Strokes")
+                },
+                onClick = {
+                    if (ready) {
+                        onPlaySparkle()
+                        onSpeakPraise()
+                        onFinishDay()
+                    } else {
+                        onSpeak(language.pick("استخدم لونين على الأقل وارسم ٥ لمسات جميلة!", "Use 2 colors and 5 strokes first!"), language.isArabic)
+                    }
+                }
+            )
         }
 
-        val ready = nasheedDone && phraseVerified
-        GatedNextButton(
-            unlocked = ready,
-            readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
-            lockedLabel = if (!nasheedDone) {
-                language.pick("شغّل النشيد واستمع للنهاية", "Play & Finish the Chant First")
-            } else {
-                language.pick("اختر عبارة النشيد الصحيحة", "Pick the Right Chant Line")
-            },
-            onClick = {
-                if (ready) {
+        DailyFinaleKind.NASHEED -> {
+            var nasheedDone by remember(plan.dayNumber) { mutableStateOf(false) }
+            var phraseVerified by remember(plan.dayNumber) { mutableStateOf(false) }
+            val nasheed = MujtahidContent.voiceNasheeds[plan.nasheedIndex.coerceIn(0, MujtahidContent.voiceNasheeds.lastIndex)]
+            val decoyNasheed = MujtahidContent.voiceNasheeds[(plan.nasheedIndex + 1) % MujtahidContent.voiceNasheeds.size]
+
+            Text(
+                text = language.pick("استمع للنشيد الصوتي ثم اختر رسالته!", "Listen to the voice chant & pick its phrase!"),
+                style = MaterialTheme.typography.headlineSmall,
+                color = NoorInk,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+
+            VoiceNasheedPlayer(
+                nasheed = nasheed,
+                language = language,
+                embeddedMode = true,
+                onSpeak = onSpeak,
+                onStopSpeaking = onStopSpeaking,
+                onCompleted = {
+                    nasheedDone = true
                     onPlaySparkle()
-                    onSpeakPraise()
-                    onFinishDay()
-                } else {
-                    onSpeak(language.pick("استمع للنشيد ثم اختر عبارته الصحيحة!", "Finish listening and verify the line!"), language.isArabic)
+                }
+            )
+
+            if (nasheedDone) {
+                Text(
+                    text = language.pick("أي عبارة سمعتها في النشيد؟", "Which line did you hear in the chant?"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoorInk,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                val realLine = language.pick(nasheed.linesAr.first(), nasheed.linesEn.first())
+                val decoyLine = language.pick(decoyNasheed.linesAr.first(), decoyNasheed.linesEn.first())
+                val options = remember(plan.dayNumber, language) {
+                    if (plan.dayNumber % 2 == 0) listOf(realLine to true, decoyLine to false)
+                    else listOf(decoyLine to false, realLine to true)
+                }
+                options.forEachIndexed { idx, (label, isRight) ->
+                    val markedRight = phraseVerified && isRight
+                    BouncyCard(
+                        containerColor = if (markedRight) NoorMeadow else NoorWarmSurface,
+                        lipColor = if (markedRight) NoorMeadowDark else NoorOutline,
+                        cornerRadius = 20.dp,
+                        lipHeight = 4.dp,
+                        onClick = {
+                            if (isRight) {
+                                phraseVerified = true
+                                onPlaySparkle()
+                                onSpeak(language.pick("أحسنت! تركيزك رائع!", "Great listening!"), language.isArabic)
+                            } else {
+                                onSpeak(language.pick("جرّب العبارة الأخرى يا بطل!", "Try the other line!"), language.isArabic)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("nasheed_check_option_$idx")
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (markedRight) Color.White else NoorInk,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        )
+                    }
                 }
             }
-        )
+
+            val ready = nasheedDone && phraseVerified
+            GatedNextButton(
+                unlocked = ready,
+                readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
+                lockedLabel = if (!nasheedDone) {
+                    language.pick("شغّل النشيد واستمع للنهاية", "Play & Finish the Chant First")
+                } else {
+                    language.pick("اختر عبارة النشيد الصحيحة", "Pick the Right Chant Line")
+                },
+                onClick = {
+                    if (ready) {
+                        onPlaySparkle()
+                        onSpeakPraise()
+                        onFinishDay()
+                    } else {
+                        onSpeak(language.pick("استمع للنشيد ثم اختر عبارته الصحيحة!", "Finish listening and verify the line!"), language.isArabic)
+                    }
+                }
+            )
+        }
+
+        DailyFinaleKind.LETTER_SNAKE -> {
+            var snakeDone by remember(plan.dayNumber) { mutableStateOf(false) }
+
+            LetterSnakeGameView(
+                language = language,
+                embeddedMode = true,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onWon = { snakeDone = true },
+                onBack = {}
+            )
+
+            GatedNextButton(
+                unlocked = snakeDone,
+                readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
+                lockedLabel = language.pick("أكمل كلمة لعبة الثعبان أولاً", "Complete the Snake Word First"),
+                onClick = {
+                    if (snakeDone) {
+                        onPlaySparkle()
+                        onSpeakPraise()
+                        onFinishDay()
+                    } else {
+                        onSpeak(language.pick("وجّه الثعبان لأكل حروف الكلمة بالترتيب!", "Guide the snake to eat letters in order!"), language.isArabic)
+                    }
+                }
+            )
+        }
+
+        DailyFinaleKind.TINY_CODER -> {
+            var coderDone by remember(plan.dayNumber) { mutableStateOf(false) }
+            val lvlIdx = (plan.dayNumber - 1) % MujtahidContent.tinyCoderLevels.size
+
+            Text(
+                text = language.pick("تحدّي برمجة الصغار: أوصل نور للنجمة!", "Tiny Coder: Guide Noor to the Star!"),
+                style = MaterialTheme.typography.headlineSmall,
+                color = NoorOceanDark,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+
+            TinyCoderGameView(
+                language = language,
+                embeddedMode = true,
+                initialLevelIndex = lvlIdx,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onWon = { coderDone = true },
+                onBack = {}
+            )
+
+            GatedNextButton(
+                unlocked = coderDone,
+                readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
+                lockedLabel = language.pick("أوصل نور للنجمة أولاً", "Reach the Star First"),
+                onClick = {
+                    if (coderDone) {
+                        onPlaySparkle()
+                        onSpeakPraise()
+                        onFinishDay()
+                    } else {
+                        onSpeak(language.pick("رتّب الأسهم واضغط تحرّك لتصل للنجمة!", "Add arrows and tap Run to reach the star!"), language.isArabic)
+                    }
+                }
+            )
+        }
+
+        DailyFinaleKind.PHOTO_MEMORY -> {
+            var memoryDone by remember(plan.dayNumber) { mutableStateOf(false) }
+
+            DailyRealPhotoMemoryGame(
+                plan = plan,
+                language = language,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onPlaySparkle = onPlaySparkle,
+                onWon = { memoryDone = true }
+            )
+
+            GatedNextButton(
+                unlocked = memoryDone,
+                readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
+                lockedLabel = language.pick("طابق جميع الصور المتشابهة أولاً", "Match All 3 Photo Pairs First"),
+                onClick = {
+                    if (memoryDone) {
+                        onPlaySparkle()
+                        onSpeakPraise()
+                        onFinishDay()
+                    } else {
+                        onSpeak(language.pick("اقلب البطاقات وطابق الصور الحقيقية!", "Flip cards and match all real photo pairs!"), language.isArabic)
+                    }
+                }
+            )
+        }
+    }
+}
+
+private data class PhotoMemoryTile(
+    val id: Int,
+    val word: DailyWordItem,
+    val useAlternate: Boolean
+)
+
+@Composable
+private fun DailyRealPhotoMemoryGame(
+    plan: DayPlan90,
+    language: AppLanguage,
+    onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
+    onPlaySparkle: () -> Unit,
+    onWon: () -> Unit
+) {
+    val pairWords = remember(plan.dayNumber) {
+        val prevWord = DailyWordCatalog90.listForDay((plan.dayNumber - 1).coerceAtLeast(1)).first()
+        (plan.newWords + prevWord).distinctBy { it.wordAr }.take(3)
+    }
+    val deck = remember(plan.dayNumber) {
+        buildList {
+            pairWords.forEachIndexed { idx, w ->
+                add(PhotoMemoryTile(idx * 2, w, useAlternate = false))
+                add(PhotoMemoryTile(idx * 2 + 1, w, useAlternate = true))
+            }
+        }.shuffled()
+    }
+
+    var flipped by remember(plan.dayNumber) { mutableStateOf(listOf<Int>()) }
+    var matchedWords by remember(plan.dayNumber) { mutableStateOf(setOf<String>()) }
+    var lockTap by remember(plan.dayNumber) { mutableStateOf(false) }
+
+    LaunchedEffect(flipped) {
+        if (flipped.size == 2) {
+            lockTap = true
+            val firstTile = deck[flipped[0]]
+            val secondTile = deck[flipped[1]]
+            if (firstTile.word.wordAr == secondTile.word.wordAr) {
+                delay(280L)
+                val nextMatched = matchedWords + firstTile.word.wordAr
+                matchedWords = nextMatched
+                flipped = emptyList()
+                lockTap = false
+                onPlaySparkle()
+                if (nextMatched.size >= pairWords.size) {
+                    onSpeakPraise()
+                    onWon()
+                } else {
+                    onSpeak(language.pick("رائع! ${firstTile.word.wordAr}", "Matched! ${firstTile.word.wordEn}"), language.isArabic)
+                }
+            } else {
+                delay(750L)
+                flipped = emptyList()
+                lockTap = false
+            }
+        }
+    }
+
+    Text(
+        text = language.pick(
+            "تحدّي الذاكرة: طابق الصور الحقيقية (\u200E${matchedWords.size}/${pairWords.size}\u200E)",
+            "Photo Memory: Match Real Photo Pairs (\u200E${matchedWords.size}/${pairWords.size}\u200E)"
+        ),
+        style = MaterialTheme.typography.headlineSmall,
+        color = NoorInk,
+        fontWeight = FontWeight.ExtraBold,
+        textAlign = TextAlign.Center
+    )
+    Text(
+        text = language.pick("كل زوج يجمع صورتين حقيقيتين مختلفتين لنفس الكلمة!", "Each pair matches 2 different real photos of the same word!"),
+        style = MaterialTheme.typography.bodyMedium,
+        color = NoorInkMuted,
+        textAlign = TextAlign.Center
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        for (row in 0 until 2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                for (col in 0 until 3) {
+                    val idx = row * 3 + col
+                    val tile = deck.getOrNull(idx)
+                    if (tile != null) {
+                        val isRevealed = idx in flipped || tile.word.wordAr in matchedWords
+                        val isMatched = tile.word.wordAr in matchedWords
+                        BouncyCard(
+                            containerColor = when {
+                                isMatched -> NoorSoftMint
+                                isRevealed -> NoorWarmSurface
+                                else -> NoorSoftLavender
+                            },
+                            lipColor = when {
+                                isMatched -> NoorMeadow.copy(alpha = 0.6f)
+                                isRevealed -> NoorTeal
+                                else -> NoorLavenderDark.copy(alpha = 0.4f)
+                            },
+                            cornerRadius = 20.dp,
+                            lipHeight = 4.dp,
+                            onClick = {
+                                if (!lockTap && !isRevealed && flipped.size < 2) {
+                                    onPlaySparkle()
+                                    flipped = flipped + idx
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(0.9f)
+                                .testTag("photo_memory_tile_$idx")
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isRevealed) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        RealWordPhoto(
+                                            keyOrCode = tile.word.wordAr,
+                                            contentDescription = language.pick(tile.word.wordAr, tile.word.wordEn),
+                                            fallbackCode = tile.word.artCode,
+                                            useAlternate = tile.useAlternate,
+                                            cornerRadius = 14.dp,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f)
+                                        )
+                                        Text(
+                                            text = language.pick(tile.word.wordAr, tile.word.wordEn),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = NoorInk,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        Icons.Rounded.HelpOutline,
+                                        contentDescription = language.pick("بطاقة مخفية", "Hidden card"),
+                                        tint = NoorLavenderDark,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

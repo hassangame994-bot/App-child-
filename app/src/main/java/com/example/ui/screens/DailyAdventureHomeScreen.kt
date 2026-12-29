@@ -28,9 +28,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.core.LetterSequenceUiState
 import com.example.data.Curriculum90Days
+import com.example.data.DailyFinaleKind
 import com.example.data.DailyWordItem
+import com.example.data.QuranSurah
 import com.example.data.local.ChildProfileEntity
 import com.example.data.local.QuizMistakeEntity
+import com.example.data.local.SpacedReviewItemEntity
 import com.example.model.AppLanguage
 import com.example.model.pick
 import com.example.ui.components.*
@@ -42,12 +45,16 @@ fun DailyAdventureHomeScreen(
     language: AppLanguage,
     sessionMinutesElapsed: Int,
     recentMistakes: List<QuizMistakeEntity> = emptyList(),
+    dueReviews: List<SpacedReviewItemEntity> = emptyList(),
     letterSequenceState: LetterSequenceUiState = LetterSequenceUiState(),
     onSpeak: (String, Boolean) -> Unit,
     onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> },
     onStopLetterSequence: () -> Unit = {},
     onSpeakPraise: () -> Unit = {},
     onRecordMistake: (String, String) -> Unit = { _, _ -> },
+    onMarkWordsIntroduced: (Int, List<DailyWordItem>) -> Unit = { _, _ -> },
+    onRecordSpacedReview: (String, String, String, String, Int, Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    onPlayQuranAyah: (QuranSurah, Int) -> Unit = { _, _ -> },
     onStopSpeaking: () -> Unit,
     onPlaySparkle: () -> Unit,
     onCompleteStation: (stationIndex: Int) -> Unit,
@@ -72,12 +79,16 @@ fun DailyAdventureHomeScreen(
             stationIndex = activeStation!!,
             plan = plan,
             language = language,
+            dueReviews = dueReviews,
             letterSequenceState = letterSequenceState,
             onSpeak = onSpeak,
             onSpeakLetterSequence3x = onSpeakLetterSequence3x,
             onStopLetterSequence = onStopLetterSequence,
             onSpeakPraise = onSpeakPraise,
             onRecordMistake = onRecordMistake,
+            onMarkWordsIntroduced = onMarkWordsIntroduced,
+            onRecordSpacedReview = onRecordSpacedReview,
+            onPlayQuranAyah = onPlayQuranAyah,
             onStopSpeaking = onStopSpeaking,
             onPlaySparkle = onPlaySparkle,
             onStationCompleted = { idx ->
@@ -116,10 +127,12 @@ fun DailyAdventureHomeScreen(
             activeDay = activeDay,
             childAge = childAge,
             recentMistakes = recentMistakes,
+            dueReviews = dueReviews,
             language = language,
             onSpeak = onSpeak,
             onSpeakPraise = onSpeakPraise,
             onPlaySparkle = onPlaySparkle,
+            onRecordSpacedReview = onRecordSpacedReview,
             onPassed = {
                 showNextDayReviewDialog = false
                 onAdvanceToNextDay()
@@ -132,49 +145,57 @@ fun DailyAdventureHomeScreen(
     val isDayDone = child?.isDayComplete == true
     val isDay90Graduated = isDayDone && activeDay >= Curriculum90Days.TOTAL_DAYS
 
+    val dueCountLabel = dueReviews.size.coerceAtLeast(plan.reviewPreviewWords.size)
     val stationMeta = listOf(
-        Triple(
-            language.pick(plan.miniLesson.badgeAr, plan.miniLesson.badgeEn),
-            language.pick("استمع وأجب على سؤال الفهم", "Listen & solve the comprehension check"),
-            Icons.Rounded.Mosque
-        ),
-        Triple(
-            language.pick("كلمات اليوم واختبار المطابقة", "Daily Words & Match Quiz"),
-            language.pick("اسمع الكلمات ثم طابق الكلمة المطلوبة", "Hear 3 words, then match the target"),
-            Icons.Rounded.ImageSearch
-        ),
-        Triple(
-            language.pick("فيديو القصة واختبار الفهم", "Story Video & Mastery Quiz"),
-            language.pick("شاهد الفيديو أو اسمع الملخص ثم أجب", "Watch or listen, then solve your age quiz"),
-            Icons.Rounded.SmartDisplay
-        ),
-        Triple(
-            language.pick(plan.logicChallenge.badgeAr, plan.logicChallenge.badgeEn),
-            language.pick("موقف أخلاقي + تحدّي يناسب عمرك ($childAge سنوات)", "Ethics check + age $childAge logic challenge"),
-            Icons.Rounded.Psychology
-        ),
-        if (plan.useColoringStation) {
+        if (plan.isVideoDay) {
             Triple(
-                language.pick("التلوين الإبداعي بلونين+", "Creative Coloring (2+ Colors)"),
-                language.pick("ارسم ٥ لمسات بلونين مختلفين", "Paint 5 strokes with 2+ colors"),
-                Icons.Rounded.Palette
-            )
-        } else if (plan.dayNumber % 3 == 0) {
-            Triple(
-                language.pick("لعبة ثعبان الحروف", "Letter Snake Adventure"),
-                language.pick("وجّه الثعبان لأكل حروف الكلمة بالترتيب", "Eat the target letters in exact order"),
-                Icons.Rounded.AltRoute
+                language.pick("شاهد وتأمل: قصة فيديو اليوم", "Watch & Contemplate: Video Story"),
+                language.pick(plan.miniLesson.titleAr, plan.miniLesson.titleEn),
+                Icons.Rounded.SmartDisplay
             )
         } else {
             Triple(
-                language.pick("نشيد بلا موسيقى وتأمل", "Voice Nasheed & Check"),
-                language.pick("استمع للنهاية واختر رسالة النشيد", "Listen & pick the chant message"),
-                Icons.Rounded.RecordVoiceOver
+                language.pick(plan.miniLesson.badgeAr, plan.miniLesson.badgeEn),
+                language.pick(plan.miniLesson.titleAr, plan.miniLesson.titleEn),
+                Icons.Rounded.AutoStories
             )
-        }
+        },
+        Triple(
+            language.pick("كلمات اليوم + مراجعة ٣/٧/٢١", "Today's Words + Spaced Review"),
+            if (dueCountLabel > 0) {
+                language.pick(
+                    "كلمتان جديدتان + \u200E$dueCountLabel\u200E بطاقة مراجعة ذكية",
+                    "2 brand-new words + $dueCountLabel smart review(s)"
+                )
+            } else {
+                language.pick("كلمتان جديدتان بالصور الحقيقية والنطق ٣×", "2 new real-photo words + 3x phonics")
+            },
+            Icons.Rounded.ImageSearch
+        ),
+        Triple(
+            language.pick("الموقف الحياتي الفريد (${plan.dayNumber}/90)", "Unique Life Dilemma (${plan.dayNumber}/90)"),
+            language.pick("فكّر واختر التصرف الحكيم المناسب لعمرك", "Think and pick the wise choice for your age"),
+            Icons.Rounded.Handshake
+        ),
+        Triple(
+            language.pick(plan.logicChallenge.badgeAr, plan.logicChallenge.badgeEn),
+            language.pick("تحدّي ذكاء فريد لعمرك ($childAge سنوات)", "Unique age-$childAge logic & math puzzle"),
+            Icons.Rounded.Psychology
+        ),
+        Triple(
+            language.pick(plan.finaleKind.titleAr, plan.finaleKind.titleEn),
+            language.pick(plan.finaleKind.subtitleAr, plan.finaleKind.subtitleEn),
+            when (plan.finaleKind) {
+                DailyFinaleKind.COLORING -> Icons.Rounded.Palette
+                DailyFinaleKind.NASHEED -> Icons.Rounded.RecordVoiceOver
+                DailyFinaleKind.LETTER_SNAKE -> Icons.Rounded.AltRoute
+                DailyFinaleKind.TINY_CODER -> Icons.Rounded.Code
+                DailyFinaleKind.PHOTO_MEMORY -> Icons.Rounded.GridView
+            }
+        )
     )
 
-    val stationColors = listOf(NoorTeal, NoorCoral, NoorLavender, NoorOcean, NoorMeadow)
+    val stationColors = listOf(NoorLavender, NoorCoral, NoorTeal, NoorOcean, NoorMeadow)
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -787,7 +808,8 @@ private fun StationPathNode(
 private data class ReviewPromptItem(
     val word: DailyWordItem,
     val decoy: DailyWordItem,
-    val fromMistakeHintAr: String? = null
+    val fromMistakeHintAr: String? = null,
+    val srsItemKey: String? = null
 )
 
 @Composable
@@ -795,17 +817,27 @@ private fun NextDayReviewGateDialog(
     activeDay: Int,
     childAge: Int,
     recentMistakes: List<QuizMistakeEntity>,
+    dueReviews: List<SpacedReviewItemEntity>,
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
     onSpeakPraise: () -> Unit,
     onPlaySparkle: () -> Unit,
+    onRecordSpacedReview: (String, String, String, String, Int, Boolean) -> Unit,
     onPassed: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val reviewItems = remember(activeDay, childAge, recentMistakes) {
+    val reviewItems = remember(activeDay, childAge, recentMistakes, dueReviews) {
         val todayPlan = Curriculum90Days.planForDay(activeDay, childAge)
         val prevPlan = Curriculum90Days.planForDay((activeDay - 1).coerceAtLeast(1), childAge)
-        val allRecentWords = (todayPlan.words + prevPlan.words).distinctBy { it.wordAr }
+        val srsPreview = todayPlan.reviewPreviewWords.map { it.second }
+        val allRecentWords = (todayPlan.newWords + srsPreview + prevPlan.newWords).distinctBy { it.wordAr }
+
+        val fromDue = dueReviews.take(2).map { entity ->
+            val w = DailyWordItem(entity.artCode, entity.wordAr, entity.wordEn, entity.wordAr, entity.wordEn)
+            val decoy = allRecentWords.firstOrNull { it.wordAr != w.wordAr } ?: todayPlan.newWords.first()
+            val hint = if (entity.lapses > 0) "نُراجع كلمة أخطأت فيها سابقاً!" else "مراجعة مجدولة (+٣/٧/٢١ يوماً)"
+            ReviewPromptItem(w, decoy, hint, srsItemKey = entity.itemKey)
+        }
 
         val mistakeWords = recentMistakes.mapNotNull { m ->
             allRecentWords.find { w ->
@@ -814,9 +846,12 @@ private fun NextDayReviewGateDialog(
         }
 
         val combined = buildList {
+            fromDue.forEach { add(it) }
             mistakeWords.forEach { (word, topic) ->
-                val decoy = allRecentWords.firstOrNull { it.wordAr != word.wordAr } ?: todayPlan.words.first()
-                add(ReviewPromptItem(word, decoy, topic))
+                if (size < 3 && none { it.word.wordAr == word.wordAr }) {
+                    val decoy = allRecentWords.firstOrNull { it.wordAr != word.wordAr } ?: todayPlan.newWords.first()
+                    add(ReviewPromptItem(word, decoy, topic))
+                }
             }
             allRecentWords.forEach { word ->
                 if (size < 3 && none { it.word.wordAr == word.wordAr }) {
@@ -888,7 +923,7 @@ private fun NextDayReviewGateDialog(
                 if (item.fromMistakeHintAr != null) {
                     Surface(color = NoorSoftPeach, shape = CircleShape) {
                         Text(
-                            text = language.pick("نُراجع نقطة أخطأنا فيها سابقاً!", "Reviewing a tricky spot from earlier!"),
+                            text = language.pick("نُراجع نقطة مجدولة أو أخطأنا فيها سابقاً!", "Reviewing a scheduled or tricky item!"),
                             style = MaterialTheme.typography.labelMedium,
                             color = NoorCoralDark,
                             fontWeight = FontWeight.Bold,
@@ -926,6 +961,9 @@ private fun NextDayReviewGateDialog(
                             onClick = {
                                 if (isCorrect) {
                                     wrongHint = ""
+                                    item.srsItemKey?.let { key ->
+                                        onRecordSpacedReview(key, item.word.wordAr, item.word.wordEn, item.word.artCode, activeDay, true)
+                                    }
                                     onPlaySparkle()
                                     if (currentIdx < reviewItems.lastIndex) {
                                         currentIdx++
@@ -935,6 +973,9 @@ private fun NextDayReviewGateDialog(
                                         onPassed()
                                     }
                                 } else {
+                                    item.srsItemKey?.let { key ->
+                                        onRecordSpacedReview(key, item.word.wordAr, item.word.wordEn, item.word.artCode, activeDay, false)
+                                    }
                                     wrongHint = language.pick("ركّز في الصورة الجديدة وحاول ثانية!", "Look closely and try again!")
                                     onSpeak(wrongHint, language.isArabic)
                                 }

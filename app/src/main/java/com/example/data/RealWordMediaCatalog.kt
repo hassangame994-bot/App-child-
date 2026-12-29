@@ -264,16 +264,19 @@ object RealWordMediaCatalog {
         "تَمْرٌ" to "date_palm", "الْأَمَانَةُ" to "kaaba", "الصَّبْرُ" to "camel", "الشَّجَاعَةُ" to "lion", "التَّعَاوُنُ" to "bee"
     )
 
-    fun canonicalKey(keyOrCode: String): String {
+    fun canonicalKeyOrNull(keyOrCode: String): String? {
         val trimmed = keyOrCode.trim()
         if (trimmed in photoPairs) return trimmed
         val lower = trimmed.lowercase()
         if (lower in photoPairs) return lower
-        return aliasMap[trimmed] ?: aliasMap[lower] ?: "lion"
+        return aliasMap[trimmed] ?: aliasMap[lower]
     }
 
-    fun resolvePhotoPair(keyOrCode: String): WordPhotoPair {
-        val key = canonicalKey(keyOrCode)
+    fun canonicalKey(keyOrCode: String): String =
+        canonicalKeyOrNull(keyOrCode) ?: "lion"
+
+    fun resolvePhotoPair(keyOrCode: String, fallbackCode: String = "lion"): WordPhotoPair {
+        val key = canonicalKeyOrNull(keyOrCode) ?: canonicalKeyOrNull(fallbackCode) ?: "lion"
         return photoPairs[key] ?: photoPairs.getValue("lion")
     }
 

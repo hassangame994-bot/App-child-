@@ -76,8 +76,8 @@ enum class CurriculumMonth(
         number = 1,
         titleAr = "الشهر ١: الإيمان والأدب والقصص القيمية",
         titleEn = "Month 1: Faith, Manners & Story Values",
-        subtitleAr = "الأصول الثلاثة • أذكار اليوم • قصص الصدق والأمانة",
-        subtitleEn = "Foundations • Daily Adhkar • Honesty video tales",
+        subtitleAr = "١٥ قصة فيديو قيمية + ١٥ مشهداً قرآنياً وتأسيسياً",
+        subtitleEn = "15 moral video tales + 15 Quranic & foundation scenes",
         accent = NoorTeal,
         range = 1..30
     ),
@@ -85,17 +85,17 @@ enum class CurriculumMonth(
         number = 2,
         titleAr = "الشهر ٢: قصص الأنبياء والأخلاق والتفكير",
         titleEn = "Month 2: Prophets, Ethics & Logic",
-        subtitleAr = "الأنبياء ٢٢ فيديو • أحاديث صحيحة • حساب ومنطق",
-        subtitleEn = "22 Prophet videos • Sahih Hadith • Math & logic",
+        subtitleAr = "١٦ نبياً بالفيديو + ١٤ مشهداً للصحابة والأحاديث",
+        subtitleEn = "16 Prophet videos + 14 Sahaba & Hadith scenes",
         accent = NoorOcean,
         range = 31..60
     ),
     MONTH_3(
         number = 3,
-        titleAr = "الشهر ٣: العلوم والحيوانات والإبداع والختام",
-        titleEn = "Month 3: Science, Animals & Mastery",
-        subtitleAr = "اكتشافات علمية • ألغاز متقدمة • وسام التخرج",
-        subtitleEn = "Science • Advanced puzzles • Day-90 trophy",
+        titleAr = "الشهر ٣: العلوم والطبيعة وختام الأنبياء",
+        titleEn = "Month 3: Science, Nature & Capstone",
+        subtitleAr = "١١ فيديو ختامي + ١٩ مختبراً علمياً وتحدّي التخرّج",
+        subtitleEn = "11 capstone videos + 19 science & graduation labs",
         accent = NoorCoral,
         range = 61..90
     )
@@ -107,6 +107,44 @@ enum class DailyMiniLessonKind {
     SCIENCE,
     NATURE,
     DHIKR
+}
+
+enum class DailyFinaleKind(
+    val titleAr: String,
+    val titleEn: String,
+    val subtitleAr: String,
+    val subtitleEn: String
+) {
+    COLORING(
+        "التلوين الإبداعي بلونين+",
+        "Creative Coloring (2+ Colors)",
+        "لوّن بـ ٥ لمسات جميلة بلونين مختلفين",
+        "Paint 5 creative strokes with 2+ colors"
+    ),
+    NASHEED(
+        "نشيد بلا موسيقى وتأمل",
+        "Zero-Music Voice Nasheed",
+        "استمع للنشيد الصوتي ثم اختر رسالته",
+        "Listen to the voice-only chant & verify its lesson"
+    ),
+    LETTER_SNAKE(
+        "لعبة ثعبان الحروف",
+        "Letter Snake Word Hunt",
+        "وجّه الثعبان لالتقاط حروف كلمة اليوم",
+        "Steer the snake to eat today's target letters"
+    ),
+    TINY_CODER(
+        "تحدّي برمجة الصغار",
+        "Tiny Coder Maze",
+        "رتّب خطوات الأسهم لتصل للنجمة الذهبية",
+        "Sequence arrow steps to guide Noor to the star"
+    ),
+    PHOTO_MEMORY(
+        "تحدّي الذاكرة بالصور الحقيقية",
+        "Real-Photo Memory Match",
+        "طابق الصور الحقيقية المتشابهة بتركيز",
+        "Match pairs of real photos from recent days"
+    )
 }
 
 data class DailyMiniLesson(
@@ -148,77 +186,88 @@ data class DayPlan90(
     val goalEn: String,
     val tomorrowAr: String,
     val tomorrowEn: String,
+    val primaryVideoStory: VideoStoryItem?,
+    val interactiveScene: InteractiveSceneItem?,
     val miniLesson: DailyMiniLesson,
+    val newWords: List<DailyWordItem>,
+    val reviewPreviewWords: List<Pair<Int, DailyWordItem>>,
     val words: List<DailyWordItem>,
     val matchTargetIndex: Int,
     val storyId: String,
+    val lifeSituation: LifeSituation90,
+    val transferSituation: LifeSituation90?,
     val situationIndex: Int,
     val logicChallenge: DailyLogicChallenge,
+    val finaleKind: DailyFinaleKind,
     val coloringIndex: Int,
     val nasheedIndex: Int,
     val useColoringStation: Boolean
-)
+) {
+    val isVideoDay: Boolean get() = primaryVideoStory != null
+    val isMilestoneDay: Boolean get() = dayNumber in setOf(3, 7, 21, 30, 60, 88, 89, 90)
+}
 
 /**
- * Complete, age-differentiated 90-day learning curriculum covering ages 3..12!
- * Each child profile gets its own tier (TINY 3-4, JUNIOR 5-6, EXPLORER 7-8, CHAMPION 9-12)
- * with age-matched lesson complexity, quizzes, words, math/logic challenges,
- * and curated online video stories from VideoStoriesCatalog (20 kids + 22 Prophets = 42 videos).
+ * Deterministic, ZERO-duplication 90-day learning allocator:
+ * - 42 Video Stories (20 moral + 22 Prophets) placed 1-to-1 across 42 unique days.
+ * - 48 Interactive Scenes placed 1-to-1 across the remaining 48 days.
+ * - 180 New Daily Words (2 unique words/day) + planned +3 / +7 / +21 spaced review.
+ * - 90 Unique Life Situations (1-to-1) + +7 / +21 transfer checks.
+ * - 90 Unique Age-Tiered Logic/Math puzzles per AgeTier.
  */
 object Curriculum90Days {
 
     const val TOTAL_DAYS = 90
 
-    private val tinyWords: List<DailyWordItem> = listOf(
-        DailyWordItem("heart", "مَامَا", "Mom", "مَامَا! أُحِبُّ مَامَا وَأَسْمَعُ كَلَامَهَا!", "Mom! I love Mom and listen to her!"),
-        DailyWordItem("heart", "بَابَا", "Dad", "بَابَا! أُحِبُّ بَابَا كَثِيراً!", "Dad! I love Dad so much!"),
-        DailyWordItem("apple", "تُفَّاحَةٌ", "Apple", "تُفَّاحَةٌ حُلْوَةٌ! نَقُولُ بِسْمِ اللَّه!", "Sweet apple! Say Bismillah!"),
-        DailyWordItem("sun", "شَمْسٌ", "Sun", "شَمْسٌ جَمِيلَةٌ تُضِيءُ النَّهَار!", "Sunny bright morning!"),
-        DailyWordItem("moon", "قَمَرٌ", "Moon", "قَمَرٌ هَادِئٌ فِي اللَّيْل!", "Calm moon at night!"),
-        DailyWordItem("droplet", "مَاءٌ", "Water", "مَاءٌ نَظِيفٌ! الْحَمْدُ لِلَّه!", "Clean water! Alhamdulillah!"),
-        DailyWordItem("rabbit", "أَرْنَبٌ", "Bunny", "أَرْنَبٌ لَطِيفٌ يَقْفِز!", "Cute hopping bunny!"),
-        DailyWordItem("fish", "سَمَكَةٌ", "Fish", "سَمَكَةٌ تَسْبَحُ فِي الْمَاء!", "Fish swimming in water!"),
-        DailyWordItem("flower", "وَرْدَةٌ", "Flower", "وَرْدَةٌ جَمِيلَةٌ!", "Pretty flower!"),
-        DailyWordItem("star", "نَجْمَةٌ", "Star", "نَجْمَةٌ تَلْمَعُ فِي السَّمَاء!", "Twinkling star!"),
-        DailyWordItem("lion", "أَسَدٌ", "Lion", "أَسَدٌ قَوِيٌّ!", "Strong lion!"),
-        DailyWordItem("bee", "نَحْلَةٌ", "Bee", "نَحْلَةٌ تَصْنَعُ الْعَسَل!", "Sweet honey bee!")
-    )
+    private sealed class DayMediaAllocation {
+        data class Video(val story: VideoStoryItem) : DayMediaAllocation()
+        data class Scene(val scene: InteractiveSceneItem) : DayMediaAllocation()
+    }
 
-    private val extendedWordBank: List<DailyWordItem> = listOf(
-        DailyWordItem("lion", "أَسَدٌ", "Lion", "أَسَدٌ! مَا أَشْجَعَ خَلْقَ اللَّه!", "Lion! What a strong creature!"),
-        DailyWordItem("apple", "تُفَّاحَةٌ", "Apple", "تُفَّاحَةٌ! نَقُولُ بِسْمِ اللَّهِ قَبْلَ الْأَكْل!", "Apple! Say Bismillah before eating!"),
-        DailyWordItem("sun", "شَمْسٌ", "Sun", "شَمْسٌ! الْحَمْدُ لِلَّهِ عَلَى النُّورِ وَالدِّفْء!", "Sun! Alhamdulillah for warmth and light!"),
-        DailyWordItem("rabbit", "أَرْنَبٌ", "Rabbit", "أَرْنَبٌ لَطِيفٌ يَقْفِزُ فِي الْحَدِيقَة!", "Cute rabbit hopping in the garden!"),
-        DailyWordItem("fish", "سَمَكَةٌ", "Fish", "سَمَكَةٌ تَسْبَحُ بِحُرِّيَّةٍ فِي الْمَاء!", "Fish swimming freely in the water!"),
-        DailyWordItem("moon", "قَمَرٌ", "Moon", "قَمَرٌ يُنِيرُ السَّمَاءَ لَيْلاً!", "Moon shining brightly at night!"),
-        DailyWordItem("star", "نَجْمَةٌ", "Star", "نَجْمَةٌ ذَهَبِيَّةٌ تَتَلَأْلَأُ فِي السَّمَاء!", "Golden star twinkling in the sky!"),
-        DailyWordItem("bee", "نَحْلَةٌ", "Bee", "نَحْلَةٌ نَشِيطَةٌ تَصْنَعُ الْعَسَل!", "Busy bee making sweet honey!"),
-        DailyWordItem("flower", "وَرْدَةٌ", "Flower", "وَرْدَةٌ جَمِيلَةٌ... مَا شَاءَ اللَّه!", "Beautiful flower! MashaAllah!"),
-        DailyWordItem("butterfly", "فَرَاشَةٌ", "Butterfly", "فَرَاشَةٌ مُلَوَّنَةٌ سُبْحَانَ خَالِقِهَا!", "Colorful butterfly! SubhanAllah!"),
-        DailyWordItem("owl", "بُومَةٌ", "Owl", "بُومَةٌ ذَكِيَّةٌ تَرَى جَيِّداً لَيْلاً!", "Clever owl seeing well at night!"),
-        DailyWordItem("banana", "مَوْزَةٌ", "Banana", "مَوْزَةٌ لَذِيذَةٌ! الْحَمْدُ لِلَّهِ عَلَى النِّعَم!", "Yummy banana! Alhamdulillah!"),
-        DailyWordItem("droplet", "قَطْرَةُ مَاءٍ", "Water Drop", "قَطْرَةُ مَاءٍ نِعْمَةٌ عَظِيمَةٌ لَا نُسْرِفُ فِيهَا!", "Water drop! A blessing we save!"),
-        DailyWordItem("panda", "بَانْدَا", "Panda", "بَانْدَا لَطِيفٌ يَأْكُلُ أَوْرَاقَ الْخَيْزُرَان!", "Gentle panda munching bamboo!"),
-        DailyWordItem("planet", "كَوْكَبٌ", "Planet", "كَوْكَبٌ يَدُورُ فِي فَضَاءِ اللَّهِ الْوَاسِع!", "Planet spinning in Allah's vast sky!"),
-        DailyWordItem("heart", "قَلْبٌ رَحِيمٌ", "Kind Heart", "قَلْبٌ رَحِيمٌ يُحِبُّ مَامَا وَبَابَا!", "Kind heart that loves Mom and Dad!"),
-        DailyWordItem("leaf", "وَرَقَةُ شَجَرٍ", "Leaf", "وَرَقَةٌ خَضْرَاءُ تَصْنَعُ الْهَوَاءَ النَّقِيّ!", "Green leaf keeping our air fresh!"),
-        DailyWordItem("sun", "الْأَمَانَةُ", "Trustworthiness", "الْأَمَانَةُ صِفَةُ نَبِيِّنَا مُحَمَّدٍ ﷺ!", "Trustworthiness is our Prophet's character!"),
-        DailyWordItem("rabbit", "الصَّبْرُ", "Patience", "الصَّبْرُ مِفْتَاحُ الْفَرَجِ وَالنَّجَاح!", "Patience is the key to relief and success!"),
-        DailyWordItem("fish", "حُوتٌ", "Whale", "حُوتٌ أَزْرَقُ كَبِيرٌ يَسْبَحُ فِي الْمُحِيط!", "Giant blue whale in the ocean!"),
-        DailyWordItem("flower", "زَيْتُونٌ", "Olive", "شَجَرَةُ زَيْتُونٍ مُبَارَكَةٌ وَخَضْرَاء!", "Blessed green olive tree!"),
-        DailyWordItem("star", "فَانُوسٌ", "Lantern", "فَانُوسٌ مُضِيءٌ يَرْمُزُ لِلْأَمَانَة!", "Glowing lantern reminding us of honesty!"),
-        DailyWordItem("apple", "تَمْرٌ", "Dates", "تَمْرٌ حُلْوٌ نَبْدَأُ بِهِ بِاسْمِ اللَّه!", "Sweet dates enjoyed with Bismillah!"),
-        DailyWordItem("heart", "الشَّجَاعَةُ", "Courage", "الشَّجَاعَةُ أَنْ نَقُولَ الْحَقَّ بِأَدَب!", "Courage is speaking truth politely!"),
-        DailyWordItem("moon", "هِلَالٌ", "Crescent", "هِلَالٌ جَمِيلٌ يَبْتَسِمُ فِي السَّمَاء!", "Lovely crescent moon in the night sky!"),
-        DailyWordItem("bee", "عَسَلٌ", "Honey", "عَسَلٌ شِفَاءٌ وَنِعْمَةٌ مِنَ اللَّه!", "Honey, a sweet blessing from Allah!"),
-        DailyWordItem("planet", "سَحَابَةٌ", "Cloud", "سَحَابَةٌ تَحْمِلُ الْمَطَرَ لِلْأَزْهَار!", "Cloud carrying rain to the flowers!"),
-        DailyWordItem("leaf", "حَدِيقَةٌ", "Garden", "حَدِيقَةٌ نَظِيفَةٌ نُحَافِظُ عَلَيْهَا!", "Clean garden we care for together!"),
-        DailyWordItem("droplet", "بَحْرٌ", "Sea", "بَحْرٌ وَاسِعٌ... سُبْحَانَ اللَّه!", "Wide calm sea — SubhanAllah!"),
-        DailyWordItem("heart", "التَّعَاوُنُ", "Teamwork", "التَّعَاوُنُ عَلَى الْخَيْرِ يَزِيدُ الْمَحَبَّة!", "Cooperating in goodness spreads love!")
-    )
+    private val allocationByDay: Map<Int, DayMediaAllocation> by lazy {
+        val moral = VideoStoriesCatalog.moralAndKidsStories20
+        val prophets = ProphetVideoStories.allProphets22
+        val scenes = InteractiveScenes48.all48Scenes
 
-    private val moralStoryIds: List<String> = VideoStoriesCatalog.moralAndKidsStories20.map { it.id }
-    private val prophetStoryIds: List<String> = ProphetVideoStories.allProphets22.map { it.id }
+        val map = LinkedHashMap<Int, DayMediaAllocation>(TOTAL_DAYS)
+
+        // Month 1 (Days 1..30): 15 odd days -> moral[0..14]; 15 even days -> scenes[0..14]
+        var moralIdx = 0
+        var sceneIdx = 0
+        for (d in 1..30) {
+            if (d % 2 == 1) {
+                map[d] = DayMediaAllocation.Video(moral[moralIdx++])
+            } else {
+                map[d] = DayMediaAllocation.Scene(scenes[sceneIdx++])
+            }
+        }
+
+        // Month 2 (Days 31..60): 16 Prophet videos (odd days 31..59 + day 60) -> prophets[0..15]
+        // Remaining 14 even days (32..58) -> scenes[15..28]
+        var prophetIdx = 0
+        for (d in 31..60) {
+            if (d % 2 == 1 || d == 60) {
+                map[d] = DayMediaAllocation.Video(prophets[prophetIdx++])
+            } else {
+                map[d] = DayMediaAllocation.Scene(scenes[sceneIdx++])
+            }
+        }
+
+        // Month 3 (Days 61..90):
+        // Remaining 5 moral videos on days 61, 63, 65, 67, 69 -> moral[15..19]
+        // Remaining 6 Prophet videos on days 71, 73, 75, 77, 79, 81 -> prophets[16..21]
+        // Remaining 19 days -> scenes[29..47] (finishing with Capstones 46, 47, 48 on Days 88, 89, 90)
+        val month3MoralDays = setOf(61, 63, 65, 67, 69)
+        val month3ProphetDays = setOf(71, 73, 75, 77, 79, 81)
+        for (d in 61..90) {
+            when (d) {
+                in month3MoralDays -> map[d] = DayMediaAllocation.Video(moral[moralIdx++])
+                in month3ProphetDays -> map[d] = DayMediaAllocation.Video(prophets[prophetIdx++])
+                else -> map[d] = DayMediaAllocation.Scene(scenes[sceneIdx++])
+            }
+        }
+        map
+    }
 
     fun monthForDay(dayNumber: Int): CurriculumMonth = when (dayNumber.coerceIn(1, TOTAL_DAYS)) {
         in 1..30 -> CurriculumMonth.MONTH_1
@@ -226,180 +275,362 @@ object Curriculum90Days {
         else -> CurriculumMonth.MONTH_3
     }
 
+    fun isVideoDay(dayNumber: Int): Boolean =
+        allocationByDay[dayNumber.coerceIn(1, TOTAL_DAYS)] is DayMediaAllocation.Video
+
     fun planForDay(dayNumber: Int, childAge: Int = 6): DayPlan90 {
         val day = dayNumber.coerceIn(1, TOTAL_DAYS)
         val tier = AgeTier.forAge(childAge)
         val month = monthForDay(day)
         val zero = day - 1
 
-        // Words scale gently by age tier
-        val bank = if (tier == AgeTier.TINY) tinyWords else extendedWordBank
-        val wStart = (zero * 3) % bank.size
-        val dayWords = listOf(
-            bank[wStart % bank.size],
-            bank[(wStart + 4) % bank.size],
-            bank[(wStart + 8) % bank.size]
-        ).distinctBy { it.wordEn }.let { list ->
-            if (list.size == 3) list else listOf(bank[0], bank[2], bank[5])
+        val media = allocationByDay.getValue(day)
+        val primaryVideo = (media as? DayMediaAllocation.Video)?.story
+        val interactiveScene = (media as? DayMediaAllocation.Scene)?.scene
+
+        // 2 strictly unique new words for today from the 180-word catalog
+        val todayNewWords: List<DailyWordItem> = DailyWordCatalog90.listForDay(day)
+
+        // Planned +3, +7, +21 review intervals preview (also merged with Room live SRS state in UI)
+        val scheduledReviews: List<Pair<Int, DailyWordItem>> = buildList {
+            if (day > 3) add(3 to DailyWordCatalog90.listForDay(day - 3)[0])
+            if (day > 7) add(7 to DailyWordCatalog90.listForDay(day - 7)[1])
+            if (day > 21) add(21 to DailyWordCatalog90.listForDay(day - 21)[0])
         }
 
-        // Rotate through ALL 20 curated kids' stories & ALL 22 Prophet video stories across 90 days!
-        val storyId = when (month) {
-            CurriculumMonth.MONTH_1 -> moralStoryIds[zero % moralStoryIds.size]
-            CurriculumMonth.MONTH_2 -> prophetStoryIds[(day - 31) % prophetStoryIds.size]
-            CurriculumMonth.MONTH_3 -> if (day % 2 == 0) {
-                prophetStoryIds[zero % prophetStoryIds.size]
-            } else {
-                moralStoryIds[(day + 7) % moralStoryIds.size]
+        val combinedWords: List<DailyWordItem> = buildList {
+            addAll(todayNewWords)
+            scheduledReviews.firstOrNull()?.let { add(it.second) }
+            if (size < 3) {
+                // Only add a gentle 3rd distractor companion for early days 1..3 so 3-card quiz works smoothly
+                add(DailyWordCatalog90.listForDay((day % 10) + 20).first())
             }
+        }.distinctBy { it.wordAr }
+
+        val miniLesson = buildMiniLesson(day, tier, primaryVideo, interactiveScene)
+        val nextGoal = if (day < TOTAL_DAYS) {
+            val nextMedia = allocationByDay.getValue(day + 1)
+            when (nextMedia) {
+                is DayMediaAllocation.Video -> Pair(
+                    "اليوم ${day + 1} (فيديو): ${nextMedia.story.titleAr}",
+                    "Day ${day + 1} (Video): ${nextMedia.story.titleEn}"
+                )
+                is DayMediaAllocation.Scene -> Pair(
+                    "اليوم ${day + 1}: ${nextMedia.scene.titleAr}",
+                    "Day ${day + 1}: ${nextMedia.scene.titleEn}"
+                )
+            }
+        } else {
+            Pair(
+                "أتممت خطة الـ ٩٠ يوماً الفريدة لـ ${tier.titleAr}!",
+                "You graduated all 90 unique days of ${tier.titleEn}!"
+            )
         }
 
-        val miniLesson = buildMiniLesson(day, month, tier)
-        val nextGoal = if (day < TOTAL_DAYS) {
-            val next = buildMiniLesson(day + 1, monthForDay(day + 1), tier)
-            Pair("اليوم ${day + 1}: ${next.titleAr}", "Day ${day + 1}: ${next.titleEn}")
-        } else {
-            Pair("أتممت خطة الـ ٩٠ يوماً لـ ${tier.titleAr}!", "You mastered all 90 days of ${tier.titleEn}!")
+        val lifeSituation = LifeSituations90.forDay(day)
+        val transferSituation = when {
+            day >= 22 && day % 21 == 0 -> LifeSituations90.forDay(day - 21)
+            day > 7 && day % 7 == 0 -> LifeSituations90.forDay(day - 7)
+            else -> null
         }
 
         val logicChallenge = buildAgeLogicChallenge(day, tier)
+        val finaleKind = DailyFinaleKind.entries[zero % DailyFinaleKind.entries.size]
 
         return DayPlan90(
             dayNumber = day,
             childAge = childAge,
             ageTier = tier,
             month = month,
-            goalAr = "${miniLesson.badgeAr}: ${miniLesson.titleAr}",
-            goalEn = "${miniLesson.badgeEn}: ${miniLesson.titleEn}",
+            goalAr = miniLesson.titleAr,
+            goalEn = miniLesson.titleEn,
             tomorrowAr = nextGoal.first,
             tomorrowEn = nextGoal.second,
+            primaryVideoStory = primaryVideo,
+            interactiveScene = interactiveScene,
             miniLesson = miniLesson,
-            words = dayWords,
-            matchTargetIndex = (day + childAge) % 3,
-            storyId = storyId,
-            situationIndex = (zero + tier.ordinal * 2) % IslamicContent.yesNoSituations.size.coerceAtLeast(1),
+            newWords = todayNewWords,
+            reviewPreviewWords = scheduledReviews,
+            words = combinedWords,
+            matchTargetIndex = (day + childAge) % todayNewWords.size,
+            storyId = primaryVideo?.id ?: interactiveScene?.id.orEmpty(),
+            lifeSituation = lifeSituation,
+            transferSituation = transferSituation,
+            situationIndex = (day - 1) % IslamicContent.yesNoSituations.size.coerceAtLeast(1),
             logicChallenge = logicChallenge,
+            finaleKind = finaleKind,
             coloringIndex = zero % MujtahidContent.coloringTemplates.size.coerceAtLeast(1),
             nasheedIndex = zero % MujtahidContent.voiceNasheeds.size.coerceAtLeast(1),
-            useColoringStation = if (tier == AgeTier.TINY) (day % 3 != 0) else (day % 2 == 1)
+            useColoringStation = finaleKind == DailyFinaleKind.COLORING
         )
     }
 
-    private fun buildAgeLogicChallenge(day: Int, tier: AgeTier): DailyLogicChallenge = when (tier) {
-        AgeTier.TINY -> {
-            // Simple visual counting & basic patterns for 3–4 yr olds!
-            if (day % 2 == 0) {
-                val count = (day % 4) + 2 // 2..5 items
-                val emoji = listOf("🍎", "⭐", "🐟", "🌸")[day % 4]
-                val wrong = if (count >= 5) count - 1 else count + 1
-                val keepFirst = (day % 4) < 2
-                DailyLogicChallenge(
-                    badgeAr = "لغز العدّ للبراعم",
-                    badgeEn = "Little Counting Puzzle",
-                    promptAr = "كم عدد الأشكال أمامك؟\n${emoji.repeat(count)}",
-                    promptEn = "How many do you see?\n${emoji.repeat(count)}",
-                    options = if (keepFirst) listOf("$count", "$wrong") else listOf("$wrong", "$count"),
-                    correctIndex = if (keepFirst) 0 else 1,
-                    tipAr = "عدّ بإصبعك واحداً واحداً!",
-                    tipEn = "Count each one with your finger!"
-                )
-            } else {
-                val p = CurriculumContent.patternRounds[day % CurriculumContent.patternRounds.size]
-                val wrong = p.options.firstOrNull { it != p.answer } ?: "⭐"
-                val keepFirst = (day % 3) == 0
-                DailyLogicChallenge(
-                    badgeAr = "نمط سهل للبراعم",
-                    badgeEn = "Easy Pattern",
-                    promptAr = "ما التالي؟  ${p.sequence.joinToString(" ")}  ؟",
-                    promptEn = "What comes next?  ${p.sequence.joinToString(" ")}  ?",
-                    options = if (keepFirst) listOf(p.answer, wrong) else listOf(wrong, p.answer),
-                    correctIndex = if (keepFirst) 0 else 1,
-                    tipAr = p.tipAr,
-                    tipEn = p.tipEn
-                )
-            }
+    private fun buildMiniLesson(
+        day: Int,
+        tier: AgeTier,
+        video: VideoStoryItem?,
+        scene: InteractiveSceneItem?
+    ): DailyMiniLesson {
+        if (video != null) {
+            val q = video.quizzesForAge(tier.range.first).first()
+            return DailyMiniLesson(
+                kind = DailyMiniLessonKind.FOUNDATION,
+                badgeAr = if (video.category == VideoStoryCategory.PROPHETS) "قصة نبي بالفيديو • ${tier.titleAr}" else "فيديو قيمي • ${tier.titleAr}",
+                badgeEn = if (video.category == VideoStoryCategory.PROPHETS) "Prophet Video • ${tier.titleEn}" else "Value Video • ${tier.titleEn}",
+                titleAr = video.titleAr,
+                titleEn = video.titleEn,
+                bodyAr = "${video.summaryAr}\n\nالعبرة: ${video.lessonAr}",
+                bodyEn = "${video.summaryEn}\n\nLesson: ${video.lessonEn}",
+                citationAr = video.channelName,
+                citationEn = video.channelName,
+                questionAr = q.questionAr,
+                questionEn = q.questionEn,
+                optionsAr = q.optionsAr,
+                optionsEn = q.optionsEn,
+                correctIndex = q.correctIndex,
+                sceneKey = video.sceneKey,
+                accent = video.accent
+            )
         }
-        AgeTier.JUNIOR -> {
-            // Simple addition (sums 3..10) or 3-option pattern for 5–6 yr olds
-            if (day % 2 == 0) {
-                val a = (day % 5) + 1
-                val b = ((day + 2) % 4) + 1
-                val ans = a + b
-                val opts = listOf(ans, ans + 1, (ans - 1).coerceAtLeast(1)).distinct().let { l ->
-                    if (l.size == 3) l else listOf(ans, ans + 2, ans + 1)
-                }
-                val pos = day % 3
-                val rotated = listOf(opts[(3 - pos) % 3], opts[(4 - pos) % 3], opts[(5 - pos) % 3])
-                DailyLogicChallenge(
-                    badgeAr = "تحدّي الجمع الصغير",
-                    badgeEn = "Junior Addition",
-                    promptAr = "احسب يا بطل:  \u200E$a + $b = ?\u200E",
-                    promptEn = "Solve: $a + $b = ?",
-                    options = rotated.map { "$it" },
-                    correctIndex = rotated.indexOf(ans),
-                    tipAr = "ابدأ من الرقم الكبير ثم زِد عليه!",
-                    tipEn = "Start from the bigger number and count up!"
-                )
-            } else {
-                val p = CurriculumContent.patternRounds[day % CurriculumContent.patternRounds.size]
-                DailyLogicChallenge(
-                    badgeAr = "لغز النمط الذكي",
-                    badgeEn = "Smart Pattern",
-                    promptAr = "أكمل النمط:  ${p.sequence.joinToString(" ")}  ؟",
-                    promptEn = "Complete: ${p.sequence.joinToString(" ")} ?",
-                    options = p.options,
-                    correctIndex = p.options.indexOf(p.answer).coerceAtLeast(0),
-                    tipAr = p.tipAr,
-                    tipEn = p.tipEn
-                )
-            }
+
+        val sc = scene!!
+        val ageVal = when (tier) {
+            AgeTier.TINY -> 4
+            AgeTier.JUNIOR -> 6
+            AgeTier.EXPLORER -> 8
+            AgeTier.CHAMPION -> 10
         }
-        AgeTier.EXPLORER -> {
-            // Multiplication & subtraction for 7–8 yr olds!
-            when (day % 3) {
+        val q = sc.quizzesForAge(ageVal).last()
+        return DailyMiniLesson(
+            kind = sc.kind,
+            badgeAr = sc.badgeAr,
+            badgeEn = sc.badgeEn,
+            titleAr = sc.titleAr,
+            titleEn = sc.titleEn,
+            bodyAr = sc.bodyAr,
+            bodyEn = sc.bodyEn,
+            citationAr = sc.citationAr,
+            citationEn = sc.citationEn,
+            questionAr = q.questionAr,
+            questionEn = q.questionEn,
+            optionsAr = q.optionsAr,
+            optionsEn = q.optionsEn,
+            correctIndex = q.correctIndex,
+            sceneKey = sc.sceneKey,
+            accent = sc.accent
+        )
+    }
+
+    // 30 distinct visual objects for TINY & JUNIOR puzzles so all 90 daily puzzles per tier are unique!
+    private data class PuzzleItem(val emoji: String, val ar: String, val en: String)
+
+    private val puzzleObjects30 = listOf(
+        PuzzleItem("🍎", "تفاحة", "apple"),
+        PuzzleItem("⭐", "نجمة", "star"),
+        PuzzleItem("🐟", "سمكة", "fish"),
+        PuzzleItem("🌸", "زهرة", "flower"),
+        PuzzleItem("🍓", "فراولة", "strawberry"),
+        PuzzleItem("🐥", "كتكوت", "chick"),
+        PuzzleItem("🦋", "فراشة", "butterfly"),
+        PuzzleItem("🌙", "هلال", "crescent"),
+        PuzzleItem("🍌", "موزة", "banana"),
+        PuzzleItem("🐝", "نحلة", "bee"),
+        PuzzleItem("🍇", "عنقود عنب", "grape bunch"),
+        PuzzleItem("🐢", "سلحفاة", "turtle"),
+        PuzzleItem("🎈", "بالون", "balloon"),
+        PuzzleItem("📚", "كتاب", "book"),
+        PuzzleItem("🍉", "بطيخة", "watermelon"),
+        PuzzleItem("🐦", "عصفور", "bird"),
+        PuzzleItem("🍋", "ليمونة", "lemon"),
+        PuzzleItem("🐪", "جمل", "camel"),
+        PuzzleItem("🐘", "فيل", "elephant"),
+        PuzzleItem("🐇", "أرنب", "rabbit"),
+        PuzzleItem("🌳", "شجرة", "tree"),
+        PuzzleItem("🚗", "سيارة", "car"),
+        PuzzleItem("🚂", "عربة قطار", "train car"),
+        PuzzleItem("🚢", "سفينة", "ship"),
+        PuzzleItem("🌴", "نخلة", "date palm"),
+        PuzzleItem("🦊", "ثعلب", "fox"),
+        PuzzleItem("🐧", "بطريق", "penguin"),
+        PuzzleItem("🦢", "بجعة", "swan"),
+        PuzzleItem("🦆", "بطة", "duck"),
+        PuzzleItem("🐬", "دلفين", "dolphin")
+    )
+
+    private val kidHeroes30 = listOf(
+        "عمر" to "Omar", "سلمى" to "Salma", "يوسف" to "Yusuf", "مريم" to "Maryam",
+        "حمزة" to "Hamza", "ليلى" to "Layla", "أنس" to "Anas", "خديجة" to "Khadija",
+        "بلال" to "Bilal", "نور" to "Noor", "زيد" to "Zayd", "حفصة" to "Hafsa",
+        "كريم" to "Karim", "جنة" to "Janna", "طارق" to "Tarek", "رقية" to "Ruqayya",
+        "إياد" to "Iyad", "سارة" to "Sara", "سيف" to "Saif", "زينب" to "Zaynab",
+        "مازن" to "Mazen", "آية" to "Ayah", "عادل" to "Adel", "فاطمة" to "Fatima",
+        "راشد" to "Rashed", "هناء" to "Hana", "سعد" to "Saad", "أسماء" to "Asma",
+        "وليد" to "Walid", "ريم" to "Reem"
+    )
+
+    /**
+     * Produces 90 strictly distinct, non-repeating logic/math challenges within each AgeTier.
+     */
+    private fun buildAgeLogicChallenge(day: Int, tier: AgeTier): DailyLogicChallenge {
+        val zero = day - 1
+        val bucketIdx = zero / 3 // 0..29 (30 distinct slots per puzzle type!)
+        val item = puzzleObjects30[bucketIdx]
+        val pairItem = puzzleObjects30[(bucketIdx + 7) % puzzleObjects30.size]
+        val hero = kidHeroes30[bucketIdx]
+
+        return when (tier) {
+            AgeTier.TINY -> when (zero % 3) {
                 0 -> {
-                    val a = (day % 5) + 2 // 2..6
-                    val b = ((day / 2) % 4) + 2 // 2..5
-                    val ans = a * b
-                    val raw = listOf(ans, ans + a, (ans - b).coerceAtLeast(1))
-                    val rot = day % 3
-                    val opts = listOf(raw[(3 - rot) % 3], raw[(4 - rot) % 3], raw[(5 - rot) % 3])
+                    val count = (bucketIdx % 5) + 2 // 2..6
+                    val wrong = if (count >= 6) count - 1 else count + 1
+                    val keepFirst = bucketIdx % 2 == 0
                     DailyLogicChallenge(
-                        badgeAr = "ضرب للمبدعين (٧–٨ سنوات)",
-                        badgeEn = "Creator Multiplication",
-                        promptAr = "ما ناتج الضرب:  \u200E$a × $b = ?\u200E",
-                        promptEn = "Multiply: $a × $b = ?",
-                        options = opts.map { "$it" },
-                        correctIndex = opts.indexOf(ans),
-                        tipAr = "الضرب هو جمع متكرر للعدد نفسه!",
-                        tipEn = "Multiplication is repeated addition!"
+                        badgeAr = "لغز العدّ للبراعم",
+                        badgeEn = "Little Counting Puzzle",
+                        promptAr = "كم ${item.ar} ترى أمامك الآن؟\n${item.emoji.repeat(count)}",
+                        promptEn = "How many ${item.en}s do you see?\n${item.emoji.repeat(count)}",
+                        options = if (keepFirst) listOf("$count", "$wrong") else listOf("$wrong", "$count"),
+                        correctIndex = if (keepFirst) 0 else 1,
+                        tipAr = "عدّ بإصبعك واحداً واحداً بهدوء!",
+                        tipEn = "Count each one slowly with your finger!"
                     )
                 }
                 1 -> {
-                    val total = 12 + (day % 12)
-                    val sub = 4 + (day % 6)
-                    val ans = total - sub
-                    val raw = listOf(ans, ans + 2, (ans - 1).coerceAtLeast(1))
-                    val rot = (day + 1) % 3
-                    val opts = listOf(raw[(3 - rot) % 3], raw[(4 - rot) % 3], raw[(5 - rot) % 3])
+                    val seq = "${item.emoji} ${pairItem.emoji} ${item.emoji} ${pairItem.emoji}"
+                    val keepFirst = bucketIdx % 2 == 1
                     DailyLogicChallenge(
-                        badgeAr = "طرح ذكي (٧–٨ سنوات)",
-                        badgeEn = "Smart Subtraction",
-                        promptAr = "معك $total تمرة، أعطيت صديقك $sub تمرات. كم بقي؟",
-                        promptEn = "You had $total dates and shared $sub. How many left?",
-                        options = opts.map { "$it" },
-                        correctIndex = opts.indexOf(ans),
-                        tipAr = "اطرح الرقم الصغير من الكبير بهدوء!",
-                        tipEn = "Subtract calmly to find what remains!"
+                        badgeAr = "نمط البراعم البصري",
+                        badgeEn = "Toddler Pattern",
+                        promptAr = "ما الشكل التالي لـ (${item.ar} / ${pairItem.ar})؟\n$seq ؟",
+                        promptEn = "What comes next (${item.en} / ${pairItem.en})?\n$seq ?",
+                        options = if (keepFirst) listOf(item.emoji, pairItem.emoji) else listOf(pairItem.emoji, item.emoji),
+                        correctIndex = if (keepFirst) 0 else 1,
+                        tipAr = "واحد ${item.ar} ثم واحد ${pairItem.ar}!",
+                        tipEn = "One ${item.en}, then one ${pairItem.en}!"
                     )
                 }
                 else -> {
-                    val start = 2 + (day % 4)
-                    val step = 3 + (day % 3)
+                    val base = (bucketIdx % 4) + 1 // 1..4
+                    val ans = base + 1
+                    val wrong = if (ans >= 5) ans - 2 else ans + 1
+                    val keepFirst = bucketIdx % 2 == 0
+                    DailyLogicChallenge(
+                        badgeAr = "حكاية +١ للبراعم",
+                        badgeEn = "Tiny Plus-One Story",
+                        promptAr = "معك ${item.emoji.repeat(base)} ($base ${item.ar}) وزادت واحدة ${item.emoji}، كم أصبحت؟",
+                        promptEn = "You had $base ${item.en} ${item.emoji} and got 1 more. Now how many?",
+                        options = if (keepFirst) listOf("$ans", "$wrong") else listOf("$wrong", "$ans"),
+                        correctIndex = if (keepFirst) 0 else 1,
+                        tipAr = "زِد واحداً بعد الرقم $base!",
+                        tipEn = "Count just 1 step after $base!"
+                    )
+                }
+            }
+
+            AgeTier.JUNIOR -> when (zero % 3) {
+                0 -> {
+                    val a = (bucketIdx % 5) + 1
+                    val b = ((bucketIdx / 5) % 6) + 1
+                    val ans = a + b
+                    val raw = listOf(ans, ans + 1, (ans - 1).coerceAtLeast(1)).distinct().let {
+                        if (it.size == 3) it else listOf(ans, ans + 2, ans + 1)
+                    }
+                    val rot = bucketIdx % 3
+                    val opts = List(3) { i -> raw[(i + rot) % 3] }
+                    DailyLogicChallenge(
+                        badgeAr = "تحدّي الجمع الصغير",
+                        badgeEn = "Junior Addition",
+                        promptAr = "جمع ${hero.first} من ${item.ar}:  \u200E$a + $b = ?\u200E ${item.emoji}",
+                        promptEn = "${hero.second} has ${item.en}s:  $a + $b = ? ${item.emoji}",
+                        options = opts.map { "$it" },
+                        correctIndex = opts.indexOf(ans),
+                        tipAr = "ابدأ بالعدد الأكبر ثم أضف الصغير!",
+                        tipEn = "Start from the bigger number and count up!"
+                    )
+                }
+                1 -> {
+                    val total = 5 + (bucketIdx % 6)
+                    val sub = 1 + ((bucketIdx / 6) % 4)
+                    val ans = total - sub
+                    val raw = listOf(ans, ans + 1, (ans - 1).coerceAtLeast(0)).distinct().let {
+                        if (it.size == 3) it else listOf(ans, ans + 2, ans + 3)
+                    }
+                    val rot = bucketIdx % 3
+                    val opts = List(3) { i -> raw[(i + rot) % 3] }
+                    DailyLogicChallenge(
+                        badgeAr = "طرح ومشاركة للصغار",
+                        badgeEn = "Junior Sharing Subtract",
+                        promptAr = "كان مع ${hero.first} $total ${item.ar}، أهدى أخته $sub. كم بقي؟",
+                        promptEn = "${hero.second} had $total ${item.en}s and shared $sub. How many left?",
+                        options = opts.map { "$it" },
+                        correctIndex = opts.indexOf(ans),
+                        tipAr = "ارجع للخلف بمقدار $sub خطوات!",
+                        tipEn = "Count backward $sub steps from $total!"
+                    )
+                }
+                else -> {
+                    val thirdItem = puzzleObjects30[(bucketIdx + 13) % puzzleObjects30.size]
+                    val seq = "${item.emoji} ${pairItem.emoji} ${thirdItem.emoji} ${item.emoji} ${pairItem.emoji}"
+                    val raw = listOf(thirdItem.emoji, item.emoji, pairItem.emoji)
+                    val rot = bucketIdx % 3
+                    val opts = List(3) { i -> raw[(i + rot) % 3] }
+                    DailyLogicChallenge(
+                        badgeAr = "لغز النمط الثلاثي",
+                        badgeEn = "Triple Pattern Logic",
+                        promptAr = "أكمل نمط (${item.ar}، ${pairItem.ar}، ${thirdItem.ar}):\n$seq ؟",
+                        promptEn = "Complete pattern (${item.en}, ${pairItem.en}, ${thirdItem.en}):\n$seq ?",
+                        options = opts,
+                        correctIndex = opts.indexOf(thirdItem.emoji),
+                        tipAr = "النمط يتكرر كل ٣ أشكال بالترتيب!",
+                        tipEn = "The 3-item cycle repeats in order!"
+                    )
+                }
+            }
+
+            AgeTier.EXPLORER -> when (zero % 3) {
+                0 -> {
+                    val a = 2 + (bucketIdx % 6) // 2..7
+                    val b = 2 + (bucketIdx / 6) // 2..6 -> 30 unique (a, b) pairs!
+                    val ans = a * b
+                    val raw = listOf(ans, ans + a, (ans - b).coerceAtLeast(1)).distinct()
+                    val rot = bucketIdx % raw.size
+                    val opts = List(raw.size) { i -> raw[(i + rot) % raw.size] }
+                    DailyLogicChallenge(
+                        badgeAr = "ضرب للمبدعين (٧–٨ سنوات)",
+                        badgeEn = "Creator Multiplication",
+                        promptAr = "رتّب ${hero.first} $a مجموعات في كل منها $b ${item.ar}:  \u200E$a × $b = ?\u200E",
+                        promptEn = "${hero.second} arranged $a groups of $b ${item.en}s: $a × $b = ?",
+                        options = opts.map { "$it" },
+                        correctIndex = opts.indexOf(ans),
+                        tipAr = "الضرب هو جمع متكرر لـ $b بمقدار $a مرات!",
+                        tipEn = "Multiply by adding $b, $a times!"
+                    )
+                }
+                1 -> {
+                    val total = 15 + (bucketIdx % 10) * 2
+                    val sub = 4 + (bucketIdx % 7) + (bucketIdx / 10)
+                    val ans = total - sub
+                    val raw = listOf(ans, ans + 2, (ans - 2).coerceAtLeast(1)).distinct()
+                    val rot = bucketIdx % raw.size
+                    val opts = List(raw.size) { i -> raw[(i + rot) % raw.size] }
+                    DailyLogicChallenge(
+                        badgeAr = "طرح ذكي (٧–٨ سنوات)",
+                        badgeEn = "Smart Subtraction",
+                        promptAr = "جمع ${hero.first} $total ${item.ar} وتصدّق بـ $sub لصديقه. كم بقي معه؟",
+                        promptEn = "${hero.second} collected $total ${item.en}s and gave $sub away. How many remain?",
+                        options = opts.map { "$it" },
+                        correctIndex = opts.indexOf(ans),
+                        tipAr = "اطرح الآحاد أولاً ثم العشرات بهدوء!",
+                        tipEn = "Subtract ones then tens carefully!"
+                    )
+                }
+                else -> {
+                    val step = 2 + (bucketIdx % 6) // 2..7
+                    val start = 1 + (bucketIdx / 6) * 2 // 1, 3, 5, 7, 9 -> 6*5 = 30 unique sequences!
                     val ans = start + step * 3
-                    val raw = listOf(ans, ans + step, ans - 1)
-                    val rot = day % 3
-                    val opts = listOf(raw[(3 - rot) % 3], raw[(4 - rot) % 3], raw[(5 - rot) % 3])
+                    val raw = listOf(ans, ans + step, ans - 1).distinct()
+                    val rot = bucketIdx % raw.size
+                    val opts = List(raw.size) { i -> raw[(i + rot) % raw.size] }
                     DailyLogicChallenge(
                         badgeAr = "متتالية رقمية",
                         badgeEn = "Number Sequence",
@@ -407,256 +638,71 @@ object Curriculum90Days {
                         promptEn = "Next number: $start, ${start + step}, ${start + step * 2}, ?",
                         options = opts.map { "$it" },
                         correctIndex = opts.indexOf(ans),
-                        tipAr = "كم نضيف في كل خطوة؟",
-                        tipEn = "Find the pattern jump between numbers!"
+                        tipAr = "نضيف نفس الرقم في كل خطوة ($step)!",
+                        tipEn = "Add +$step cleanly at every jump!"
                     )
                 }
             }
-        }
-        AgeTier.CHAMPION -> {
-            // Multi-step math & critical reasoning for 9–12 yr olds!
-            when (day % 3) {
+
+            AgeTier.CHAMPION -> when (zero % 3) {
                 0 -> {
-                    val a = 4 + (day % 6) // 4..9
-                    val b = 3 + ((day / 2) % 6) // 3..8
-                    val c = 2 + (day % 5)
+                    val a = 4 + (bucketIdx % 6) // 4..9
+                    val b = 3 + (bucketIdx / 6) // 3..7 -> 30 unique (a, b) pairs!
+                    val c = 2 + (bucketIdx % 5)
                     val ans = a * b - c
                     val raw = listOf(ans, ans + c, ans + 3, ans - 2).distinct()
-                    val rot = day % 4
-                    val opts = List(4) { i -> raw[(i + rot) % raw.size] }
+                    val rot = bucketIdx % raw.size
+                    val opts = List(raw.size) { i -> raw[(i + rot) % raw.size] }
                     DailyLogicChallenge(
                         badgeAr = "تحدّي العباقرة (٩–١٢ سنة)",
                         badgeEn = "Genius Multi-Step Math",
-                        promptAr = "احسب الأولوية الصحيحة:  \u200E($a × $b) − $c = ?\u200E",
-                        promptEn = "Order of operations: ($a × $b) − $c = ?",
+                        promptAr = "تحدّي ${hero.first}:  \u200E($a × $b) − $c = ?\u200E",
+                        promptEn = "${hero.second}'s challenge: ($a × $b) − $c = ?",
                         options = opts.map { "$it" },
                         correctIndex = opts.indexOf(ans),
-                        tipAr = "اضرب ما داخل القوس أولاً ثم اطرح!",
+                        tipAr = "احسب الضرب داخل القوسين أولاً ثم اطرح!",
                         tipEn = "Multiply inside parentheses first, then subtract!"
                     )
                 }
                 1 -> {
-                    val divisor = 3 + (day % 6) // 3..8
-                    val quotient = 4 + ((day / 3) % 7) // 4..10
+                    val divisor = 3 + (bucketIdx % 6) // 3..8
+                    val quotient = 4 + (bucketIdx / 6) // 4..8 -> 30 unique (divisor, quotient) pairs!
                     val dividend = divisor * quotient
-                    val raw = listOf(quotient, quotient + 1, quotient - 1, quotient + 2)
-                    val rot = (day + 1) % 4
-                    val opts = List(4) { i -> raw[(i + rot) % 4] }
+                    val raw = listOf(quotient, quotient + 1, (quotient - 1).coerceAtLeast(1), quotient + 2).distinct()
+                    val rot = bucketIdx % raw.size
+                    val opts = List(raw.size) { i -> raw[(i + rot) % raw.size] }
                     DailyLogicChallenge(
                         badgeAr = "مسألة قسمة وعدل",
                         badgeEn = "Fair Division Problem",
-                        promptAr = "وزّعنا $dividend نجمة بالتساوي على $divisor أطفال. كم نصيب كل طفل؟",
-                        promptEn = "Share $dividend stars equally among $divisor kids. Each gets?",
+                        promptAr = "وزّعت ${hero.first} $dividend ${item.ar} بالتساوي على $divisor صناديق. كم في كل صندوق؟",
+                        promptEn = "${hero.second} shared $dividend ${item.en}s equally in $divisor boxes. Each gets?",
                         options = opts.map { "$it" },
                         correctIndex = opts.indexOf(quotient),
-                        tipAr = "ما العدد الذي إذا ضُرب في $divisor يعطي $dividend؟",
+                        tipAr = "ما العدد الذي إذا ضُرب في $divisor يساوي $dividend؟",
                         tipEn = "Which number × $divisor equals $dividend?"
                     )
                 }
                 else -> {
-                    val step = 2 + (day % 4)
-                    val s1 = 3 + (day % 5)
+                    val step = 2 + (bucketIdx % 5) // 2..6
+                    val s1 = 2 + (bucketIdx / 5) // 2..7 -> 5*6 = 30 unique sequences!
                     val s2 = s1 + step
                     val s3 = s2 + step * 2
                     val ans = s3 + step * 3
-                    val raw = listOf(ans, s3 + step, ans + step, ans - 2)
-                    val rot = day % 4
-                    val opts = List(4) { i -> raw[(i + rot) % 4] }
+                    val raw = listOf(ans, s3 + step, ans + step, ans - 2).distinct()
+                    val rot = bucketIdx % raw.size
+                    val opts = List(raw.size) { i -> raw[(i + rot) % raw.size] }
                     DailyLogicChallenge(
                         badgeAr = "تحليل متتالية متقدمة",
                         badgeEn = "Advanced Sequence Logic",
-                        promptAr = "اكتشف القاعدة:  \u200E$s1, $s2, $s3, ?\u200E",
-                        promptEn = "Spot the rule: $s1, $s2, $s3, ?",
+                        promptAr = "اكتشف القاعدة الذكية:  \u200E$s1, $s2, $s3, ?\u200E",
+                        promptEn = "Spot the growing rule: $s1, $s2, $s3, ?",
                         options = opts.map { "$it" },
                         correctIndex = opts.indexOf(ans),
-                        tipAr = "لاحظ كيف تكبر الزيادة في كل مرة!",
-                        tipEn = "Notice how the jump grows each step!"
+                        tipAr = "القفزة تتضاعف (+$step، +${step * 2}، ثم +${step * 3})!",
+                        tipEn = "The jump grows (+$step, +${step * 2}, then +${step * 3})!"
                     )
                 }
             }
-        }
-    }
-
-    private fun buildMiniLesson(day: Int, month: CurriculumMonth, tier: AgeTier): DailyMiniLesson {
-        val zero = day - 1
-        val rawLesson = when {
-            month == CurriculumMonth.MONTH_1 -> when (day % 3) {
-                1 -> {
-                    val f = MujtahidContent.threeFoundations[zero % MujtahidContent.threeFoundations.size]
-                    DailyMiniLesson(
-                        kind = DailyMiniLessonKind.FOUNDATION,
-                        badgeAr = "الأصول الثلاثة • ${tier.titleAr}",
-                        badgeEn = "Three Foundations",
-                        titleAr = f.questionAr,
-                        titleEn = f.questionEn,
-                        bodyAr = "${f.answerAr} — ${f.storyAr}",
-                        bodyEn = "${f.answerEn} — ${f.storyEn}",
-                        questionAr = f.questionAr,
-                        questionEn = f.questionEn,
-                        optionsAr = f.quizOptionsAr,
-                        optionsEn = f.quizOptionsEn,
-                        correctIndex = f.correctIndex,
-                        sceneKey = when (zero % 3) { 0 -> "oasis"; 1 -> "masjid"; else -> "sky" },
-                        accent = f.accent
-                    )
-                }
-                2 -> {
-                    val d = IslamicContent.dailyAdhkar[zero % IslamicContent.dailyAdhkar.size]
-                    val d1 = IslamicContent.dailyAdhkar[(zero + 1) % IslamicContent.dailyAdhkar.size]
-                    val d2 = IslamicContent.dailyAdhkar[(zero + 2) % IslamicContent.dailyAdhkar.size]
-                    val correctPos = zero % 3
-                    val rotated = when (correctPos) {
-                        0 -> listOf(d, d1, d2)
-                        1 -> listOf(d1, d, d2)
-                        else -> listOf(d1, d2, d)
-                    }
-                    DailyMiniLesson(
-                        kind = DailyMiniLessonKind.DHIKR,
-                        badgeAr = "ذِكر اليوم • ${tier.titleAr}",
-                        badgeEn = "Daily Dhikr",
-                        titleAr = d.occasionAr,
-                        titleEn = d.occasionEn,
-                        bodyAr = "${d.arabicText}\n${d.explanationAr}",
-                        bodyEn = "${d.arabicText}\n${d.explanationEn}",
-                        questionAr = "متى نقول: ${d.arabicText}؟",
-                        questionEn = "When do we say: ${d.arabicText}?",
-                        optionsAr = rotated.map { it.occasionAr },
-                        optionsEn = rotated.map { it.occasionEn },
-                        correctIndex = correctPos,
-                        sceneKey = "home",
-                        accent = d.accent
-                    )
-                }
-                else -> buildHadithLesson(zero, tier)
-            }
-            month == CurriculumMonth.MONTH_2 -> when (day % 2) {
-                1 -> buildHadithLesson(zero, tier)
-                else -> {
-                    val p = ProphetVideoStories.allProphets22[(day - 31) % ProphetVideoStories.allProphets22.size]
-                    val q = p.quizzes.last().takeIf { tier == AgeTier.CHAMPION }
-                        ?: p.quizzes[1].takeIf { tier == AgeTier.EXPLORER }
-                        ?: p.quizzes.first()
-                    DailyMiniLesson(
-                        kind = DailyMiniLessonKind.FOUNDATION,
-                        badgeAr = "من قصص الأنبياء • ${tier.titleAr}",
-                        badgeEn = "Prophet Wisdom",
-                        titleAr = p.titleAr,
-                        titleEn = p.titleEn,
-                        bodyAr = "${p.summaryAr}\n\nالعبرة: ${p.lessonAr}",
-                        bodyEn = "${p.summaryEn}\n\nLesson: ${p.lessonEn}",
-                        questionAr = q.questionAr,
-                        questionEn = q.questionEn,
-                        optionsAr = q.optionsAr,
-                        optionsEn = q.optionsEn,
-                        correctIndex = q.correctIndex,
-                        sceneKey = p.sceneKey,
-                        accent = p.accent
-                    )
-                }
-            }
-            else -> when (day % 3) {
-                1 -> {
-                    val s = CurriculumContent.scienceCards[zero % CurriculumContent.scienceCards.size]
-                    DailyMiniLesson(
-                        kind = DailyMiniLessonKind.SCIENCE,
-                        badgeAr = "اكتشاف علمي",
-                        badgeEn = "Science Discovery",
-                        titleAr = s.titleAr,
-                        titleEn = s.titleEn,
-                        bodyAr = s.factAr,
-                        bodyEn = s.factEn,
-                        questionAr = s.questionAr,
-                        questionEn = s.questionEn,
-                        optionsAr = s.optionsAr,
-                        optionsEn = s.optionsEn,
-                        correctIndex = s.correctIndex,
-                        sceneKey = when (zero % 4) { 0 -> "sky"; 1 -> "ocean"; 2 -> "olive"; else -> "ark" },
-                        accent = NoorLavender
-                    )
-                }
-                2 -> {
-                    val n = CurriculumContent.natureCards[zero % CurriculumContent.natureCards.size]
-                    DailyMiniLesson(
-                        kind = DailyMiniLessonKind.NATURE,
-                        badgeAr = "عجائب الطبيعة",
-                        badgeEn = "Nature Wonder",
-                        titleAr = n.titleAr,
-                        titleEn = n.titleEn,
-                        bodyAr = n.factAr,
-                        bodyEn = n.factEn,
-                        questionAr = n.questionAr,
-                        questionEn = n.questionEn,
-                        optionsAr = n.optionsAr,
-                        optionsEn = n.optionsEn,
-                        correctIndex = n.correctIndex,
-                        sceneKey = when (zero % 3) { 0 -> "olive"; 1 -> "ocean"; else -> "ark" },
-                        accent = NoorMeadow
-                    )
-                }
-                else -> buildHadithLesson(zero, tier)
-            }
-        }
-
-        // Simplify to 2 choices for TINY (ages 2-4) so toddlers never feel overwhelmed!
-        return if (tier == AgeTier.TINY && rawLesson.optionsAr.size > 2) {
-            val wrongIdx = if (rawLesson.correctIndex == 0) 1 else 0
-            val keepFirst = (day % 2) == 0
-            rawLesson.copy(
-                optionsAr = if (keepFirst) listOf(rawLesson.optionsAr[rawLesson.correctIndex], rawLesson.optionsAr[wrongIdx])
-                else listOf(rawLesson.optionsAr[wrongIdx], rawLesson.optionsAr[rawLesson.correctIndex]),
-                optionsEn = if (keepFirst) listOf(rawLesson.optionsEn[rawLesson.correctIndex], rawLesson.optionsEn[wrongIdx])
-                else listOf(rawLesson.optionsEn[wrongIdx], rawLesson.optionsEn[rawLesson.correctIndex]),
-                correctIndex = if (keepFirst) 0 else 1
-            )
-        } else rawLesson
-    }
-
-    private fun buildHadithLesson(zero: Int, tier: AgeTier): DailyMiniLesson {
-        val h = IslamicContent.sahihHadiths[zero % IslamicContent.sahihHadiths.size]
-        // Older kids (9-12) also get authentic source attribution questions!
-        val askSource = (tier == AgeTier.CHAMPION && zero % 2 == 1)
-        return if (askSource) {
-            val allSources = listOf("صحيح البخاري", "صحيح مسلم", "سنن الترمذي (صحيح)")
-            val rightAr = if (h.sourceAr.contains("مسلم") && !h.sourceAr.contains("البخاري")) "صحيح مسلم"
-            else if (h.sourceAr.contains("الترمذي")) "سنن الترمذي (صحيح)"
-            else "صحيح البخاري"
-            DailyMiniLesson(
-                kind = DailyMiniLessonKind.HADITH,
-                badgeAr = "توثيق حديث صحيح • العباقرة",
-                badgeEn = "Sahih Hadith Source Check",
-                titleAr = h.narratorAr,
-                titleEn = h.sourceEn,
-                bodyAr = "«${h.verbatimArabic}»\n\nالشرح: ${h.explanationAr}",
-                bodyEn = "«${h.verbatimArabic}»\n\n${h.explanationEn}",
-                citationAr = h.sourceAr,
-                citationEn = h.sourceEn,
-                questionAr = "في أي كتاب صحيح ورد هذا الحديث الشريف؟",
-                questionEn = "Which authentic collection records this Hadith?",
-                optionsAr = allSources,
-                optionsEn = listOf("Sahih al-Bukhari", "Sahih Muslim", "Jami' at-Tirmidhi (Sahih)"),
-                correctIndex = allSources.indexOf(rightAr).coerceAtLeast(0),
-                sceneKey = "masjid",
-                accent = h.accent
-            )
-        } else {
-            DailyMiniLesson(
-                kind = DailyMiniLessonKind.HADITH,
-                badgeAr = "حديث شريف صحيح",
-                badgeEn = "Sahih Hadith",
-                titleAr = h.narratorAr,
-                titleEn = h.sourceEn,
-                bodyAr = "«${h.verbatimArabic}»\n\nالشرح المبسط: ${h.explanationAr}",
-                bodyEn = "«${h.verbatimArabic}»\n\n${h.explanationEn}",
-                citationAr = h.sourceAr,
-                citationEn = h.sourceEn,
-                questionAr = h.quizQuestionAr,
-                questionEn = h.quizQuestionEn,
-                optionsAr = h.optionsAr,
-                optionsEn = h.optionsEn,
-                correctIndex = h.correctIndex,
-                sceneKey = "masjid",
-                accent = h.accent
-            )
         }
     }
 

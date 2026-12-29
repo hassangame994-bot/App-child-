@@ -71,9 +71,13 @@ class NoorContentUnitTest {
     }
 
     @Test
-    fun curriculum90DaysIsCompleteAndAgeDifferentiated() {
+    fun curriculum90DaysIsCompleteAndZeroDuplication() {
         assertEquals(90, com.example.data.Curriculum90Days.TOTAL_DAYS)
         val validStoryIds = com.example.data.VideoStoriesCatalog.allStories.map { it.id }.toSet()
+        val validSceneIds = com.example.data.InteractiveScenes48.all48Scenes.map { it.id }.toSet()
+
+        assertEquals("Expected exact 42 video stories", 42, validStoryIds.size)
+        assertEquals("Expected exact 48 unique scenes", 48, validSceneIds.size)
 
         listOf(4, 6, 8, 9).forEach { age ->
             val allDays = com.example.data.Curriculum90Days.allDaysForAge(age)
@@ -82,17 +86,62 @@ class NoorContentUnitTest {
             assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_2 })
             assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_3 })
 
+            // Verify 1-to-1 video and scene uniqueness (42 videos + 48 scenes = 90 days)
+            val usedVideoIds = allDays.mapNotNull { it.primaryVideoStory?.id }
+            val usedSceneIds = allDays.mapNotNull { it.interactiveScene?.id }
+            assertEquals("Expected exact 42 video days for age $age", 42, usedVideoIds.size)
+            assertEquals("Video days must have ZERO repeats for age $age", 42, usedVideoIds.toSet().size)
+            assertEquals("Expected exact 48 interactive scene days for age $age", 48, usedSceneIds.size)
+            assertEquals("Scene days must have ZERO repeats for age $age", 48, usedSceneIds.toSet().size)
+            assertEquals(validStoryIds, usedVideoIds.toSet())
+            assertEquals(validSceneIds, usedSceneIds.toSet())
+
+            // Verify ZERO repeated logic/math prompts within this AgeTier!
+            val promptsAr = allDays.map { it.logicChallenge.promptAr }
+            val promptsEn = allDays.map { it.logicChallenge.promptEn }
+            assertEquals("Logic Arabic prompts must be unique across 90 days for age $age", 90, promptsAr.toSet().size)
+            assertEquals("Logic English prompts must be unique across 90 days for age $age", 90, promptsEn.toSet().size)
+
+            // Verify all 90 life situations are unique
+            assertEquals(90, allDays.map { it.lifeSituation.id }.toSet().size)
+            assertEquals(90, allDays.map { it.lifeSituation.situationAr }.toSet().size)
+
+            // Verify 5-day finale rotation covers all 5 modes evenly (18 each)
+            com.example.data.DailyFinaleKind.entries.forEach { kind ->
+                assertEquals("Finale $kind count", 18, allDays.count { it.finaleKind == kind })
+            }
+
             allDays.forEach { plan ->
-                assertEquals(3, plan.words.size)
-                assertTrue(plan.matchTargetIndex in plan.words.indices)
-                assertTrue("Unknown video storyId ${plan.storyId}", plan.storyId in validStoryIds)
+                assertTrue("Each day must have XOR video or scene", (plan.primaryVideoStory != null) xor (plan.interactiveScene != null))
+                assertEquals(2, plan.newWords.size)
+                assertTrue(plan.matchTargetIndex in plan.newWords.indices)
                 assertTrue(plan.miniLesson.correctIndex in plan.miniLesson.optionsAr.indices)
-                assertTrue(plan.situationIndex in IslamicContent.yesNoSituations.indices)
                 assertTrue(plan.logicChallenge.correctIndex in plan.logicChallenge.options.indices)
                 assertTrue(plan.coloringIndex in com.example.data.MujtahidContent.coloringTemplates.indices)
                 assertTrue(plan.nasheedIndex in com.example.data.MujtahidContent.voiceNasheeds.indices)
+
+                val (choices, cIdx) = plan.lifeSituation.builtChoices(age, isArabic = true)
+                if (age <= 6) assertEquals(2, choices.size) else assertEquals(3, choices.size)
+                assertTrue(cIdx in choices.indices)
             }
         }
+
+        // Verify all 180 daily new words are completely unique & resolve to real HTTPS photo pairs
+        val all180 = com.example.data.DailyWordCatalog90.all180NewWords
+        assertEquals("Expected exact 180 unique words", 180, all180.size)
+        assertEquals("Arabic words must have zero duplicates", 180, all180.map { it.wordAr }.toSet().size)
+        assertEquals("English words must have zero duplicates", 180, all180.map { it.wordEn.lowercase() }.toSet().size)
+        all180.forEach { w ->
+            val pair = com.example.data.RealWordMediaCatalog.resolvePhotoPair(w.wordAr, w.artCode)
+            assertTrue("Primary photo must be HTTPS for ${w.wordEn}", pair.primaryUrl.startsWith("https://"))
+            assertTrue("Alternate photo must be HTTPS for ${w.wordEn}", pair.alternateUrl.startsWith("https://"))
+        }
+
+        // Verify +3 / +7 / +21 spaced review previews kick in accurately
+        assertTrue(com.example.data.Curriculum90Days.planForDay(3, 6).reviewPreviewWords.isEmpty())
+        assertEquals(listOf(3), com.example.data.Curriculum90Days.planForDay(4, 6).reviewPreviewWords.map { it.first })
+        assertEquals(listOf(3, 7), com.example.data.Curriculum90Days.planForDay(8, 6).reviewPreviewWords.map { it.first })
+        assertEquals(listOf(3, 7, 21), com.example.data.Curriculum90Days.planForDay(22, 6).reviewPreviewWords.map { it.first })
 
         // Verify a 4-year-old and a 9-year-old get genuinely different tiers and difficulty!
         val day4yo = com.example.data.Curriculum90Days.planForDay(6, childAge = 4)

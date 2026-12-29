@@ -20,6 +20,7 @@ class NoorRepository(context: Context) {
     val completedAdhkar: Flow<List<CompletedDhikrEntity>> = dao.observeAllCompletedAdhkar()
     val quizMistakes: Flow<List<QuizMistakeEntity>> = dao.observeRecentQuizMistakes()
     val aiStories: Flow<List<AiStoryEntity>> = dao.observeAiStories()
+    val spacedReviews: Flow<List<SpacedReviewItemEntity>> = dao.observeAllSpacedReviews()
 
     suspend fun ensureSeeded() {
         val existingChildren = dao.getChildrenOnce()
@@ -339,8 +340,99 @@ class NoorRepository(context: Context) {
         return trophyBonus > 0
     }
 
+    suspend fun registerWordsLearned(childId: Int, dayNumber: Int, words: List<DailyWordItem>) {
+        if (words.isEmpty()) return
+        val entities = words.map { w ->
+            SpacedReviewItemEntity(
+                childId = childId,
+                itemKey = "word_${w.artCode}_${w.wordEn.lowercase()}",
+                itemType = "word",
+                wordAr = w.wordAr,
+                wordEn = w.wordEn,
+                artCode = w.artCode,
+                introducedDay = dayNumber,
+                reviewStage = 1,
+                nextDueDay = (dayNumber + 3).coerceAtMost(Curriculum90Days.TOTAL_DAYS)
+            )
+        }
+        dao.insertSpacedReviewsIgnore(entities)
+    }
+
+    suspend fun recordSpacedReviewOutcome(
+        childId: Int,
+        itemKey: String,
+        wordAr: String,
+        wordEn: String,
+        artCode: String,
+        currentDay: Int,
+        correct: Boolean
+    ) {
+        val existing = dao.getSpacedReview(childId, itemKey)
+        if (correct) {
+            if (existing == null) {
+                dao.upsertSpacedReview(
+                    SpacedReviewItemEntity(
+                        childId = childId,
+                        itemKey = itemKey,
+                        itemType = "word",
+                        wordAr = wordAr,
+                        wordEn = wordEn,
+                        artCode = artCode,
+                        introducedDay = (currentDay - 3).coerceAtLeast(1),
+                        reviewStage = 2,
+                        nextDueDay = (currentDay + 7).coerceAtMost(Curriculum90Days.TOTAL_DAYS),
+                        lastReviewedAt = System.currentTimeMillis()
+                    )
+                )
+            } else {
+                val nextStage = (existing.reviewStage + 1).coerceAtMost(4)
+                val nextDue = when (existing.reviewStage) {
+                    1 -> (currentDay + 7).coerceAtMost(Curriculum90Days.TOTAL_DAYS)
+                    2 -> (currentDay + 21).coerceAtMost(Curriculum90Days.TOTAL_DAYS)
+                    else -> 999 // Mastered
+                }
+                dao.upsertSpacedReview(
+                    existing.copy(
+                        reviewStage = nextStage,
+                        nextDueDay = nextDue,
+                        lastReviewedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        } else {
+            if (existing == null) {
+                dao.upsertSpacedReview(
+                    SpacedReviewItemEntity(
+                        childId = childId,
+                        itemKey = itemKey,
+                        itemType = "word",
+                        wordAr = wordAr,
+                        wordEn = wordEn,
+                        artCode = artCode,
+                        introducedDay = (currentDay - 3).coerceAtLeast(1),
+                        reviewStage = 1,
+                        nextDueDay = (currentDay + 1).coerceAtMost(Curriculum90Days.TOTAL_DAYS),
+                        lapses = 1,
+                        lastReviewedAt = System.currentTimeMillis()
+                    )
+                )
+            } else {
+                dao.upsertSpacedReview(
+                    existing.copy(
+                        reviewStage = 1,
+                        nextDueDay = (currentDay + 1).coerceAtMost(Curriculum90Days.TOTAL_DAYS),
+                        lapses = existing.lapses + 1,
+                        lastReviewedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+            recordQuizMistake(childId, "spaced_review", "$wordAr ($wordEn)")
+        }
+    }
+
     suspend fun advanceToNextDay(childId: Int) {
         val child = dao.getChildById(childId) ?: return
+        registerWordsLearned(childId, child.currentDay, DailyWordCatalog90.listForDay(child.currentDay))
         val nextHighest = maxOf(child.highestDayCompleted, child.currentDay)
         val nextDay = (child.currentDay + 1).coerceAtMost(Curriculum90Days.TOTAL_DAYS)
         dao.updateChild(

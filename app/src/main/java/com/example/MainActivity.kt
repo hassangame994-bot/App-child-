@@ -73,6 +73,7 @@ private fun NoorKidsApp(
     val nasheedPlayback by viewModel.nasheedPlayback.collectAsStateWithLifecycle()
     val letterSequenceState by viewModel.letterSequenceState.collectAsStateWithLifecycle()
     val recentMistakes by viewModel.recentMistakesForChild.collectAsStateWithLifecycle()
+    val dueReviews by viewModel.dueReviewsForChild.collectAsStateWithLifecycle()
     val lang = uiState.language
 
     var currentTab by remember { mutableStateOf(AppTab.TODAY) }
@@ -476,12 +477,16 @@ private fun NoorKidsApp(
                                             language = lang,
                                             sessionMinutesElapsed = sessionMinutesElapsed,
                                             recentMistakes = recentMistakes,
+                                            dueReviews = dueReviews,
                                             letterSequenceState = letterSequenceState,
                                             onSpeak = viewModel::speak,
                                             onSpeakLetterSequence3x = viewModel::speakLetterSequence3x,
                                             onStopLetterSequence = viewModel::stopLetterSequence,
                                             onSpeakPraise = { viewModel.speakCelebrationPraise(lang.isArabic) },
                                             onRecordMistake = viewModel::recordQuizMistake,
+                                            onMarkWordsIntroduced = viewModel::markDailyWordsIntroduced,
+                                            onRecordSpacedReview = viewModel::recordSpacedReviewResult,
+                                            onPlayQuranAyah = viewModel::playQuranAyah,
                                             onStopSpeaking = viewModel::stopSpeaking,
                                             onPlaySparkle = viewModel::playSparkle,
                                             onCompleteStation = viewModel::completeDailyStation,

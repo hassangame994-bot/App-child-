@@ -38,14 +38,19 @@ enum class CoderDir(val icon: ImageVector, val dx: Int, val dy: Int) {
 @Composable
 fun TinyCoderGameView(
     language: AppLanguage,
+    embeddedMode: Boolean = false,
+    initialLevelIndex: Int = 0,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit = {},
     onWon: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit = {}
 ) {
-    BackHandler { onBack() }
+    if (!embeddedMode) {
+        BackHandler { onBack() }
+    }
 
     val levels = MujtahidContent.tinyCoderLevels
-    var levelIdx by remember { mutableIntStateOf(0) }
+    var levelIdx by remember(initialLevelIndex) { mutableIntStateOf(initialLevelIndex.coerceIn(0, levels.lastIndex)) }
     val level = levels[levelIdx.coerceIn(0, levels.lastIndex)]
 
     var commands by remember(levelIdx) { mutableStateOf(listOf<CoderDir>()) }
@@ -82,8 +87,8 @@ fun TinyCoderGameView(
                 wonLevel = true
                 statusAr = "ما شاء الله! وصلت للنجمة!"
                 statusEn = "Awesome! You reached the star!"
-                onSpeak(language.pick(statusAr, statusEn), language.isArabic)
-                if (levelIdx == levels.lastIndex) {
+                onSpeakPraise()
+                if (embeddedMode || levelIdx == levels.lastIndex) {
                     onWon()
                 }
             }
@@ -99,48 +104,56 @@ fun TinyCoderGameView(
         }
     }
 
-    Column(
-        modifier = Modifier
+    val containerModifier = if (embeddedMode) {
+        Modifier.fillMaxWidth()
+    } else {
+        Modifier
             .fillMaxSize()
             .widthIn(max = 700.dp)
             .padding(horizontal = 16.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+    }
+
+    Column(
+        modifier = containerModifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("coder_back_button")) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(NoorWarmSurface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = NoorInk)
+        if (!embeddedMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("coder_back_button")) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(NoorWarmSurface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = NoorInk)
+                        }
                     }
+                    Text(
+                        text = language.pick("برمجة الصغار", "Tiny Coders"),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = NoorOceanDark,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
-                Text(
-                    text = language.pick("برمجة الصغار", "Tiny Coders"),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = NoorOceanDark,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-            Surface(color = NoorSoftSky, shape = CircleShape) {
-                Text(
-                    text = "\u200E${levelIdx + 1}/${levels.size}\u200E",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = NoorOceanDark,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                Surface(color = NoorSoftSky, shape = CircleShape) {
+                    Text(
+                        text = "\u200E${levelIdx + 1}/${levels.size}\u200E",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NoorOceanDark,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 
@@ -297,7 +310,7 @@ fun TinyCoderGameView(
             )
         }
 
-        if (wonLevel && levelIdx < levels.lastIndex) {
+        if (!embeddedMode && wonLevel && levelIdx < levels.lastIndex) {
             ChunkyButton(
                 text = language.pick("المستوى التالي", "Next Level"),
                 onClick = { levelIdx++ },
@@ -307,6 +320,6 @@ fun TinyCoderGameView(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
