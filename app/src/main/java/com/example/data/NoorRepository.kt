@@ -19,6 +19,7 @@ class NoorRepository(context: Context) {
     val memorizedAyat: Flow<List<MemorizedAyahEntity>> = dao.observeAllMemorizedAyat()
     val completedAdhkar: Flow<List<CompletedDhikrEntity>> = dao.observeAllCompletedAdhkar()
     val quizMistakes: Flow<List<QuizMistakeEntity>> = dao.observeRecentQuizMistakes()
+    val aiStories: Flow<List<AiStoryEntity>> = dao.observeAiStories()
 
     suspend fun ensureSeeded() {
         val existingChildren = dao.getChildrenOnce()
@@ -350,5 +351,13 @@ class NoorRepository(context: Context) {
     suspend fun updateChildScreenTime(childId: Int, minutes: Int) {
         val child = dao.getChildById(childId) ?: return
         dao.updateChild(child.copy(screenTimeLimitMin = minutes))
+    }
+
+    suspend fun saveAiStory(story: AiStoryEntity) {
+        dao.insertAiStory(story)
+    }
+
+    suspend fun deleteAiStory(storyId: String) {
+        dao.deleteAiStory(storyId)
     }
 }

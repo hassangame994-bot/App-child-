@@ -123,6 +123,23 @@ data class QuizMistakeEntity(
     val timestamp: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "ai_stories")
+data class AiStoryEntity(
+    @PrimaryKey val storyId: String,
+    val title: String,
+    val subtitle: String,
+    val category: String,
+    val themeKey: String,
+    val languageCode: String,
+    val pageTextsJson: String,
+    val sceneKeysJson: String,
+    val emotionHintsJson: String,
+    val quizQuestion: String,
+    val quizOptionsJson: String,
+    val correctOptionIndex: Int,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface NoorDao {
     @Query("SELECT * FROM child_profiles ORDER BY id ASC")
@@ -214,6 +231,15 @@ interface NoorDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertQuizMistake(mistake: QuizMistakeEntity)
+
+    @Query("SELECT * FROM ai_stories ORDER BY createdAt DESC")
+    fun observeAiStories(): Flow<List<AiStoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAiStory(story: AiStoryEntity)
+
+    @Query("DELETE FROM ai_stories WHERE storyId = :storyId")
+    suspend fun deleteAiStory(storyId: String)
 }
 
 @Database(
@@ -225,9 +251,10 @@ interface NoorDao {
         ParentSettingsEntity::class,
         MemorizedAyahEntity::class,
         CompletedDhikrEntity::class,
-        QuizMistakeEntity::class
+        QuizMistakeEntity::class,
+        AiStoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class NoorDatabase : RoomDatabase() {

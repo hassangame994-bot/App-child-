@@ -2,11 +2,13 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,31 +26,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.core.GeminiTtsState
+import com.example.core.StoryVoicePersona
+import com.example.data.AiStoryGenState
 import com.example.data.CurriculumContent
+import com.example.data.local.AiStoryEntity
 import com.example.model.AppLanguage
 import com.example.model.StoryBook
 import com.example.model.pick
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
+import org.json.JSONArray
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -59,12 +62,91 @@ private data class TapBurst(
     val createdAt: Long
 )
 
+private data class TheaterStory(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val category: String,
+    val accent: Color,
+    val pages: List<TheaterPage>,
+    val quizQuestion: String,
+    val quizOptions: List<String>,
+    val correctOptionIndex: Int,
+    val isAiGenerated: Boolean = false
+)
+
+private data class TheaterPage(
+    val text: String,
+    val sceneKey: String?,
+    val emotionHint: String
+)
+
+private fun StoryBook.toTheaterStory(lang: AppLanguage): TheaterStory = TheaterStory(
+    id = id,
+    title = lang.pick(titleAr, titleEn),
+    subtitle = lang.pick(subtitleAr, subtitleEn),
+    category = lang.pick(categoryAr, categoryEn),
+    accent = accent,
+    pages = pages.map {
+        TheaterPage(
+            text = lang.pick(it.textAr, it.textEn),
+            sceneKey = null,
+            emotionHint = "warm, joyful, expressive children's storyteller"
+        )
+    },
+    quizQuestion = lang.pick(quizQuestionAr, quizQuestionEn),
+    quizOptions = if (lang.isArabic) quizOptionsAr else quizOptionsEn,
+    correctOptionIndex = correctOptionIndex
+)
+
+private fun AiStoryEntity.toTheaterStory(): TheaterStory {
+    val texts = parseStringArray(pageTextsJson)
+    val scenes = parseStringArray(sceneKeysJson)
+    val emotions = parseStringArray(emotionHintsJson)
+    val opts = parseStringArray(quizOptionsJson)
+    return TheaterStory(
+        id = storyId,
+        title = title,
+        subtitle = subtitle,
+        category = category,
+        accent = Color(0xFF7C3AED),
+        pages = texts.mapIndexed { idx, txt ->
+            TheaterPage(
+                text = txt,
+                sceneKey = scenes.getOrNull(idx),
+                emotionHint = emotions.getOrNull(idx) ?: "warm joyful storyteller"
+            )
+        },
+        quizQuestion = quizQuestion,
+        quizOptions = opts,
+        correctOptionIndex = correctOptionIndex.coerceIn(0, (opts.size - 1).coerceAtLeast(0)),
+        isAiGenerated = true
+    )
+}
+
+private fun parseStringArray(json: String): List<String> = try {
+    val arr = JSONArray(json)
+    (0 until arr.length()).map { arr.optString(it) }
+} catch (_: Throwable) {
+    emptyList()
+}
+
 @Composable
 fun StoriesScreen(
     language: AppLanguage,
     isSpeaking: Boolean,
     spokenRange: IntRange?,
     slowNarration: Boolean,
+    geminiTtsState: GeminiTtsState,
+    storyVoicePersona: StoryVoicePersona,
+    aiStories: List<AiStoryEntity>,
+    aiStoryGenState: AiStoryGenState,
+    childName: String,
+    onSelectVoice: (StoryVoicePersona) -> Unit,
+    onSpeakStoryExpressive: (text: String, isArabic: Boolean, emotionHint: String, onComplete: (() -> Unit)?) -> Unit,
+    onGenerateAiStory: (themeKey: String, onCreated: (AiStoryEntity) -> Unit) -> Unit,
+    onDeleteAiStory: (String) -> Unit,
+    onClearAiStoryError: () -> Unit,
     onToggleSlowNarration: () -> Unit,
     onSpeak: (String, Boolean) -> Unit,
     onStopSpeaking: () -> Unit,
@@ -73,17 +155,20 @@ fun StoriesScreen(
     onStoryFinished: (storyId: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var activeStory by remember { mutableStateOf<StoryBook?>(null) }
+    var activeStory by remember { mutableStateOf<TheaterStory?>(null) }
+    var selectedThemeKey by remember { mutableStateOf("mom") }
 
     if (activeStory != null) {
         AnimatedStoryTheater(
             story = activeStory!!,
             language = language,
-            isSpeaking = isSpeaking,
-            spokenRange = spokenRange,
-            slowNarration = slowNarration,
-            onToggleSlowNarration = onToggleSlowNarration,
-            onSpeak = onSpeak,
+            isDeviceSpeaking = isSpeaking,
+            geminiTtsState = geminiTtsState,
+            selectedPersona = storyVoicePersona,
+            onSelectVoice = onSelectVoice,
+            onSpeakExpressive = onSpeakStoryExpressive,
+            onSpeakDeviceFallback = onSpeak,
+            onStopAllAudio = onStopSpeaking,
             onPlaySparkle = onPlaySparkle,
             onPlayPageTurn = onPlayPageTurn,
             onFinish = {
@@ -99,11 +184,20 @@ fun StoriesScreen(
         return
     }
 
+    val themeChips = listOf(
+        Triple("mom", language.pick("برّ ماما وبابا", "Mom & Dad"), Icons.Rounded.Favorite),
+        Triple("honesty", language.pick("الصدق والأمانة", "Honesty"), Icons.Rounded.Verified),
+        Triple("animals", language.pick("الرفق بالحيوان", "Kind to Animals"), Icons.Rounded.Pets),
+        Triple("curious", language.pick("تفكير وأسئلة ذكية", "Curious Mind"), Icons.Rounded.Psychology),
+        Triple("bedtime", language.pick("قبل النوم", "Bedtime"), Icons.Rounded.Bedtime),
+        Triple("adventure", language.pick("مغامرات", "Adventure"), Icons.Rounded.Explore)
+    )
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .widthIn(max = 680.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            .widthIn(max = 700.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -119,20 +213,227 @@ fun StoriesScreen(
                 )
                 Column {
                     Text(
-                        text = language.pick("مسرح القصص المتحركة", "Animated Story Theater"),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = NoorInk
+                        text = language.pick("مسرح القصص المصوّرة", "Animated Story Theater"),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = NoorInk,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         text = language.pick(
-                            "مشاهد تتحرك وتتفاعل مع لمسك أثناء السرد الصوتي",
-                            "Living animated scenes with interactive touch & synced narration"
+                            "بصوت Gemini الواقعي الدافئ • لوحات متغيرة • قصص بالذكاء الاصطناعي",
+                            "Expressive Gemini voice • Rich changing art • Infinite AI stories"
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = NoorInkMuted
+                        color = NoorTealDark
                     )
                 }
             }
+        }
+
+        // AI STORY CREATOR STUDIO CARD
+        item {
+            BouncyCard(
+                containerColor = Color(0xFFF3E8FF),
+                lipColor = Color(0xFF7C3AED).copy(alpha = 0.55f),
+                cornerRadius = 28.dp,
+                lipHeight = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF7C3AED)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NoorGold, modifier = Modifier.size(26.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = language.pick("اصنع قصة جديدة لـ $childName!", "Create a New Story for $childName!"),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color(0xFF4C1D95),
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = language.pick("تتغير كل مرة بمشاهد ورسومات جديدة", "Fresh custom story with changing scenes every time"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NoorInkMuted
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        themeChips.forEach { (key, label, icon) ->
+                            val picked = selectedThemeKey == key
+                            FilterChip(
+                                selected = picked,
+                                onClick = {
+                                    selectedThemeKey = key
+                                    onClearAiStoryError()
+                                },
+                                leadingIcon = {
+                                    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                                },
+                                label = { Text(label, fontWeight = FontWeight.Bold) },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                    }
+
+                    when (aiStoryGenState) {
+                        is AiStoryGenState.Loading -> {
+                            Surface(
+                                color = Color.White,
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp, color = Color(0xFF7C3AED))
+                                    Text(
+                                        text = language.pick("جاري تأليف قصة جديدة مشوّقة بالذكاء الاصطناعي...", "Writing a brand-new heartwarming story..."),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = Color(0xFF4C1D95),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                        is AiStoryGenState.Error -> {
+                            Surface(
+                                color = Color(0xFFFFE4E6),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = aiStoryGenState.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFF9F1239),
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+                        else -> {}
+                    }
+
+                    ChunkyButton(
+                        text = if (aiStoryGenState is AiStoryGenState.Loading) {
+                            language.pick("جاري التأليف...", "Creating...")
+                        } else {
+                            language.pick("ألّف قصة جديدة الآن!", "Generate Brand-New Story!")
+                        },
+                        enabled = aiStoryGenState !is AiStoryGenState.Loading,
+                        onClick = {
+                            onPlaySparkle()
+                            onGenerateAiStory(selectedThemeKey) { createdEntity ->
+                                activeStory = createdEntity.toTheaterStory()
+                            }
+                        },
+                        containerColor = Color(0xFF7C3AED),
+                        lipColor = Color(0xFF5B21B6),
+                        leadingIcon = {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NoorGold)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .testTag("generate_ai_story_button")
+                    )
+                }
+            }
+        }
+
+        // Saved AI-Generated Stories Shelf
+        if (aiStories.isNotEmpty()) {
+            item {
+                Text(
+                    text = language.pick("قصصك المبتكرة بالذكاء الاصطناعي (${aiStories.size})", "Your AI-Created Stories (${aiStories.size})"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFF4C1D95),
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+            items(aiStories, key = { it.storyId }) { entity ->
+                val theater = remember(entity.storyId) { entity.toTheaterStory() }
+                val coverRes = storybookDrawableForKey(theater.pages.firstOrNull()?.sceneKey ?: "home")
+                BouncyCard(
+                    containerColor = NoorWarmSurface,
+                    lipColor = Color(0xFF7C3AED).copy(alpha = 0.45f),
+                    cornerRadius = 24.dp,
+                    lipHeight = 5.dp,
+                    onClick = {
+                        onPlayPageTurn()
+                        activeStory = theater
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        val previewPainter = if (LocalInspectionMode.current) painterResource(coverRes) else null
+                        AsyncImage(
+                            model = coverRes,
+                            contentDescription = theater.title,
+                            placeholder = previewPainter,
+                            error = previewPainter,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = theater.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = NoorInk,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = theater.subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NoorInkMuted,
+                                maxLines = 2
+                            )
+                        }
+                        IconButton(onClick = { onDeleteAiStory(entity.storyId) }) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = language.pick("حذف", "Delete"), tint = NoorRose)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = language.pick("مكتبة القصص المصوّرة (${CurriculumContent.stories.size})", "Illustrated Story Library (${CurriculumContent.stories.size})"),
+                style = MaterialTheme.typography.titleLarge,
+                color = NoorInk,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
 
         items(CurriculumContent.stories, key = { it.id }) { story ->
@@ -143,7 +444,7 @@ fun StoriesScreen(
                 lipHeight = 6.dp,
                 onClick = {
                     onPlayPageTurn()
-                    activeStory = story
+                    activeStory = story.toTheaterStory(language)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,11 +457,7 @@ fun StoriesScreen(
                             .aspectRatio(16f / 10f)
                             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     ) {
-                        val previewPainter = if (LocalInspectionMode.current) {
-                            painterResource(story.coverRes)
-                        } else {
-                            null
-                        }
+                        val previewPainter = if (LocalInspectionMode.current) painterResource(story.coverRes) else null
                         AsyncImage(
                             model = story.coverRes,
                             contentDescription = stringResource(R.string.content_desc_story_cover),
@@ -169,23 +466,13 @@ fun StoriesScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
-                        // Ambient animated shimmer overlay on cover
-                        StorySceneOverlay(
-                            storyId = story.id,
-                            pageIndex = 0,
-                            tapBursts = emptyList(),
-                            subtleMode = true,
-                            modifier = Modifier.fillMaxSize()
-                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(68.dp)
                                 .align(Alignment.TopCenter)
                                 .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent)
-                                    )
+                                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.36f), Color.Transparent))
                                 )
                         )
                         Row(
@@ -195,46 +482,23 @@ fun StoriesScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Surface(color = story.accent, shape = CircleShape) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Movie,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = language.pick(story.categoryAr, story.categoryEn),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Color.White
-                                    )
-                                }
+                                Text(
+                                    text = language.pick(story.categoryAr, story.categoryEn),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
                             }
-                            Surface(color = Color.Black.copy(alpha = 0.58f), shape = CircleShape) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Schedule,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = language.pick("${story.durationMin} د", "${story.durationMin} min"),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Color.White
-                                    )
-                                }
+                            Surface(color = Color.Black.copy(alpha = 0.56f), shape = CircleShape) {
+                                Text(
+                                    text = language.pick("${story.durationMin} د", "${story.durationMin} min"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
                             }
                         }
-
-                        // Glowing cinema play button
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
@@ -249,48 +513,26 @@ fun StoriesScreen(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = language.pick("شاهد القصة", "Watch story"),
                                 tint = Color(0xFF7C2D12),
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(32.dp)
                             )
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Column(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = language.pick(story.titleAr, story.titleEn),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = NoorInk,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = language.pick(story.subtitleAr, story.subtitleEn),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NoorInkMuted
-                            )
-                        }
-                        Surface(
-                            color = NoorSoftLemon,
-                            shape = CircleShape
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGoldDark, modifier = Modifier.size(16.dp))
-                                Text(
-                                    text = "+10",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = NoorGoldDark
-                                )
-                            }
-                        }
+                        Text(
+                            text = language.pick(story.titleAr, story.titleEn),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = NoorInk,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = language.pick(story.subtitleAr, story.subtitleEn),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NoorInkMuted
+                        )
                     }
                 }
             }
@@ -300,13 +542,15 @@ fun StoriesScreen(
 
 @Composable
 private fun AnimatedStoryTheater(
-    story: StoryBook,
+    story: TheaterStory,
     language: AppLanguage,
-    isSpeaking: Boolean,
-    spokenRange: IntRange?,
-    slowNarration: Boolean,
-    onToggleSlowNarration: () -> Unit,
-    onSpeak: (String, Boolean) -> Unit,
+    isDeviceSpeaking: Boolean,
+    geminiTtsState: GeminiTtsState,
+    selectedPersona: StoryVoicePersona,
+    onSelectVoice: (StoryVoicePersona) -> Unit,
+    onSpeakExpressive: (String, Boolean, String, (() -> Unit)?) -> Unit,
+    onSpeakDeviceFallback: (String, Boolean) -> Unit,
+    onStopAllAudio: () -> Unit,
     onPlaySparkle: () -> Unit,
     onPlayPageTurn: () -> Unit,
     onFinish: () -> Unit,
@@ -316,80 +560,32 @@ private fun AnimatedStoryTheater(
 
     val totalSteps = story.pages.size + 1
     var currentPage by remember { mutableIntStateOf(0) }
-    var autoPlay by remember { mutableStateOf(true) } // Starts alive automatically like a cartoon!
+    var autoAdvance by remember { mutableStateOf(true) }
     var quizSolved by remember { mutableStateOf(false) }
     val isQuizPage = currentPage >= story.pages.size
+    val isAnySpeaking = geminiTtsState is GeminiTtsState.Playing || isDeviceSpeaking
 
-    // Touch-reactive sparkle bursts
     val tapBursts = remember { mutableStateListOf<TapBurst>() }
 
-    // Smooth fallback word highlighter when TTS doesn't expose per-word callbacks
-    var fallbackWordIdx by remember(currentPage, isSpeaking) { mutableIntStateOf(-1) }
-    LaunchedEffect(currentPage, isSpeaking, slowNarration) {
-        if (!isQuizPage && isSpeaking && (spokenRange == null || spokenRange.first == 0 && spokenRange.last == 0)) {
-            val text = language.pick(story.pages[currentPage].textAr, story.pages[currentPage].textEn)
-            val words = text.split(" ")
-            val perWordMs = if (slowNarration) 440L else 310L
-            for (i in words.indices) {
-                fallbackWordIdx = i
-                delay(perWordMs)
-            }
-        } else if (!isSpeaking) {
-            fallbackWordIdx = -1
-        }
-    }
-
-    // Auto-play cinematic story progression with voice narration
-    LaunchedEffect(autoPlay, currentPage, language) {
-        if (!isQuizPage && autoPlay) {
+    // Trigger expressive Gemini TTS voice automatically when entering each page!
+    LaunchedEffect(currentPage, story.id, language, selectedPersona) {
+        if (!isQuizPage && autoAdvance) {
             val page = story.pages[currentPage]
-            val narration = language.pick(page.textAr, page.textEn)
-            onSpeak(narration, language.isArabic)
-            val durationMs = (narration.length * if (slowNarration) 95L else 72L).coerceIn(4800L, 9500L)
-            delay(durationMs)
-            if (autoPlay && currentPage < story.pages.size) {
-                onPlayPageTurn()
-                currentPage++
+            onSpeakExpressive(page.text, language.isArabic, page.emotionHint) {
+                if (autoAdvance && currentPage < story.pages.size) {
+                    onPlayPageTurn()
+                    currentPage++
+                }
             }
         }
     }
 
-    // Clean expired tap bursts
     LaunchedEffect(tapBursts.size) {
         if (tapBursts.isNotEmpty()) {
-            delay(950L)
+            delay(900L)
             val now = System.currentTimeMillis()
-            tapBursts.removeAll { now - it.createdAt > 900L }
+            tapBursts.removeAll { now - it.createdAt > 850L }
         }
-    }
-
-    // Ken Burns cinematic camera choreography varying per scene
-    val cameraTransition = rememberInfiniteTransition(label = "ken_burns")
-    val camPhase by cameraTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(7200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "cam_phase"
-    )
-    val camScale = when (currentPage % 4) {
-        0 -> 1.05f + camPhase * 0.14f
-        1 -> 1.18f - camPhase * 0.12f
-        2 -> 1.08f + camPhase * 0.12f
-        else -> 1.15f - camPhase * 0.08f
-    }
-    val camTransX = when (currentPage % 4) {
-        0 -> -22f + camPhase * 44f
-        1 -> 26f - camPhase * 52f
-        2 -> -18f + camPhase * 36f
-        else -> 14f - camPhase * 28f
-    }
-    val camTransY = when (currentPage % 4) {
-        0 -> -10f + camPhase * 20f
-        1 -> 14f - camPhase * 28f
-        else -> -8f + camPhase * 16f
     }
 
     Column(
@@ -400,11 +596,11 @@ private fun AnimatedStoryTheater(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Theater Top Controls
+        // Theater Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -416,7 +612,7 @@ private fun AnimatedStoryTheater(
                 IconButton(onClick = onBack, modifier = Modifier.testTag("story_reader_back")) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(NoorWarmSurface),
                         contentAlignment = Alignment.Center
@@ -425,69 +621,80 @@ private fun AnimatedStoryTheater(
                     }
                 }
                 Text(
-                    text = language.pick(story.titleAr, story.titleEn),
+                    text = story.title,
                     style = MaterialTheme.typography.titleLarge,
-                    color = NoorInk
+                    color = NoorInk,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1
                 )
             }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Voice Speed Toggle
-                Surface(
-                    onClick = onToggleSlowNarration,
-                    color = if (slowNarration) NoorSoftSky else NoorWarmSurface,
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .border(1.dp, NoorOutline, CircleShape)
+            Surface(
+                onClick = {
+                    autoAdvance = !autoAdvance
+                    if (!autoAdvance) onStopAllAudio()
+                },
+                color = if (autoAdvance) story.accent else NoorSoftLemon,
+                shape = CircleShape,
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Rounded.Speed, contentDescription = null, tint = NoorOcean, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = if (slowNarration) language.pick("هادئ", "Slow") else language.pick("عادي", "1x"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = NoorOceanDark
-                        )
-                    }
-                }
-
-                // Movie Auto-Play / Pause toggle
-                Surface(
-                    onClick = { autoPlay = !autoPlay },
-                    color = if (autoPlay) story.accent else NoorSoftLemon,
-                    shape = CircleShape,
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (autoPlay) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = if (autoPlay) Color.White else NoorGoldDark,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = language.pick(if (autoPlay) "إيقاف" else "تشغيل", if (autoPlay) "Pause" else "Play"),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (autoPlay) Color.White else NoorGoldDark
-                        )
-                    }
+                    Icon(
+                        if (autoAdvance) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = if (autoAdvance) Color.White else NoorGoldDark,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = language.pick(if (autoAdvance) "تلقائي" else "متوقف", if (autoAdvance) "Auto" else "Paused"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (autoAdvance) Color.White else NoorGoldDark
+                    )
                 }
             }
         }
 
-        // Scene timeline dots
+        // Voice Persona Selector (4 Expressive Free Gemini TTS Voices!)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(color = NoorSoftMint, shape = CircleShape) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = NoorTealDark, modifier = Modifier.size(15.dp))
+                    Text(
+                        text = language.pick("صوت Gemini:", "Voice:"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NoorTealDark,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            StoryVoicePersona.entries.forEach { persona ->
+                val picked = persona == selectedPersona
+                FilterChip(
+                    selected = picked,
+                    onClick = { onSelectVoice(persona) },
+                    label = { Text(language.pick(persona.labelAr, persona.labelEn)) },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                )
+            }
+        }
+
+        // Progress dots
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.Center
         ) {
             repeat(totalSteps) { idx ->
                 val active = idx == currentPage
@@ -512,10 +719,9 @@ private fun AnimatedStoryTheater(
         AnimatedContent(targetState = isQuizPage, label = "theater_stage") { showQuiz ->
             if (!showQuiz) {
                 val page = story.pages[currentPage.coerceIn(0, story.pages.lastIndex)]
-                val sentence = language.pick(page.textAr, page.textEn)
 
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // CINEMATIC ANIMATED STAGE
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // FULL-BLEED PAINTERLY ANIMATED STORY STAGE
                     BouncyCard(
                         containerColor = NoorInk,
                         lipColor = story.accent,
@@ -535,28 +741,33 @@ private fun AnimatedStoryTheater(
                                     }
                                 }
                         ) {
-                            // Distinct living animated Canvas scene that changes cleanly with every narration beat!
                             MultiSceneStoryStage(
                                 storyId = story.id,
                                 pageIndex = currentPage,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        scaleX = 1.02f + (camScale - 1.05f) * 0.25f
-                                        scaleY = 1.02f + (camScale - 1.05f) * 0.25f
-                                    }
-                            )
-
-                            // Interactive tap-to-sparkle bursts layered on top of each moving scene
-                            StorySceneOverlay(
-                                storyId = story.id,
-                                pageIndex = currentPage,
-                                tapBursts = tapBursts.toList(),
-                                subtleMode = false,
+                                explicitSceneKey = page.sceneKey,
+                                isNarrating = isAnySpeaking,
                                 modifier = Modifier.fillMaxSize()
                             )
 
-                            // Scene counter badge
+                            // Touch-reactive sparkle burst overlay
+                            if (tapBursts.isNotEmpty()) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val now = System.currentTimeMillis()
+                                    tapBursts.forEach { burst ->
+                                        val progress = ((now - burst.createdAt) / 850f).coerceIn(0f, 1f)
+                                        repeat(8) { k ->
+                                            val ang = k * (2 * PI / 8)
+                                            val dist = 16f + progress * 90f
+                                            val pt = Offset(
+                                                burst.x + (cos(ang) * dist).toFloat(),
+                                                burst.y + (sin(ang) * dist).toFloat()
+                                            )
+                                            drawSparkleStar(pt, 14f * (1f - progress * 0.65f), NoorGold.copy(alpha = 1f - progress))
+                                        }
+                                    }
+                                }
+                            }
+
                             Surface(
                                 color = Color.Black.copy(alpha = 0.50f),
                                 shape = CircleShape,
@@ -564,30 +775,18 @@ private fun AnimatedStoryTheater(
                                     .align(Alignment.TopStart)
                                     .padding(12.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = NoorGold,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = language.pick(
-                                            "مشهد ${currentPage + 1}/${story.pages.size} • المس للنجوم",
-                                            "Scene ${currentPage + 1}/${story.pages.size} • Tap for magic"
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White
-                                    )
-                                }
+                                Text(
+                                    text = language.pick(
+                                        "لوحة \u200E${currentPage + 1}/${story.pages.size}\u200E • المس للنجوم",
+                                        "Scene \u200E${currentPage + 1}/${story.pages.size}\u200E • Tap for magic"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
                             }
 
-                            // Audio waveform indicator while narrator reads
-                            if (isSpeaking) {
+                            if (geminiTtsState is GeminiTtsState.Synthesizing || isAnySpeaking) {
                                 Surface(
                                     color = story.accent.copy(alpha = 0.92f),
                                     shape = CircleShape,
@@ -595,13 +794,28 @@ private fun AnimatedStoryTheater(
                                         .align(Alignment.TopEnd)
                                         .padding(12.dp)
                                 ) {
-                                    VoiceWaveBars(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                                    if (geminiTtsState is GeminiTtsState.Synthesizing) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = Color.White)
+                                            Text(
+                                                text = language.pick("تحضير الصوت...", "Voicing..."),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White
+                                            )
+                                        }
+                                    } else {
+                                        VoiceWaveBars(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // KARAOKE SYNCHRONIZED SUBTITLE CARD
+                    // Narration Text Card
                     BouncyCard(
                         containerColor = NoorWarmSurface,
                         lipColor = story.accent.copy(alpha = 0.35f),
@@ -616,31 +830,71 @@ private fun AnimatedStoryTheater(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            KaraokeText(
-                                text = sentence,
-                                highlightRange = spokenRange,
-                                fallbackWordIndex = fallbackWordIdx,
-                                highlightColor = story.accent,
-                                isSpeaking = isSpeaking
+                            Text(
+                                text = page.text,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = NoorInk,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 36.sp
                             )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+
+                            AnimatedVisibility(visible = geminiTtsState is GeminiTtsState.Error) {
+                                val errText = (geminiTtsState as? GeminiTtsState.Error)?.message.orEmpty()
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Surface(color = Color(0xFFFFE4E6), shape = RoundedCornerShape(14.dp)) {
+                                        Text(
+                                            text = errText,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color(0xFF9F1239),
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(10.dp)
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = { onSpeakDeviceFallback(page.text, language.isArabic) },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(language.pick("تشغيل بصوت الجهاز (أوفلاين)", "Play Offline Device Voice"))
+                                    }
+                                }
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 ChunkyButton(
-                                    text = language.pick("إعادة السرد", "Replay Voice"),
-                                    onClick = { onSpeak(sentence, language.isArabic) },
+                                    text = if (isAnySpeaking) {
+                                        language.pick("إيقاف الصوت", "Stop")
+                                    } else {
+                                        language.pick("اقرأ بصوت Gemini", "Read Aloud")
+                                    },
+                                    onClick = {
+                                        if (isAnySpeaking) {
+                                            autoAdvance = false
+                                            onStopAllAudio()
+                                        } else {
+                                            onSpeakExpressive(page.text, language.isArabic, page.emotionHint, null)
+                                        }
+                                    },
                                     containerColor = story.accent,
                                     lipColor = story.accent.copy(alpha = 0.72f),
                                     leadingIcon = {
-                                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                        Icon(
+                                            if (isAnySpeaking) Icons.Rounded.Stop else Icons.Rounded.GraphicEq,
+                                            contentDescription = null,
+                                            tint = Color.White
+                                        )
                                     }
                                 )
                             }
                         }
                     }
 
-                    // Scene Navigation
+                    // Page navigation
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -649,7 +903,7 @@ private fun AnimatedStoryTheater(
                             ChunkyButton(
                                 text = language.pick("السابق", "Prev"),
                                 onClick = {
-                                    autoPlay = false
+                                    onStopAllAudio()
                                     onPlayPageTurn()
                                     currentPage--
                                 },
@@ -666,7 +920,7 @@ private fun AnimatedStoryTheater(
                                 language.pick("المشهد التالي", "Next Scene")
                             },
                             onClick = {
-                                autoPlay = false
+                                onStopAllAudio()
                                 onPlayPageTurn()
                                 currentPage++
                             },
@@ -676,8 +930,7 @@ private fun AnimatedStoryTheater(
                                 Icon(
                                     if (currentPage == story.pages.lastIndex) Icons.Rounded.Quiz else Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = Color.White
                                 )
                             },
                             modifier = Modifier
@@ -687,7 +940,7 @@ private fun AnimatedStoryTheater(
                     }
                 }
             } else {
-                // Interactive Story Quiz Stage
+                // Interactive Story Quiz
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     BouncyCard(
                         containerColor = NoorSoftLemon,
@@ -707,10 +960,11 @@ private fun AnimatedStoryTheater(
                             Text(
                                 text = language.pick("تحدي القصة الممتع", "Story Quiz Challenge"),
                                 style = MaterialTheme.typography.headlineMedium,
-                                color = NoorInk
+                                color = NoorInk,
+                                fontWeight = FontWeight.ExtraBold
                             )
                             Text(
-                                text = language.pick(story.quizQuestionAr, story.quizQuestionEn),
+                                text = story.quizQuestion,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = NoorInk,
                                 textAlign = TextAlign.Center
@@ -718,8 +972,7 @@ private fun AnimatedStoryTheater(
                         }
                     }
 
-                    val options = if (language.isArabic) story.quizOptionsAr else story.quizOptionsEn
-                    options.forEachIndexed { idx, opt ->
+                    story.quizOptions.forEachIndexed { idx, opt ->
                         val isCorrect = idx == story.correctOptionIndex
                         BouncyCard(
                             containerColor = if (quizSolved && isCorrect) NoorMeadow else NoorWarmSurface,
@@ -729,13 +982,16 @@ private fun AnimatedStoryTheater(
                             onClick = {
                                 if (isCorrect) {
                                     quizSolved = true
-                                    onSpeak(
-                                        language.pick("أحسنت يا بطل القصة!", "Amazing job, superstar reader!"),
-                                        language.isArabic
+                                    onPlaySparkle()
+                                    onSpeakExpressive(
+                                        language.pick("ما شاء الله يا بطل القصة! إجابة رائعة!", "MashaAllah, awesome reading!"),
+                                        language.isArabic,
+                                        "excited joyful proud",
+                                        null
                                     )
                                 } else {
-                                    onSpeak(
-                                        language.pick("حاول مرة أخرى!", "Try again!"),
+                                    onSpeakDeviceFallback(
+                                        language.pick("حاول مرة أخرى يا بطل!", "Try again!"),
                                         language.isArabic
                                     )
                                 }
@@ -754,7 +1010,8 @@ private fun AnimatedStoryTheater(
                                 Text(
                                     text = opt,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = if (quizSolved && isCorrect) Color.White else NoorInk
+                                    color = if (quizSolved && isCorrect) Color.White else NoorInk,
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Icon(
                                     imageVector = if (quizSolved && isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
@@ -771,9 +1028,7 @@ private fun AnimatedStoryTheater(
                             onClick = onFinish,
                             containerColor = NoorMeadow,
                             lipColor = NoorMeadowDark,
-                            leadingIcon = {
-                                Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGold)
-                            },
+                            leadingIcon = { Icon(Icons.Rounded.Star, contentDescription = null, tint = NoorGold) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("story_claim_button")
@@ -805,218 +1060,6 @@ private fun VoiceWaveBars(modifier: Modifier = Modifier) {
                     .clip(CircleShape)
                     .background(Color.White)
             )
-        }
-    }
-}
-
-@Composable
-private fun KaraokeText(
-    text: String,
-    highlightRange: IntRange?,
-    fallbackWordIndex: Int,
-    highlightColor: Color,
-    isSpeaking: Boolean
-) {
-    val annotated = remember(text, highlightRange, fallbackWordIndex, isSpeaking, highlightColor) {
-        buildAnnotatedString {
-            append(text)
-            if (isSpeaking) {
-                if (highlightRange != null && highlightRange.first >= 0 && highlightRange.last < text.length && highlightRange.last >= highlightRange.first) {
-                    addStyle(
-                        SpanStyle(
-                            color = highlightColor,
-                            background = highlightColor.copy(alpha = 0.16f),
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        start = highlightRange.first,
-                        end = (highlightRange.last + 1).coerceAtMost(text.length)
-                    )
-                } else if (fallbackWordIndex >= 0) {
-                    val words = text.split(" ")
-                    var cursor = 0
-                    words.forEachIndexed { idx, word ->
-                        if (idx == fallbackWordIndex) {
-                            addStyle(
-                                SpanStyle(
-                                    color = highlightColor,
-                                    background = highlightColor.copy(alpha = 0.16f),
-                                    fontWeight = FontWeight.ExtraBold
-                                ),
-                                start = cursor,
-                                end = (cursor + word.length).coerceAtMost(text.length)
-                            )
-                        }
-                        cursor += word.length + 1
-                    }
-                }
-            }
-        }
-    }
-    Text(
-        text = annotated,
-        style = MaterialTheme.typography.headlineMedium,
-        color = NoorInk,
-        textAlign = TextAlign.Center,
-        lineHeight = 36.sp
-    )
-}
-
-/**
- * Rich live animated Canvas scene effects layered directly on top of each storybook movie frame.
- */
-@Composable
-private fun StorySceneOverlay(
-    storyId: String,
-    pageIndex: Int,
-    tapBursts: List<TapBurst>,
-    subtleMode: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val inf = rememberInfiniteTransition(label = "scene_fx")
-    val t by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "scene_time"
-    )
-    val sway by inf.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "scene_sway"
-    )
-
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val alphaFactor = if (subtleMode) 0.55f else 1f
-
-        when (storyId) {
-            "story_seed" -> {
-                // Rotating warm golden sunbeams from top-left
-                val sunCenter = Offset(w * 0.20f, h * 0.12f)
-                repeat(5) { idx ->
-                    rotate(degrees = idx * 24f + sway * 8f, pivot = sunCenter) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                listOf(Color(0x36FDE047).copy(alpha = 0.22f * alphaFactor), Color.Transparent)
-                            ),
-                            topLeft = Offset(sunCenter.x - 18f, sunCenter.y),
-                            size = Size(36f, h * 0.95f)
-                        )
-                    }
-                }
-                // Falling shimmering raindrops (extra lush on rain page)
-                val dropCount = if (pageIndex == 1 && !subtleMode) 22 else 8
-                repeat(dropCount) { idx ->
-                    val fx = ((idx * 73) % 100) / 100f
-                    val fy = ((t * (1.2f + (idx % 3) * 0.2f) + idx * 0.17f) % 1f)
-                    val x = fx * w
-                    val y = fy * h
-                    drawLine(
-                        color = Color(0x99BAE6FD).copy(alpha = 0.65f * alphaFactor),
-                        start = Offset(x, y),
-                        end = Offset(x - 6f, y + 18f),
-                        strokeWidth = 3f,
-                        cap = StrokeCap.Round
-                    )
-                }
-                // Two fluttering vector butterflies gliding gracefully
-                repeat(2) { bIdx ->
-                    val bx = ((t + bIdx * 0.45f) % 1f) * w * 1.1f - w * 0.05f
-                    val by = h * (if (bIdx == 0) 0.34f else 0.56f) + sin((t * 4 * PI + bIdx * 2).toDouble()).toFloat() * 26f
-                    val wingFlap = 0.55f + 0.45f * kotlin.math.abs(sin((t * 14 * PI + bIdx).toDouble()).toFloat())
-                    val wingColor = if (bIdx == 0) Color(0xFFFDA4AF) else Color(0xFF93C5FD)
-                    drawOval(
-                        color = wingColor.copy(alpha = 0.88f * alphaFactor),
-                        topLeft = Offset(bx - 16f * wingFlap, by - 12f),
-                        size = Size(16f * wingFlap, 18f)
-                    )
-                    drawOval(
-                        color = wingColor.copy(alpha = 0.88f * alphaFactor),
-                        topLeft = Offset(bx, by - 12f),
-                        size = Size(16f * wingFlap, 18f)
-                    )
-                    drawCircle(Color(0xFFFEF08A).copy(alpha = 0.8f * alphaFactor), 3f, Offset(bx - 18f, by + 10f))
-                }
-            }
-
-            "story_space" -> {
-                // Twinkling parallax starfield
-                repeat(18) { idx ->
-                    val sx = ((idx * 59 + 11) % 96) / 100f * w
-                    val sy = ((idx * 37 + 7) % 88) / 100f * h
-                    val pulse = 0.35f + 0.65f * kotlin.math.abs(sin((t * 2 * PI + idx * 0.8).toDouble()).toFloat())
-                    drawSparkleStar(
-                        center = Offset(sx, sy),
-                        radius = (5f + (idx % 3) * 4f) * pulse,
-                        color = Color(0xFFFEF08A).copy(alpha = 0.85f * pulse * alphaFactor)
-                    )
-                }
-                // Animated gliding mini rocket & glowing flame trail
-                if (!subtleMode) {
-                    val rx = w * (0.12f + t * 0.78f)
-                    val ry = h * (0.68f - t * 0.42f) + sin((t * 6 * PI).toDouble()).toFloat() * 10f
-                    // Glowing exhaust dust trail
-                    repeat(5) { d ->
-                        val dx = rx - (d + 1) * 14f
-                        val dy = ry + (d + 1) * 7f
-                        drawCircle(
-                            color = NoorGold.copy(alpha = (0.65f - d * 0.12f).coerceAtLeast(0.05f)),
-                            radius = (9f - d * 1.4f).coerceAtLeast(2f),
-                            center = Offset(dx, dy)
-                        )
-                    }
-                    rotate(degrees = 62f, pivot = Offset(rx, ry)) {
-                        drawOval(NoorCoral, Offset(rx - 12f, ry - 22f), Size(24f, 44f))
-                        drawCircle(Color.White, 6f, Offset(rx, ry - 6f))
-                        drawCircle(NoorOcean, 3.5f, Offset(rx, ry - 6f))
-                    }
-                }
-            }
-
-            else -> {
-                // story_rabbit: drifting pink apple blossoms + warm sunlit orbs
-                repeat(14) { idx ->
-                    val px = (((idx * 67) % 100) / 100f * w + sway * 24f + t * 65f) % w
-                    val py = ((t * (0.55f + (idx % 3) * 0.15f) + idx * 0.19f) % 1.05f) * h
-                    rotate(degrees = t * 180f + idx * 35f, pivot = Offset(px, py)) {
-                        drawOval(
-                            color = Color(0xFFFBCFE8).copy(alpha = 0.85f * alphaFactor),
-                            topLeft = Offset(px - 8f, py - 4f),
-                            size = Size(16f, 9f)
-                        )
-                    }
-                }
-                // Warm floating golden light motes
-                repeat(7) { idx ->
-                    val mx = ((idx * 43 + 15) % 90) / 100f * w
-                    val my = h * 0.78f - ((t + idx * 0.14f) % 1f) * h * 0.6f
-                    drawCircle(
-                        color = Color(0x55FEF08A).copy(alpha = 0.45f * alphaFactor),
-                        radius = 10f + (idx % 3) * 5f,
-                        center = Offset(mx, my)
-                    )
-                }
-            }
-        }
-
-        // Interactive touch sparkle bursts!
-        val now = System.currentTimeMillis()
-        tapBursts.forEach { burst ->
-            val age = ((now - burst.createdAt) / 850f).coerceIn(0f, 1f)
-            val burstAlpha = (1f - age).coerceIn(0f, 1f)
-            repeat(6) { k ->
-                val angle = k * (PI / 3.0)
-                val dist = age * 95f
-                val px = burst.x + (cos(angle) * dist).toFloat()
-                val py = burst.y + (sin(angle) * dist).toFloat()
-                drawSparkleStar(
-                    center = Offset(px, py),
-                    radius = (14f * (1f - age * 0.4f)).coerceAtLeast(4f),
-                    color = if (k % 2 == 0) NoorGold.copy(alpha = burstAlpha) else Color.White.copy(alpha = burstAlpha)
-                )
-            }
         }
     }
 }

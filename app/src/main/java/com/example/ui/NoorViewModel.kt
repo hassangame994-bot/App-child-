@@ -4,9 +4,12 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.GeminiTtsEngine
+import com.example.core.GeminiTtsState
 import com.example.core.KidsAudioEngine
 import com.example.core.QuranAudioPlayer
 import com.example.core.QuranPlaybackState
+import com.example.core.StoryVoicePersona
 import com.example.data.*
 import com.example.data.local.*
 import com.example.model.AppLanguage
@@ -45,8 +48,10 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = NoorRepository(application)
     val audioEngine = KidsAudioEngine(application)
+    val geminiTts = GeminiTtsEngine(application)
     val quranPlayer = QuranAudioPlayer()
     private val aiQuizRepo = AiQuizRepository()
+    private val aiStoryRepo = AiStoryRepository()
 
     private val _celebration = MutableStateFlow(CelebrationState())
     private var celebrationJob: Job? = null
@@ -57,6 +62,14 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     private val _diskBytes = MutableStateFlow(0L)
 
     val quranPlayback: StateFlow<QuranPlaybackState> = quranPlayer.state
+    val geminiTtsState: StateFlow<GeminiTtsState> = geminiTts.state
+    val storyVoicePersona: StateFlow<StoryVoicePersona> = geminiTts.selectedPersona
+
+    val aiStories: StateFlow<List<AiStoryEntity>> = repository.aiStories
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _aiStoryGenState = MutableStateFlow<AiStoryGenState>(AiStoryGenState.Idle)
+    val aiStoryGenState: StateFlow<AiStoryGenState> = _aiStoryGenState.asStateFlow()
 
     private val _aiQuizState = MutableStateFlow<AiQuizUiState>(AiQuizUiState.Idle)
     val aiQuizState: StateFlow<AiQuizUiState> = _aiQuizState.asStateFlow()
@@ -327,10 +340,94 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
 
     fun stopSpeaking() {
         audioEngine.stopSpeaking()
+        geminiTts.stop()
+    }
+
+    fun selectStoryVoice(persona: StoryVoicePersona) {
+        geminiTts.selectPersona(persona)
+        audioEngine.playPop()
+    }
+
+    fun speakStoryExpressive(
+        text: String,
+        isArabic: Boolean,
+        emotionStyle: String = "warm, joyful, expressive children's storyteller",
+        onComplete: (() -> Unit)? = null
+    ) {
+        if (!uiState.value.settings.soundEnabled) {
+            onComplete?.invoke()
+            return
+        }
+        quranPlayer.stop()
+        audioEngine.stopSpeaking()
+        geminiTts.speakExpressive(text, isArabic, emotionStyle, onComplete = onComplete)
+    }
+
+    fun generateNewAiStory(
+        themeKey: String,
+        onCreated: (AiStoryEntity) -> Unit
+    ) {
+        val child = uiState.value.activeChild
+        val lang = uiState.value.language
+        _aiStoryGenState.value = AiStoryGenState.Loading
+        viewModelScope.launch {
+            try {
+                val res = aiStoryRepo.generateStory(
+                    heroName = child?.name ?: if (lang.isArabic) "نور" else "Noor",
+                    childAge = child?.age ?: 6,
+                    themeKey = themeKey,
+                    language = lang
+                )
+                val entity = AiStoryEntity(
+                    storyId = "ai_${System.currentTimeMillis()}",
+                    title = res.title,
+                    subtitle = res.subtitle,
+                    category = res.category,
+                    themeKey = res.themeKey,
+                    languageCode = lang.code,
+                    pageTextsJson = org.json.JSONArray(res.pages.map { it.text }).toString(),
+                    sceneKeysJson = org.json.JSONArray(res.pages.map { it.sceneKey }).toString(),
+                    emotionHintsJson = org.json.JSONArray(res.pages.map { it.emotionHint }).toString(),
+                    quizQuestion = res.quizQuestion,
+                    quizOptionsJson = org.json.JSONArray(res.quizOptions).toString(),
+                    correctOptionIndex = res.correctOptionIndex
+                )
+                repository.saveAiStory(entity)
+                _aiStoryGenState.value = AiStoryGenState.Idle
+                audioEngine.playSparkle()
+                onCreated(entity)
+            } catch (e: TimeoutCancellationException) {
+                Log.e("NoorViewModel", "AI story generation timed out", e)
+                _aiStoryGenState.value = AiStoryGenState.Error(
+                    if (lang.isArabic) "استغرق إنشاء القصة وقتاً طويلاً، حاول مرة أخرى."
+                    else "Story creation timed out. Please try again."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("NoorViewModel", "AI story generation failed", e)
+                _aiStoryGenState.value = AiStoryGenState.Error(
+                    e.localizedMessage
+                        ?: if (lang.isArabic) "تعذر إنشاء قصة جديدة الآن." else "Could not create story right now."
+                )
+            }
+        }
+    }
+
+    fun deleteAiStory(storyId: String) {
+        viewModelScope.launch {
+            repository.deleteAiStory(storyId)
+            audioEngine.playPop()
+        }
+    }
+
+    fun clearAiStoryGenError() {
+        _aiStoryGenState.value = AiStoryGenState.Idle
     }
 
     fun playQuranAyah(surah: QuranSurah, ayahIndex: Int) {
         audioEngine.stopSpeaking()
+        geminiTts.stop()
         quranPlayer.playAyah(surah, ayahIndex)
     }
 
@@ -486,6 +583,7 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         audioEngine.release()
+        geminiTts.release()
         quranPlayer.release()
     }
 }

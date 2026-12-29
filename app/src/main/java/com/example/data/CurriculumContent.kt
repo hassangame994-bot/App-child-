@@ -256,7 +256,7 @@ object CurriculumContent {
             durationMin = 4,
             categoryAr = "قيم وتفكير",
             categoryEn = "Values & Logic",
-            coverRes = R.drawable.img_kids_hero_1798530607387,
+            coverRes = R.drawable.img_story_home_bismillah_1798534666162,
             accent = NoorTeal,
             pages = listOf(
                 StoryPage(
@@ -299,7 +299,7 @@ object CurriculumContent {
             durationMin = 3,
             categoryAr = "أخلاق",
             categoryEn = "Honesty",
-            coverRes = R.drawable.img_story_rabbit_1798530606560,
+            coverRes = R.drawable.img_story_lantern_honesty_1798534666887,
             accent = NoorCoral,
             pages = listOf(
                 StoryPage(
@@ -342,7 +342,7 @@ object CurriculumContent {
             durationMin = 3,
             categoryAr = "إسلاميات",
             categoryEn = "Kindness",
-            coverRes = R.drawable.img_story_seed_1798530606404,
+            coverRes = R.drawable.img_story_kind_bird_masjid_1798534666973,
             accent = NoorOcean,
             pages = listOf(
                 StoryPage(
@@ -503,6 +503,135 @@ object CurriculumContent {
             quizQuestionEn = "What did the rabbit do with the apples?",
             quizOptionsAr = listOf("شاركها مع أصدقائه", "خبأها بعيداً", "تركها في الطريق"),
             quizOptionsEn = listOf("Shared them with friends", "Hid them away", "Left them behind"),
+            correctOptionIndex = 0
+        ),
+        StoryBook(
+            id = "story_prophet_adam",
+            titleAr = "سرُّ الهلال والنجوم قبل النوم",
+            titleEn = "Secret of the Bedtime Moon",
+            subtitleAr = "قصة هادئة عن الشكر وأذكار النوم",
+            subtitleEn = "A soothing tale of gratitude & bedtime",
+            durationMin = 3,
+            categoryAr = "قبل النوم",
+            categoryEn = "Bedtime",
+            coverRes = R.drawable.img_story_bedtime_moon_1798534667656,
+            accent = NoorLavender,
+            pages = listOf(
+                StoryPage(
+                    textAr = "عندما أقبل الليل الهادئ، أضاءت نافذة زيد الصغيرة بضوء القمر الفضي الجميل.",
+                    textEn = "As quiet night arrived, soft silver moonlight glowed through little Zaid's arched window.",
+                    emojiOverlay = "moon",
+                    tintColor = NoorSoftLavender
+                ),
+                StoryPage(
+                    textAr = "سأل زيد ماما وهو يبتسم: من يعلّق هذه النجوم اللامعة في السماء؟ فقالت: الله وحده يا حبيبي، فسبحان الله!",
+                    textEn = "Zaid asked Mom with wonder: Who hangs these twinkling stars so high? Mom smiled: Allah alone, dear — SubhanAllah!",
+                    emojiOverlay = "star",
+                    tintColor = NoorSoftSky
+                ),
+                StoryPage(
+                    textAr = "تذكّر زيد كل النعم الجميلة: بيت دافئ، وطعام لذيذ، وحضن ماما الحنون، فهمس: الحمد لله!",
+                    textEn = "Zaid remembered his cozy home, yummy food, and Mom's warm hug, and whispered: Alhamdulillah!",
+                    emojiOverlay = "heart",
+                    tintColor = NoorSoftPeach
+                ),
+                StoryPage(
+                    textAr = "وقبل أن يغمض عينيه قال بهدوء: باسمك اللهم أموت وأحيا، ونام بأمان وابتسامة جميلة.",
+                    textEn = "Before closing his eyes, he softly said his bedtime dua and drifted off safely with a sweet smile.",
+                    emojiOverlay = "moon",
+                    tintColor = NoorSoftLavender
+                )
+            ),
+            quizQuestionAr = "ماذا قال زيد قبل أن ينام بأمان؟",
+            quizQuestionEn = "What did Zaid say before falling asleep?",
+            quizOptionsAr = listOf("باسمك اللهم أموت وأحيا", "نسيت أن أشكر الله", "سألعب طوال الليل"),
+            quizOptionsEn = listOf("His bedtime dua to Allah", "Forgot to thank Allah", "Stayed up playing"),
+            correctOptionIndex = 0
+        ),
+        StoryBook(
+            id = "story_prophet_ibrahim",
+            titleAr = "الفتى الذي فكّر في السماء",
+            titleEn = "The Boy Who Wondered at the Sky",
+            subtitleAr = "كيف يقودنا التفكير الذكي لمعرفة الله",
+            subtitleEn = "How smart thinking leads us to Allah",
+            durationMin = 4,
+            categoryAr = "تفكير وعقيدة",
+            categoryEn = "Curiosity",
+            coverRes = R.drawable.img_story_space_1798530606475,
+            accent = NoorOcean,
+            pages = listOf(
+                StoryPage(
+                    textAr = "كان الطفل طارق يحب التأمل كل مساء، فينظر من شرفته إلى السماء الواسعة المليئة بالنجوم.",
+                    textEn = "Young Tariq loved gazing from his balcony at the wide twilight sky shimmering with stars.",
+                    emojiOverlay = "star",
+                    tintColor = NoorSoftLavender
+                ),
+                StoryPage(
+                    textAr = "لاحظ أن النجوم ترحل صباحاً، والشمس تغيب مساءً، فسأل بعقله الذكي: من هو الذي لا يغيب أبداً؟",
+                    textEn = "He noticed stars fade at dawn and the sun sets at dusk. He asked wisely: Who stays forever and never disappears?",
+                    emojiOverlay = "sun",
+                    tintColor = NoorSoftSky
+                ),
+                StoryPage(
+                    textAr = "فابتسم أبوه وقال: هذا هو التفكير الجميل الذي علّمنا إياه سيدنا إبراهيم! الله وحده خالق كل شيء.",
+                    textEn = "His father smiled: That wise thinking reminds us of Prophet Ibrahim! Allah alone created everything.",
+                    emojiOverlay = "heart",
+                    tintColor = NoorSoftMint
+                ),
+                StoryPage(
+                    textAr = "فرح طارق كثيراً وقال: الله أكبر! وتعهّد أن يحافظ على الكون الجميل ولا يؤذي نبتة أو حيواناً.",
+                    textEn = "Tariq beamed: Allahu Akbar! And he promised to care gently for every plant and animal in Allah's world.",
+                    emojiOverlay = "flower",
+                    tintColor = NoorSoftLemon
+                )
+            ),
+            quizQuestionAr = "ماذا نتعلّم من تأمل طارق للسماء والنجوم؟",
+            quizQuestionEn = "What do we learn from Tariq wondering at the sky?",
+            quizOptionsAr = listOf("التفكير الذكي لمعرفة عظمة الله", "عدم السؤال أبداً", "إهمال الطبيعة"),
+            quizOptionsEn = listOf("Smart thinking helps us know Allah", "Never ask questions", "Ignore nature"),
+            correctOptionIndex = 0
+        ),
+        StoryBook(
+            id = "story_prophet_nuh",
+            titleAr = "القطة الصغيرة ودرس الصبر",
+            titleEn = "The Little Kitten & Patience",
+            subtitleAr = "قصة لطيفة عن مساعدة ماما والهدوء",
+            subtitleEn = "A gentle tale about helping Mom & patience",
+            durationMin = 3,
+            categoryAr = "قيم",
+            categoryEn = "Kindness",
+            coverRes = R.drawable.img_story_kind_bird_masjid_1798534666973,
+            accent = NoorMeadow,
+            pages = listOf(
+                StoryPage(
+                    textAr = "أرادت ليلى أن تنظف فناء البيت مع ماما، فوجدت قطة بيضاء لطيفة تموء بهدوء تحت شجرة الزيتون.",
+                    textEn = "While helping Mom tidy the courtyard, Layla spotted a fluffy white kitten meowing softly under the olive tree.",
+                    emojiOverlay = "heart",
+                    tintColor = NoorSoftMint
+                ),
+                StoryPage(
+                    textAr = "اقتربت ليلى بسرعة فأخافت القطة! لكنها تذكرت أن تصبر وتتحرك برفق وهدوء وتسمّي الله.",
+                    textEn = "Layla ran fast and startled the kitten! Then she took a calm breath, remembered patience, and moved gently.",
+                    emojiOverlay = "flower",
+                    tintColor = NoorSoftLemon
+                ),
+                StoryPage(
+                    textAr = "قدّمت لها وعاء ماء نظيف بابتسامة، فاقتربت القطة وشربت بسعادة واطمئنان!",
+                    textEn = "She gently offered a clean bowl of water with a warm smile, and the kitten crept over and sipped happily!",
+                    emojiOverlay = "droplet",
+                    tintColor = NoorSoftSky
+                ),
+                StoryPage(
+                    textAr = "صفقت ماما وقالت: ما شاء الله يا ليلى! الصبر واللطف يفتحان كل القلوب. فقالت ليلى: الحمد لله!",
+                    textEn = "Mom applauded: MashaAllah, Layla! Patience and gentleness win every heart. Layla cheered: Alhamdulillah!",
+                    emojiOverlay = "star",
+                    tintColor = NoorSoftPeach
+                )
+            ),
+            quizQuestionAr = "كيف نجحت ليلى في مساعدة القطة الصغيرة؟",
+            quizQuestionEn = "How did Layla help the little kitten?",
+            quizOptionsAr = listOf("بالصبر واللطف وتقديم الماء", "بالجري والصوت العالي", "بتركها وحيدة"),
+            quizOptionsEn = listOf("With patience, kindness & water", "By running and shouting", "By leaving her alone"),
             correctOptionIndex = 0
         )
     )

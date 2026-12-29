@@ -65,6 +65,10 @@ private fun NoorKidsApp(
     val completedDhikrIds by viewModel.completedDhikrIds.collectAsStateWithLifecycle()
     val aiQuizState by viewModel.aiQuizState.collectAsStateWithLifecycle()
     val aiReviewState by viewModel.aiReviewState.collectAsStateWithLifecycle()
+    val geminiTtsState by viewModel.geminiTtsState.collectAsStateWithLifecycle()
+    val storyVoicePersona by viewModel.storyVoicePersona.collectAsStateWithLifecycle()
+    val aiStories by viewModel.aiStories.collectAsStateWithLifecycle()
+    val aiStoryGenState by viewModel.aiStoryGenState.collectAsStateWithLifecycle()
     val sessionMinutesElapsed by viewModel.sessionMinutesElapsed.collectAsStateWithLifecycle()
     val lang = uiState.language
 
@@ -328,6 +332,16 @@ private fun NoorKidsApp(
                                                 isSpeaking = isSpeaking,
                                                 spokenRange = spokenRange,
                                                 slowNarration = slowNarration,
+                                                geminiTtsState = geminiTtsState,
+                                                storyVoicePersona = storyVoicePersona,
+                                                aiStories = aiStories,
+                                                aiStoryGenState = aiStoryGenState,
+                                                childName = uiState.activeChild?.name ?: lang.pick("بطل", "Hero"),
+                                                onSelectVoice = viewModel::selectStoryVoice,
+                                                onSpeakStoryExpressive = viewModel::speakStoryExpressive,
+                                                onGenerateAiStory = viewModel::generateNewAiStory,
+                                                onDeleteAiStory = viewModel::deleteAiStory,
+                                                onClearAiStoryError = viewModel::clearAiStoryGenError,
                                                 onToggleSlowNarration = viewModel::toggleSlowNarration,
                                                 onSpeak = viewModel::speak,
                                                 onStopSpeaking = viewModel::stopSpeaking,
