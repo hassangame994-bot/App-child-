@@ -66,4 +66,45 @@ class NoorContentUnitTest {
             assertTrue(plan.coloringIndex in com.example.data.MujtahidContent.coloringTemplates.indices)
         }
     }
+
+    @Test
+    fun curriculum90DaysIsCompleteAndNonEmpty() {
+        assertEquals(90, com.example.data.Curriculum90Days.TOTAL_DAYS)
+        val allDays = com.example.data.Curriculum90Days.allDays
+        assertEquals(90, allDays.size)
+        val storyIds = CurriculumContent.stories.map { it.id }.toSet()
+
+        allDays.forEach { plan ->
+            assertEquals(3, plan.words.size)
+            assertTrue("matchTargetIndex out of bounds on day ${plan.dayNumber}", plan.matchTargetIndex in plan.words.indices)
+            assertTrue("Unknown storyId ${plan.storyId} on day ${plan.dayNumber}", plan.storyId in storyIds)
+            assertTrue("Invalid mini-lesson quiz index on day ${plan.dayNumber}", plan.miniLesson.correctIndex in plan.miniLesson.optionsAr.indices)
+            assertTrue("Invalid situation index on day ${plan.dayNumber}", plan.situationIndex in IslamicContent.yesNoSituations.indices)
+            assertTrue("Invalid pattern index on day ${plan.dayNumber}", plan.patternIndex in CurriculumContent.patternRounds.indices)
+            assertTrue("Invalid coloring index on day ${plan.dayNumber}", plan.coloringIndex in com.example.data.MujtahidContent.coloringTemplates.indices)
+            assertTrue("Invalid nasheed index on day ${plan.dayNumber}", plan.nasheedIndex in com.example.data.MujtahidContent.voiceNasheeds.indices)
+        }
+
+        // Verify all 3 thematic months are covered across the 90 days
+        assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_1 })
+        assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_2 })
+        assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_3 })
+    }
+
+    @Test
+    fun interactiveStoriesHaveSixScenesChoicesAndDoubleQuizzes() {
+        assertTrue("Expected at least 8 rich stories", CurriculumContent.stories.size >= 8)
+        CurriculumContent.stories.forEach { story ->
+            assertEquals("Story ${story.id} must have 6 scenes", 6, story.pages.size)
+            assertTrue("Story ${story.id} missing Hero Decision choice", story.choice != null)
+            assertTrue("Story ${story.id} missing second quiz question", story.extraQuiz != null)
+            val extra = story.extraQuiz!!
+            assertTrue(extra.correctOptionIndex in extra.optionsAr.indices)
+            assertTrue(extra.correctOptionIndex in extra.optionsEn.indices)
+            story.pages.forEach { page ->
+                assertTrue("Page in ${story.id} missing sceneKey", page.sceneKey.isNotBlank())
+                assertTrue("Page in ${story.id} missing magicWordAr", page.magicWordAr.isNotBlank())
+            }
+        }
+    }
 }

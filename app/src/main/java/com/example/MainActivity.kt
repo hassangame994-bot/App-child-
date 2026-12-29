@@ -350,11 +350,11 @@ private fun NoorKidsApp(
                                                 onStoryFinished = {
                                                     viewModel.completeActivity(
                                                         subjectId = "stories",
-                                                        stars = 10,
-                                                        xp = 30,
+                                                        stars = 15,
+                                                        xp = 40,
                                                         missionCategory = "story",
-                                                        messageAr = "أحسنت يا قارئ القصص!",
-                                                        messageEn = "Awesome story reader!"
+                                                        messageAr = "أحسنت يا بطل القصة!",
+                                                        messageEn = "Awesome story hero!"
                                                     )
                                                 }
                                             )
@@ -457,6 +457,7 @@ private fun NoorKidsApp(
                                             onPlaySparkle = viewModel::playSparkle,
                                             onCompleteStation = viewModel::completeDailyStation,
                                             onAdvanceToNextDay = viewModel::advanceToNextDay,
+                                            onOpenDayOnMap = viewModel::openDayOnMap,
                                             onOpenParentGate = { showParentGate = true }
                                         )
                                         AppTab.WORLD -> ExploreWorldScreen(

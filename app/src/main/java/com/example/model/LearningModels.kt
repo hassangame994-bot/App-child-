@@ -139,7 +139,35 @@ data class StoryPage(
     val textAr: String,
     val textEn: String,
     val emojiOverlay: String,
-    val tintColor: Color
+    val tintColor: Color,
+    val sceneKey: String = "home",
+    val magicWordAr: String = "",
+    val magicWordEn: String = "",
+    val emotionHint: String = "warm, joyful, expressive children's storyteller",
+    val parentPromptAr: String = "",
+    val parentPromptEn: String = ""
+)
+
+data class StoryChoice(
+    val afterPageIndex: Int,
+    val questionAr: String,
+    val questionEn: String,
+    val goodOptionAr: String,
+    val goodOptionEn: String,
+    val hastyOptionAr: String,
+    val hastyOptionEn: String,
+    val goodFeedbackAr: String,
+    val goodFeedbackEn: String,
+    val hastyHintAr: String,
+    val hastyHintEn: String
+)
+
+data class StoryQuizItem(
+    val questionAr: String,
+    val questionEn: String,
+    val optionsAr: List<String>,
+    val optionsEn: List<String>,
+    val correctOptionIndex: Int
 )
 
 data class StoryBook(
@@ -158,7 +186,9 @@ data class StoryBook(
     val quizQuestionEn: String,
     val quizOptionsAr: List<String>,
     val quizOptionsEn: List<String>,
-    val correctOptionIndex: Int
+    val correctOptionIndex: Int,
+    val choice: StoryChoice? = null,
+    val extraQuiz: StoryQuizItem? = null
 )
 
 enum class GameType(

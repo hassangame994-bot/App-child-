@@ -319,15 +319,17 @@ class NoorRepository(context: Context) {
 
     suspend fun completeDailyStation(childId: Int, stationIndex: Int): Boolean {
         val child = dao.getChildById(childId) ?: return false
-        val newMask = child.completedStationsMask or (1 shl stationIndex.coerceIn(0, 3))
+        val newMask = child.completedStationsMask or (1 shl stationIndex.coerceIn(0, 4))
         val wasComplete = child.isDayComplete
-        val nowComplete = (0..3).all { (newMask and (1 shl it)) != 0 }
+        val nowComplete = (0..4).all { (newMask and (1 shl it)) != 0 }
         val trophyBonus = if (!wasComplete && nowComplete) 1 else 0
-        val starBonus = if (child.completedStationsMask != newMask) (if (trophyBonus > 0) 20 else 8) else 0
-        val xpBonus = if (child.completedStationsMask != newMask) (if (trophyBonus > 0) 40 else 15) else 0
+        val starBonus = if (child.completedStationsMask != newMask) (if (trophyBonus > 0) 25 else 8) else 0
+        val xpBonus = if (child.completedStationsMask != newMask) (if (trophyBonus > 0) 50 else 18) else 0
+        val newHighest = if (nowComplete) maxOf(child.highestDayCompleted, child.currentDay) else child.highestDayCompleted
         dao.updateChild(
             child.copy(
                 completedStationsMask = newMask,
+                highestDayCompleted = newHighest,
                 trophiesEarned = child.trophiesEarned + trophyBonus,
                 stars = child.stars + starBonus,
                 xp = child.xp + xpBonus,
@@ -339,13 +341,29 @@ class NoorRepository(context: Context) {
 
     suspend fun advanceToNextDay(childId: Int) {
         val child = dao.getChildById(childId) ?: return
+        val nextHighest = maxOf(child.highestDayCompleted, child.currentDay)
+        val nextDay = (child.currentDay + 1).coerceAtMost(Curriculum90Days.TOTAL_DAYS)
         dao.updateChild(
             child.copy(
-                currentDay = child.currentDay + 1,
+                currentDay = nextDay,
+                highestDayCompleted = nextHighest,
                 completedStationsMask = 0,
                 streakDays = child.streakDays + 1
             )
         )
+    }
+
+    suspend fun openDayOnMap(childId: Int, targetDay: Int) {
+        val child = dao.getChildById(childId) ?: return
+        val maxAllowed = (child.highestDayCompleted + 1).coerceIn(1, Curriculum90Days.TOTAL_DAYS)
+        if (targetDay in 1..maxAllowed && targetDay != child.currentDay) {
+            dao.updateChild(
+                child.copy(
+                    currentDay = targetDay,
+                    completedStationsMask = if (targetDay <= child.highestDayCompleted) 0b11111 else 0
+                )
+            )
+        }
     }
 
     suspend fun updateChildScreenTime(childId: Int, minutes: Int) {

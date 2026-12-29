@@ -18,7 +18,8 @@ data class ChildProfileEntity(
     val storiesCompleted: Int = 0,
     val gamesPlayed: Int = 0,
     val currentDay: Int = 1,
-    val completedStationsMask: Int = 0, // bit 0..3 for the 4 daily gated stations
+    val highestDayCompleted: Int = 0,
+    val completedStationsMask: Int = 0, // bits 0..4 for the 5 active gated daily stations
     val trophiesEarned: Int = 0,
     val screenTimeLimitMin: Int = 20,
     val createdAt: Long = System.currentTimeMillis()
@@ -26,8 +27,8 @@ data class ChildProfileEntity(
     val level: Int get() = (xp / 100) + 1
     val xpInCurrentLevel: Int get() = xp % 100
     fun isStationDone(index: Int): Boolean = (completedStationsMask and (1 shl index)) != 0
-    val completedStationCount: Int get() = (0..3).count { isStationDone(it) }
-    val isDayComplete: Boolean get() = completedStationCount >= 4
+    val completedStationCount: Int get() = (0..4).count { isStationDone(it) }
+    val isDayComplete: Boolean get() = completedStationCount >= 5
 }
 
 /**
@@ -134,9 +135,13 @@ data class AiStoryEntity(
     val pageTextsJson: String,
     val sceneKeysJson: String,
     val emotionHintsJson: String,
+    val magicWordsArJson: String = "[]",
+    val magicWordsEnJson: String = "[]",
+    val choiceJson: String = "",
     val quizQuestion: String,
     val quizOptionsJson: String,
     val correctOptionIndex: Int,
+    val extraQuizJson: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -254,7 +259,7 @@ interface NoorDao {
         QuizMistakeEntity::class,
         AiStoryEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class NoorDatabase : RoomDatabase() {

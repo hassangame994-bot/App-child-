@@ -51,6 +51,7 @@ fun ColoringStudioView(
     showTemplatePicker: Boolean = true,
     embeddedMode: Boolean = false,
     onPaintProgress: (strokeCount: Int) -> Unit = {},
+    onColorStatsChanged: (strokeCount: Int, uniqueColors: Int) -> Unit = { _, _ -> },
     onFinishPainting: () -> Unit = {},
     onBack: () -> Unit = {}
 ) {
@@ -77,7 +78,9 @@ fun ColoringStudioView(
     var currentPoints by remember(selectedIdx) { mutableStateOf(listOf<Offset>()) }
 
     LaunchedEffect(strokes.size) {
+        val uniqueColors = strokes.map { it.color }.distinct().size
         onPaintProgress(strokes.size)
+        onColorStatsChanged(strokes.size, uniqueColors)
     }
 
     Column(

@@ -365,19 +365,42 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
 
     fun generateNewAiStory(
         themeKey: String,
+        heroNameOverride: String = "",
+        companionKey: String = "bunny",
+        settingKey: String = "oasis",
+        ageGroup: String = "5-7",
         onCreated: (AiStoryEntity) -> Unit
     ) {
         val child = uiState.value.activeChild
         val lang = uiState.value.language
+        val resolvedHero = heroNameOverride.trim().ifEmpty {
+            child?.name ?: if (lang.isArabic) "نور" else "Noor"
+        }
         _aiStoryGenState.value = AiStoryGenState.Loading
         viewModelScope.launch {
             try {
                 val res = aiStoryRepo.generateStory(
-                    heroName = child?.name ?: if (lang.isArabic) "نور" else "Noor",
+                    heroName = resolvedHero,
                     childAge = child?.age ?: 6,
                     themeKey = themeKey,
-                    language = lang
+                    language = lang,
+                    companionKey = companionKey,
+                    settingKey = settingKey,
+                    ageGroup = ageGroup
                 )
+                val choiceObj = org.json.JSONObject().apply {
+                    put("afterPageIndex", res.choice.afterPageIndex)
+                    put("question", res.choice.question)
+                    put("goodOption", res.choice.goodOption)
+                    put("hastyOption", res.choice.hastyOption)
+                    put("goodFeedback", res.choice.goodFeedback)
+                    put("hastyHint", res.choice.hastyHint)
+                }
+                val extraObj = org.json.JSONObject().apply {
+                    put("question", res.extraQuiz.question)
+                    put("options", org.json.JSONArray(res.extraQuiz.options))
+                    put("correctOptionIndex", res.extraQuiz.correctOptionIndex)
+                }
                 val entity = AiStoryEntity(
                     storyId = "ai_${System.currentTimeMillis()}",
                     title = res.title,
@@ -388,9 +411,13 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
                     pageTextsJson = org.json.JSONArray(res.pages.map { it.text }).toString(),
                     sceneKeysJson = org.json.JSONArray(res.pages.map { it.sceneKey }).toString(),
                     emotionHintsJson = org.json.JSONArray(res.pages.map { it.emotionHint }).toString(),
+                    magicWordsArJson = org.json.JSONArray(res.pages.map { it.magicWordAr }).toString(),
+                    magicWordsEnJson = org.json.JSONArray(res.pages.map { it.magicWordEn }).toString(),
+                    choiceJson = choiceObj.toString(),
                     quizQuestion = res.quizQuestion,
                     quizOptionsJson = org.json.JSONArray(res.quizOptions).toString(),
-                    correctOptionIndex = res.correctOptionIndex
+                    correctOptionIndex = res.correctOptionIndex,
+                    extraQuizJson = extraObj.toString()
                 )
                 repository.saveAiStory(entity)
                 _aiStoryGenState.value = AiStoryGenState.Idle
@@ -565,10 +592,18 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
             _sessionMinutesElapsed.value = 0
             audioEngine.playSuccess()
             showCelebration(
-                stars = 5,
-                msgAr = "أهلاً بك في يوم جديد من المغامرة!",
-                msgEn = "Welcome to a brand new day!"
+                stars = 10,
+                msgAr = "أهلاً بك في يوم جديد من خطة الـ ٩٠ يوماً!",
+                msgEn = "Welcome to your next day!"
             )
+        }
+    }
+
+    fun openDayOnMap(targetDay: Int) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.openDayOnMap(child.id, targetDay)
+            audioEngine.playPop()
         }
     }
 

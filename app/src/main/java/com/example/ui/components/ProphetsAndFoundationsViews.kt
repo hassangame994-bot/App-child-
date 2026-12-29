@@ -353,10 +353,17 @@ fun ProphetStoriesScreen(
         }
 
         items(MujtahidContent.prophetStories, key = { it.id }) { story ->
+            val coverKey = when (story.id) {
+                "p_nuh" -> "ark"
+                "p_ibrahim" -> "sky"
+                "p_yunus" -> "ocean"
+                "p_adam" -> "olive"
+                else -> "oasis"
+            }
             BouncyCard(
                 containerColor = NoorWarmSurface,
                 lipColor = story.accent.copy(alpha = 0.45f),
-                cornerRadius = 24.dp,
+                cornerRadius = 26.dp,
                 lipHeight = 5.dp,
                 onClick = { activeStory = story },
                 modifier = Modifier.fillMaxWidth()
@@ -364,11 +371,23 @@ fun ProphetStoriesScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    IconBadge(Icons.Rounded.AutoStories, story.accent, size = 54.dp, iconSize = 28.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(width = 86.dp, height = 70.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                    ) {
+                        MultiSceneStoryStage(
+                            storyId = story.id,
+                            pageIndex = 0,
+                            explicitSceneKey = coverKey,
+                            isNarrating = false,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = language.pick(story.nameAr, story.nameEn),
@@ -382,7 +401,7 @@ fun ProphetStoriesScreen(
                             color = NoorInkMuted
                         )
                     }
-                    Icon(Icons.Rounded.PlayCircleFilled, contentDescription = null, tint = story.accent, modifier = Modifier.size(36.dp))
+                    Icon(Icons.Rounded.PlayCircleFilled, contentDescription = null, tint = story.accent, modifier = Modifier.size(38.dp))
                 }
             }
         }
@@ -426,15 +445,34 @@ private fun ProphetStoryReader(
 
         if (!isQuiz) {
             val page = story.pages[pageIdx]
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Brush.verticalGradient(listOf(page.bgTop, page.bgBottom))),
-                contentAlignment = Alignment.Center
+            val sceneKey = when (story.id) {
+                "p_nuh" -> listOf("oasis", "ark", "ocean")[pageIdx % 3]
+                "p_ibrahim" -> listOf("sky", "moon", "oasis")[pageIdx % 3]
+                "p_yunus" -> listOf("ocean", "moon", "olive")[pageIdx % 3]
+                "p_adam" -> listOf("olive", "oasis", "masjid")[pageIdx % 3]
+                else -> listOf("oasis", "masjid", "home")[pageIdx % 3]
+            }
+            BouncyCard(
+                containerColor = NoorInk,
+                lipColor = story.accent,
+                cornerRadius = 28.dp,
+                lipHeight = 6.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                VectorPictogram(code = page.artCode, size = 120.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(4f / 3f)
+                        .clip(RoundedCornerShape(28.dp))
+                ) {
+                    MultiSceneStoryStage(
+                        storyId = story.id,
+                        pageIndex = pageIdx,
+                        explicitSceneKey = sceneKey,
+                        isNarrating = listenedCurrent,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
             BouncyCard(
                 containerColor = NoorWarmSurface,
@@ -456,7 +494,7 @@ private fun ProphetStoryReader(
                         lineHeight = 34.sp
                     )
                     ChunkyButton(
-                        text = language.pick("اسمع الحكاية", "Listen"),
+                        text = if (listenedCurrent) language.pick("اسمع مرة أخرى", "Listen Again") else language.pick("اسمع الحكاية أولاً", "Listen First"),
                         onClick = {
                             listenedCurrent = true
                             onSpeak(language.pick(page.textAr, page.textEn), language.isArabic)
@@ -468,12 +506,11 @@ private fun ProphetStoryReader(
                 }
             }
 
-            // Gated Next button
             ChunkyButton(
-                text = if (listenedCurrent) language.pick("التالي", "Next") else language.pick("اضغط اسمع أولاً", "Tap Listen First"),
+                text = if (listenedCurrent) language.pick("المشهد التالي", "Next Scene") else language.pick("اضغط اسمع أولاً", "Tap Listen First"),
                 onClick = {
                     if (listenedCurrent) pageIdx++
-                    else onSpeak(language.pick("اسمع الصفحة الأول يا بطل!", "Listen to this page first!"), language.isArabic)
+                    else onSpeak(language.pick("اسمع الصفحة أولاً يا بطل!", "Listen to this page first!"), language.isArabic)
                 },
                 containerColor = if (listenedCurrent) NoorMeadow else Color(0xFFD6CCC2),
                 lipColor = if (listenedCurrent) NoorMeadowDark else Color(0xFFB5A99C),
