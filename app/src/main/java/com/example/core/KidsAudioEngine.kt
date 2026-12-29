@@ -4,43 +4,73 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 
+enum class LetterSequenceStep {
+    IDLE,
+    LETTER_NAME,
+    SOUND_ONE,
+    SOUND_TWO,
+    WORD
+}
+
+data class LetterSequenceUiState(
+    val isRunning: Boolean = false,
+    val cycle: Int = 0,          // 1..3
+    val totalCycles: Int = 3,
+    val step: LetterSequenceStep = LetterSequenceStep.IDLE
+)
+
 /**
  * Studio-grade kids audio engine:
- * 1) Automatically selects the highest-quality natural/neural/female Arabic & English TTS voice.
- * 2) Tracks live spoken word range for synchronized karaoke story highlighting.
- * 3) Synthesizes warm marimba/harp musical chimes via AudioTrack PCM (zero harsh system beeps).
+ * 1) Automatically selects the highest-quality natural/neural Arabic & English TTS voice.
+ * 2) Tracks live spoken word range and real UtteranceProgressListener completion callbacks.
+ * 3) Supports structured 3x letter mastery drill: Name -> Sound (2x) -> Word, repeated 3 times.
+ * 4) Provides varied Islamic congratulatory audio phrases and soft marimba chimes (zero music beds).
  */
 class KidsAudioEngine(context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var bestArabicVoice: Voice? = null
     private var bestEnglishVoice: Voice? = null
+    private val utteranceCallbacks = ConcurrentHashMap<String, () -> Unit>()
+    private var letterSequenceJob: Job? = null
+    private var praiseIndex = 0
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 
     private val _spokenRange = MutableStateFlow<IntRange?>(null)
     val spokenRange: StateFlow<IntRange?> = _spokenRange.asStateFlow()
+
+    private val _letterSequenceState = MutableStateFlow(LetterSequenceUiState())
+    val letterSequenceState: StateFlow<LetterSequenceUiState> = _letterSequenceState.asStateFlow()
 
     var soundEnabled: Boolean = true
     var slowNarration: Boolean = false
@@ -64,12 +94,32 @@ class KidsAudioEngine(context: Context) {
                         override fun onDone(utteranceId: String?) {
                             _isSpeaking.value = false
                             _spokenRange.value = null
+                            utteranceId?.let { id ->
+                                utteranceCallbacks.remove(id)?.let { cb ->
+                                    mainHandler.post { cb() }
+                                }
+                            }
                         }
 
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) {
                             _isSpeaking.value = false
                             _spokenRange.value = null
+                            utteranceId?.let { id ->
+                                utteranceCallbacks.remove(id)?.let { cb ->
+                                    mainHandler.post { cb() }
+                                }
+                            }
+                        }
+
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            _isSpeaking.value = false
+                            _spokenRange.value = null
+                            utteranceId?.let { id ->
+                                utteranceCallbacks.remove(id)?.let { cb ->
+                                    mainHandler.post { cb() }
+                                }
+                            }
                         }
 
                         override fun onRangeStart(
@@ -109,7 +159,7 @@ class KidsAudioEngine(context: Context) {
                 var score = voice.quality * 10
                 if (name.contains("neural") || name.contains("natural") || name.contains("wavenet")) score += 600
                 if (name.contains("sfg") || name.contains("ard") || name.contains("arc") || name.contains("female") || name.contains("woman")) score += 250
-                if (name.contains("local")) score += 40 // reliable offline
+                if (name.contains("local")) score += 40
                 if (name.contains("legacy")) score -= 200
                 if (langPrefix == "ar" && (voice.locale.country.equals("EG", true) || voice.locale.country.equals("SA", true) || voice.locale.country.equals("XA", true))) {
                     score += 80
@@ -124,7 +174,13 @@ class KidsAudioEngine(context: Context) {
             }
     }
 
-    fun speak(text: String, isArabic: Boolean, onComplete: (() -> Unit)? = null) {
+    fun speak(
+        text: String,
+        isArabic: Boolean,
+        pitch: Float = 1.07f,
+        speechRate: Float? = null,
+        onComplete: (() -> Unit)? = null
+    ) {
         if (!soundEnabled) {
             onComplete?.invoke()
             return
@@ -141,12 +197,16 @@ class KidsAudioEngine(context: Context) {
             } else {
                 engine.language = if (isArabic) Locale.forLanguageTag("ar") else Locale.US
             }
-            engine.setSpeechRate(if (slowNarration) 0.72f else 0.88f)
-            engine.setPitch(1.07f)
+            val effectiveRate = speechRate ?: if (slowNarration) 0.72f else 0.88f
+            engine.setSpeechRate(effectiveRate)
+            engine.setPitch(pitch)
             val utteranceId = UUID.randomUUID().toString()
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-            if (onComplete != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // listener clears speaking state
+            if (onComplete != null) {
+                utteranceCallbacks[utteranceId] = onComplete
+            }
+            val res = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            if (res == TextToSpeech.ERROR) {
+                utteranceCallbacks.remove(utteranceId)?.invoke()
             }
         } catch (_: Throwable) {
             _isSpeaking.value = false
@@ -155,7 +215,102 @@ class KidsAudioEngine(context: Context) {
         }
     }
 
+    private suspend fun speakAndWait(
+        text: String,
+        isArabic: Boolean,
+        pitch: Float = 1.08f,
+        rate: Float = 0.84f,
+        maxWaitMs: Long = 3400L
+    ) {
+        val done = CompletableDeferred<Unit>()
+        mainHandler.post {
+            speak(text, isArabic, pitch = pitch, speechRate = rate) {
+                if (!done.isCompleted) done.complete(Unit)
+            }
+        }
+        withTimeoutOrNull(maxWaitMs) {
+            done.await()
+        }
+    }
+
+    /**
+     * Automatically speaks:
+     *   1) Letter Name (e.g. "ألف" / "Letter A")
+     *   2) Letter Sound TWICE (e.g. "أَ" ... "أَ")
+     *   3) Target Word (e.g. "أسد" / "Apple")
+     * Repeating that full rhythmic routine 3 times with gentle chime cues.
+     */
+    fun speakLetterSequence3x(
+        letterName: String,
+        soundCue: String,
+        wordText: String,
+        isArabic: Boolean,
+        onFinished: (() -> Unit)? = null
+    ) {
+        stopLetterSequence()
+        if (!soundEnabled) {
+            onFinished?.invoke()
+            return
+        }
+
+        letterSequenceJob = scope.launch {
+            try {
+                for (cycle in 1..3) {
+                    if (!isActive) break
+                    playSparkle()
+                    _letterSequenceState.value = LetterSequenceUiState(true, cycle, 3, LetterSequenceStep.LETTER_NAME)
+                    speakAndWait(letterName, isArabic, pitch = 1.12f, rate = 0.82f)
+                    if (!isActive) break
+                    delay(240L)
+
+                    _letterSequenceState.value = LetterSequenceUiState(true, cycle, 3, LetterSequenceStep.SOUND_ONE)
+                    speakAndWait(soundCue, isArabic, pitch = 1.16f, rate = 0.80f, maxWaitMs = 2400L)
+                    if (!isActive) break
+                    delay(220L)
+
+                    _letterSequenceState.value = LetterSequenceUiState(true, cycle, 3, LetterSequenceStep.SOUND_TWO)
+                    speakAndWait(soundCue, isArabic, pitch = 1.16f, rate = 0.80f, maxWaitMs = 2400L)
+                    if (!isActive) break
+                    delay(240L)
+
+                    _letterSequenceState.value = LetterSequenceUiState(true, cycle, 3, LetterSequenceStep.WORD)
+                    speakAndWait(wordText, isArabic, pitch = 1.09f, rate = 0.84f)
+                    if (!isActive) break
+                    if (cycle < 3) delay(520L)
+                }
+            } finally {
+                _letterSequenceState.value = LetterSequenceUiState()
+                mainHandler.post { onFinished?.invoke() }
+            }
+        }
+    }
+
+    fun stopLetterSequence() {
+        letterSequenceJob?.cancel()
+        letterSequenceJob = null
+        _letterSequenceState.value = LetterSequenceUiState()
+    }
+
+    fun speakCelebrationPraise(isArabic: Boolean) {
+        val phrasesAr = listOf(
+            "ما شاء الله! خلصت الأسئلة يا بطل!",
+            "بارك الله فيك! أبدعت يا شاطر!",
+            "تبارك الله! إجابات رائعة جداً!",
+            "الحمد لله! أنهيت التحدي بنجاح!"
+        )
+        val phrasesEn = listOf(
+            "MashaAllah! You finished all the questions, champion!",
+            "BarakAllahu feek! Brilliant work today!",
+            "TabarakAllah! Awesome answers, superstar!",
+            "Alhamdulillah! You mastered the challenge!"
+        )
+        val idx = praiseIndex++ % phrasesAr.size
+        speak(if (isArabic) phrasesAr[idx] else phrasesEn[idx], isArabic, pitch = 1.10f)
+    }
+
     fun stopSpeaking() {
+        stopLetterSequence()
+        utteranceCallbacks.clear()
         try {
             tts?.stop()
         } catch (_: Throwable) {
@@ -232,7 +387,6 @@ class KidsAudioEngine(context: Context) {
                     val count = (sampleRate * note.durationMs) / 1000
                     for (i in 0 until count) {
                         val t = i.toDouble() / sampleRate
-                        // Soft marimba attack + smooth exponential decay + subtle 2nd harmonic warmth
                         val attack = (i / (sampleRate * 0.008)).coerceAtMost(1.0)
                         val decay = exp(-t * 9.5)
                         val wave = sin(2.0 * PI * note.freqHz * t) * 0.78 +
@@ -276,7 +430,7 @@ class KidsAudioEngine(context: Context) {
                 track.write(pcm, 0, pcm.size)
                 track.play()
                 val sleepMs = (totalSamples * 1000L / sampleRate) + 120L
-                kotlinx.coroutines.delay(sleepMs)
+                delay(sleepMs)
                 track.stop()
                 track.release()
             } catch (_: Throwable) {

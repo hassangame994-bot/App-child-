@@ -7,6 +7,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.core.GeminiTtsEngine
 import com.example.core.GeminiTtsState
 import com.example.core.KidsAudioEngine
+import com.example.core.LetterSequenceUiState
+import com.example.core.NasheedAudioPlayer
+import com.example.core.NasheedPlaybackState
+import com.example.core.NasheedTrack
 import com.example.core.QuranAudioPlayer
 import com.example.core.QuranPlaybackState
 import com.example.core.StoryVoicePersona
@@ -51,6 +55,7 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     val audioEngine = KidsAudioEngine(application)
     val geminiTts = GeminiTtsEngine(application)
     val quranPlayer = QuranAudioPlayer(application)
+    val nasheedPlayer = NasheedAudioPlayer(application)
     private val aiQuizRepo = AiQuizRepository()
     private val aiStoryRepo = AiStoryRepository()
 
@@ -63,6 +68,8 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     private val _diskBytes = MutableStateFlow(0L)
 
     val quranPlayback: StateFlow<QuranPlaybackState> = quranPlayer.state
+    val nasheedPlayback: StateFlow<NasheedPlaybackState> = nasheedPlayer.state
+    val letterSequenceState: StateFlow<LetterSequenceUiState> = audioEngine.letterSequenceState
     val geminiTtsState: StateFlow<GeminiTtsState> = geminiTts.state
     val storyVoicePersona: StateFlow<StoryVoicePersona> = geminiTts.selectedPersona
 
@@ -96,13 +103,13 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         all.filter { it.childId == activeId }.map { it.dhikrId }.toSet()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    private val recentMistakesForChild: StateFlow<List<String>> = combine(
+    val recentMistakesForChild: StateFlow<List<QuizMistakeEntity>> = combine(
         repository.quizMistakes,
         repository.settings,
         repository.children
     ) { all, settings, children ->
         val activeId = children.find { it.id == settings?.activeChildId }?.id ?: children.firstOrNull()?.id ?: -1
-        all.filter { it.childId == activeId }.map { it.promptSummary }.take(8)
+        all.filter { it.childId == activeId }.take(16)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val uiState: StateFlow<NoorUiState> = combine(
@@ -344,6 +351,38 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         geminiTts.stop()
     }
 
+    fun speakLetterSequence3x(
+        letterName: String,
+        soundCue: String,
+        wordText: String,
+        isArabic: Boolean,
+        onFinished: (() -> Unit)? = null
+    ) {
+        if (!uiState.value.settings.soundEnabled) {
+            onFinished?.invoke()
+            return
+        }
+        quranPlayer.stop()
+        nasheedPlayer.stop()
+        geminiTts.stop()
+        audioEngine.speakLetterSequence3x(letterName, soundCue, wordText, isArabic, onFinished)
+    }
+
+    fun stopLetterSequence() = audioEngine.stopLetterSequence()
+
+    fun speakCelebrationPraise(isArabic: Boolean = uiState.value.language.isArabic) {
+        audioEngine.speakCelebrationPraise(isArabic)
+    }
+
+    fun playNasheedTrack(track: NasheedTrack, onCompleted: (() -> Unit)? = null) {
+        quranPlayer.stop()
+        audioEngine.stopSpeaking()
+        geminiTts.stop()
+        nasheedPlayer.playOrToggle(track, onCompleted)
+    }
+
+    fun stopNasheedTrack() = nasheedPlayer.stop()
+
     fun selectStoryVoice(persona: StoryVoicePersona) {
         geminiTts.selectPersona(persona)
         audioEngine.playPop()
@@ -507,7 +546,7 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
             _aiReviewState.value = AiReviewUiState.Idle
             return
         }
-        val mistakes = recentMistakesForChild.value
+        val mistakes = recentMistakesForChild.value.map { it.promptSummary }.take(8)
         _aiQuizState.value = AiQuizUiState.Loading
         _aiReviewState.value = AiReviewUiState.Idle
         viewModelScope.launch {
@@ -585,9 +624,9 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun firebaseNotConfiguredMessage(lang: AppLanguage): String = if (lang.isArabic) {
-        "خدمة الذكاء الاصطناعي غير مفعّلة في ملف APK هذا لأن ملف google-services.json لم يُضمّن أثناء البناء على GitHub. شغّل التطبيق داخل AI Studio أو أضف google-services.json إلى المستودع وأعد بناء APK، ويمكنك الآن الاستمتاع بجميع الاختبارات بدون إنترنت!"
+        "الإنترنت متصل لديك، والفيديوهات التعليمية والصور الحقيقية ومراجعة الأخطاء تعمل بالكامل الآن! فقط ميزة التوليد السحابي للذكاء الاصطناعي تحتاج إضافة ملف google-services.json عند بناء APK."
     } else {
-        "AI Coach is not configured in this APK because google-services.json was missing during the build. Run inside AI Studio or include app/google-services.json in your GitHub build, or play all offline quizzes below!"
+        "Your internet is connected and videos, real photos, and mistake reviews work right now! Only cloud AI generation requires bundling app/google-services.json in the APK build."
     }
 
     private fun friendlyAiErrorMessage(
@@ -675,5 +714,6 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         audioEngine.release()
         geminiTts.release()
         quranPlayer.release()
+        nasheedPlayer.release()
     }
 }

@@ -25,13 +25,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.core.LetterSequenceUiState
 import com.example.data.*
 import com.example.model.AppLanguage
 import com.example.model.pick
@@ -262,14 +266,22 @@ internal fun DailyStationRunner(
     stationIndex: Int,
     plan: DayPlan90,
     language: AppLanguage,
+    letterSequenceState: LetterSequenceUiState = LetterSequenceUiState(),
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> },
+    onStopLetterSequence: () -> Unit = {},
+    onSpeakPraise: () -> Unit = {},
+    onRecordMistake: (String, String) -> Unit = { _, _ -> },
     onStopSpeaking: () -> Unit,
     onPlaySparkle: () -> Unit,
     onStationCompleted: (Int) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onExit() }
+    BackHandler {
+        onStopLetterSequence()
+        onExit()
+    }
 
     Column(
         modifier = modifier
@@ -287,7 +299,13 @@ internal fun DailyStationRunner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(onClick = onExit, modifier = Modifier.testTag("station_back_button")) {
+            IconButton(
+                onClick = {
+                    onStopLetterSequence()
+                    onExit()
+                },
+                modifier = Modifier.testTag("station_back_button")
+            ) {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -315,10 +333,34 @@ internal fun DailyStationRunner(
 
         when (stationIndex) {
             0 -> MiniLessonStationBody(plan, language, onSpeak, onPlaySparkle) { onStationCompleted(0) }
-            1 -> WordsAndMatchStationBody(plan, language, onSpeak, onPlaySparkle) { onStationCompleted(1) }
-            2 -> StoryDecisionStationBody(plan, language, onSpeak, onPlaySparkle) { onStationCompleted(2) }
+            1 -> WordsAndMatchStationBody(
+                plan = plan,
+                language = language,
+                letterSequenceState = letterSequenceState,
+                onSpeak = onSpeak,
+                onSpeakLetterSequence3x = onSpeakLetterSequence3x,
+                onStopLetterSequence = onStopLetterSequence,
+                onSpeakPraise = onSpeakPraise,
+                onRecordMistake = onRecordMistake,
+                onPlaySparkle = onPlaySparkle
+            ) { onStationCompleted(1) }
+            2 -> StoryDecisionStationBody(
+                plan = plan,
+                language = language,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onRecordMistake = onRecordMistake,
+                onPlaySparkle = onPlaySparkle
+            ) { onStationCompleted(2) }
             3 -> EthicsAndLogicStationBody(plan, language, onSpeak, onPlaySparkle) { onStationCompleted(3) }
-            else -> CreativeFinaleStationBody(plan, language, onSpeak, onStopSpeaking, onPlaySparkle) { onStationCompleted(4) }
+            else -> CreativeFinaleStationBody(
+                plan = plan,
+                language = language,
+                onSpeak = onSpeak,
+                onSpeakPraise = onSpeakPraise,
+                onStopSpeaking = onStopSpeaking,
+                onPlaySparkle = onPlaySparkle
+            ) { onStationCompleted(4) }
         }
         Spacer(modifier = Modifier.height(24.dp))
     }
@@ -495,11 +537,26 @@ private fun MiniLessonStationBody(
     )
 }
 
+private fun extractStarterChar(word: String, isArabic: Boolean): String {
+    val clean = word.trim()
+    return if (isArabic) {
+        val noPrefix = if (clean.startsWith("ال") && clean.length > 2) clean.drop(2) else clean
+        noPrefix.firstOrNull { it in '\u0621'..'\u064A' }?.toString() ?: clean.take(1)
+    } else {
+        clean.firstOrNull { it.isLetter() }?.uppercaseChar()?.toString() ?: clean.take(1)
+    }
+}
+
 @Composable
 private fun WordsAndMatchStationBody(
     plan: DayPlan90,
     language: AppLanguage,
+    letterSequenceState: LetterSequenceUiState,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit,
+    onStopLetterSequence: () -> Unit,
+    onSpeakPraise: () -> Unit,
+    onRecordMistake: (String, String) -> Unit,
     onPlaySparkle: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -508,10 +565,20 @@ private fun WordsAndMatchStationBody(
     val allHeard = tappedIndices.size >= words.size
     val targetIdx = plan.matchTargetIndex.coerceIn(0, words.lastIndex)
     val targetWord = words[targetIdx]
+    val decoyWord = words[(targetIdx + 1) % words.size]
+
+    // 4-step progressive mastery quiz:
+    // Step 0: Stage-1 primary real photo -> pick Word
+    // Step 1: Word + Photo -> pick Starting Letter
+    // Step 2: Letter + Word -> pick matching Real Photo among 3 photos
+    // Step 3: Visibly different Alternate Real Photo -> binary identity check ("Target or Decoy?")
+    var activeWordIdx by remember(plan.dayNumber) { mutableStateOf<Int?>(null) }
+    var quizStep by remember(plan.dayNumber) { mutableIntStateOf(0) }
     var matchedRight by remember(plan.dayNumber) { mutableStateOf(false) }
+    var wrongHint by remember(plan.dayNumber, quizStep) { mutableStateOf("") }
 
     Text(
-        text = language.pick("١) المس كل بطاقة لتسمع الكلمة", "1) Tap every card to hear its word"),
+        text = language.pick("١) المس كل بطاقة حقيقية لتسمع الحرف والكلمة ٣ مرات", "1) Tap every real photo card to hear the 3x drill"),
         style = MaterialTheme.typography.titleLarge,
         color = NoorInk,
         fontWeight = FontWeight.ExtraBold,
@@ -532,136 +599,442 @@ private fun WordsAndMatchStationBody(
 
     words.forEachIndexed { idx, item ->
         val heard = idx in tappedIndices
+        val displayedWord = language.pick(item.wordAr, item.wordEn)
+        val starter = remember(displayedWord, language) { extractStarterChar(displayedWord, language.isArabic) }
+        val cue = remember(starter, language) {
+            if (language.isArabic) RealWordMediaCatalog.soundCueAr(starter) else RealWordMediaCatalog.soundCueEn(starter)
+        }
+        val activeDrill = letterSequenceState.isRunning && activeWordIdx == idx
+
         BouncyCard(
             containerColor = if (heard) NoorSoftMint else NoorWarmSurface,
             lipColor = if (heard) NoorMeadow.copy(alpha = 0.6f) else NoorCoral.copy(alpha = 0.45f),
             cornerRadius = 26.dp,
-            lipHeight = 4.dp,
+            lipHeight = 5.dp,
             onClick = {
+                activeWordIdx = idx
                 tappedIndices = tappedIndices + idx
                 onPlaySparkle()
-                onSpeak(language.pick(item.speakAr, item.speakEn), language.isArabic)
+                onSpeakLetterSequence3x(starter, cue, displayedWord, language.isArabic)
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("daily_word_card_$idx")
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                VectorPictogram(code = item.artCode, size = 68.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = language.pick(item.wordAr, item.wordEn),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = NoorInk,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = language.pick(item.wordEn, item.wordAr),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NoorInkMuted
-                    )
-                }
-                Box(
+                // TOP: Real photograph
+                RealWordPhoto(
+                    keyOrCode = item.wordAr,
+                    contentDescription = displayedWord,
+                    fallbackCode = item.artCode,
+                    cornerRadius = 20.dp,
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(if (heard) NoorMeadow else NoorCoral),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(162.dp)
+                )
+
+                // MIDDLE: Large Starting Letter + Live 3x Status
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = if (heard) Icons.Rounded.Check else Icons.Rounded.GraphicEq,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    Surface(color = NoorSoftPeach, shape = CircleShape) {
+                        Text(
+                            text = starter,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NoorCoralDark,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+                        )
+                    }
+                    Surface(
+                        color = if (activeDrill) NoorCoral else if (heard) NoorMeadow else NoorOcean,
+                        shape = CircleShape
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (activeDrill) Icons.Rounded.GraphicEq else if (heard) Icons.Rounded.CheckCircle else Icons.Rounded.VolumeUp,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (activeDrill) {
+                                    language.pick("نطق ٣×...", "3x Drill...")
+                                } else {
+                                    language.pick("نطق ٣× للحرف والكلمة", "3x Letter + Word")
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
+
+                // BOTTOM: Highlighted word
+                val styledWord = buildAnnotatedString {
+                    val pos = displayedWord.indexOf(starter.firstOrNull() ?: ' ')
+                    if (pos >= 0) {
+                        append(displayedWord.substring(0, pos))
+                        withStyle(SpanStyle(color = NoorCoralDark, fontWeight = FontWeight.Black)) {
+                            append(displayedWord.substring(pos, pos + 1))
+                        }
+                        append(displayedWord.substring(pos + 1))
+                    } else {
+                        append(displayedWord)
+                    }
+                }
+                Text(
+                    text = styledWord,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = NoorInk,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = language.pick(item.wordEn, item.wordAr),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NoorInkMuted
+                )
             }
         }
     }
 
-    // Active Match Quiz appears & unlocks once all 3 words are heard!
+    // 4-Step Progressive Mastery Quiz once all words are heard!
     if (allHeard) {
+        val targetStarter = remember(targetWord, language) {
+            extractStarterChar(language.pick(targetWord.wordAr, targetWord.wordEn), language.isArabic)
+        }
+
         BouncyCard(
             containerColor = NoorSoftLemon,
             lipColor = NoorGoldDark.copy(alpha = 0.55f),
             cornerRadius = 26.dp,
             lipHeight = 5.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("daily_progressive_quiz_card")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = language.pick(
-                        "٢) تحدّي التثبيت: أين كلمة «${targetWord.wordAr}»؟",
-                        "2) Mastery Check: Which card means \"${targetWord.wordEn}\"?"
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF7C2D12),
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
-                )
-                ChunkyButton(
-                    text = language.pick("اسمع الكلمة المطلوبة", "Hear Target Word"),
-                    onClick = { onSpeak(language.pick(targetWord.wordAr, targetWord.wordEn), language.isArabic) },
-                    containerColor = NoorGoldDark,
-                    lipColor = Color(0xFF78350F),
-                    leadingIcon = { Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = Color.White) },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    words.forEachIndexed { idx, w ->
-                        val pickedRight = matchedRight && idx == targetIdx
-                        BouncyCard(
-                            containerColor = if (pickedRight) NoorMeadow else Color.White,
-                            lipColor = if (pickedRight) NoorMeadowDark else NoorOutline,
-                            cornerRadius = 20.dp,
-                            lipHeight = 4.dp,
-                            onClick = {
-                                if (idx == targetIdx) {
-                                    matchedRight = true
-                                    onPlaySparkle()
-                                    onSpeak(language.pick("رائع! طابقت الكلمة بشكل صحيح!", "Awesome! Exact match!"), language.isArabic)
-                                } else {
-                                    onSpeak(language.pick("جرّب مرة أخرى يا ذكي!", "Almost! Try again!"), language.isArabic)
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("word_match_option_$idx")
-                        ) {
-                            Column(
+                    Surface(color = NoorGoldDark, shape = CircleShape) {
+                        Text(
+                            text = language.pick("اختبار التثبيت • ${quizStep + 1} من 4", "Mastery Quiz • ${quizStep + 1} of 4"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        repeat(4) { stepDot ->
+                            val dotDone = matchedRight || stepDot < quizStep
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp, horizontal = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                VectorPictogram(code = w.artCode, size = 48.dp)
-                                Text(
-                                    text = language.pick(w.wordEn, w.wordAr),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (pickedRight) Color.White else NoorInk,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            dotDone -> NoorMeadow
+                                            stepDot == quizStep -> NoorCoral
+                                            else -> NoorOutline
+                                        }
+                                    )
+                            )
+                        }
+                    }
+                }
+
+                when (quizStep) {
+                    0 -> {
+                        Text(
+                            text = language.pick(
+                                "المرحلة ١: ما الكلمة المناسبة لهذه الصورة؟",
+                                "Step 1: Which word matches this photo?"
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF7C2D12),
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                        RealWordPhoto(
+                            keyOrCode = targetWord.wordAr,
+                            contentDescription = language.pick(targetWord.wordAr, targetWord.wordEn),
+                            fallbackCode = targetWord.artCode,
+                            useAlternate = false,
+                            cornerRadius = 22.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(176.dp)
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            words.forEachIndexed { idx, w ->
+                                BouncyCard(
+                                    containerColor = Color.White,
+                                    lipColor = NoorOutline,
+                                    cornerRadius = 18.dp,
+                                    lipHeight = 4.dp,
+                                    onClick = {
+                                        if (idx == targetIdx) {
+                                            wrongHint = ""
+                                            quizStep = 1
+                                            onPlaySparkle()
+                                            onSpeak(language.pick("رائع! الآن لنختر الحرف الأول!", "Awesome! Now pick its starting letter!"), language.isArabic)
+                                        } else {
+                                            onRecordMistake("daily_words", "${targetWord.wordAr} (${targetWord.wordEn})")
+                                            wrongHint = language.pick("انظر للصورة جيداً وحاول مرة أخرى!", "Look closely at the photo and try again!")
+                                            onSpeak(wrongHint, language.isArabic)
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 56.dp)
+                                        .testTag("word_quiz_step0_$idx")
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 14.dp, horizontal = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = language.pick(w.wordAr, w.wordEn),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = NoorInk,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    1 -> {
+                        Text(
+                            text = language.pick(
+                                "المرحلة ٢: بأي حرف تبدأ كلمة «${targetWord.wordAr}»؟",
+                                "Step 2: Which letter starts \"${targetWord.wordEn}\"?"
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF7C2D12),
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            RealWordPhoto(
+                                keyOrCode = targetWord.wordAr,
+                                contentDescription = language.pick(targetWord.wordAr, targetWord.wordEn),
+                                fallbackCode = targetWord.artCode,
+                                cornerRadius = 18.dp,
+                                modifier = Modifier.size(84.dp)
+                            )
+                            Text(
+                                text = language.pick(targetWord.wordAr, targetWord.wordEn),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = NoorInk,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        val letterPool = remember(targetWord, words, language) {
+                            val fallbacks = if (language.isArabic) listOf("أ", "ب", "ت", "ج", "س", "ف", "م", "ن")
+                            else listOf("A", "B", "C", "F", "L", "M", "R", "S")
+                            val fromWords = words.map { extractStarterChar(language.pick(it.wordAr, it.wordEn), language.isArabic) }
+                            val combined = (listOf(targetStarter) + fromWords + fallbacks).distinct().take(3)
+                            val rot = plan.dayNumber % combined.size
+                            combined.indices.map { i -> combined[(i + rot) % combined.size] }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            letterPool.forEachIndexed { idx, letterOpt ->
+                                BouncyCard(
+                                    containerColor = Color.White,
+                                    lipColor = NoorCoral.copy(alpha = 0.5f),
+                                    cornerRadius = 20.dp,
+                                    lipHeight = 4.dp,
+                                    onClick = {
+                                        if (letterOpt == targetStarter) {
+                                            wrongHint = ""
+                                            quizStep = 2
+                                            onPlaySparkle()
+                                            onSpeak(language.pick("ممتاز! الآن اختر الصورة الصحيحة!", "Spot on! Now pick the real photo!"), language.isArabic)
+                                        } else {
+                                            onRecordMistake("daily_words", "${targetWord.wordAr} (${targetWord.wordEn})")
+                                            wrongHint = language.pick("استمع لبداية الكلمة مرة أخرى!", "Listen to the start of the word again!")
+                                            onSpeak(wrongHint, language.isArabic)
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 64.dp)
+                                        .testTag("word_quiz_step1_$idx")
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 14.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = letterOpt,
+                                            fontSize = 30.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = NoorCoralDark
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        Text(
+                            text = language.pick(
+                                "المرحلة ٣: أين صورة «$targetStarter • ${targetWord.wordAr}»؟",
+                                "Step 3: Pick the real photo for \"$targetStarter • ${targetWord.wordEn}\""
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF7C2D12),
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            words.forEachIndexed { idx, w ->
+                                BouncyCard(
+                                    containerColor = Color.White,
+                                    lipColor = NoorOutline,
+                                    cornerRadius = 18.dp,
+                                    lipHeight = 4.dp,
+                                    onClick = {
+                                        if (idx == targetIdx) {
+                                            wrongHint = ""
+                                            quizStep = 3
+                                            onPlaySparkle()
+                                            onSpeak(language.pick("مبدع! والآن تحدي الصورة الجديدة!", "Brilliant! Final new-angle challenge!"), language.isArabic)
+                                        } else {
+                                            onRecordMistake("daily_words", "${targetWord.wordAr} (${targetWord.wordEn})")
+                                            wrongHint = language.pick("ليست هذه الصورة، جرّب صورة أخرى!", "Not this photo, try another one!")
+                                            onSpeak(wrongHint, language.isArabic)
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(0.95f)
+                                        .testTag("word_quiz_step2_$idx")
+                                ) {
+                                    RealWordPhoto(
+                                        keyOrCode = w.wordAr,
+                                        contentDescription = language.pick(w.wordAr, w.wordEn),
+                                        fallbackCode = w.artCode,
+                                        useAlternate = false,
+                                        cornerRadius = 16.dp,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        Surface(color = NoorSoftLavender, shape = CircleShape) {
+                            Text(
+                                text = language.pick("صورة جديدة بوضعية/مكان مختلف!", "New angle / setting photo!"),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NoorLavenderDark,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            text = language.pick(
+                                "المرحلة ٤: هل هذه صورة «${targetWord.wordAr}» أم «${decoyWord.wordAr}»؟",
+                                "Step 4: Is this photo \"${targetWord.wordEn}\" or \"${decoyWord.wordEn}\"?"
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF7C2D12),
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                        RealWordPhoto(
+                            keyOrCode = targetWord.wordAr,
+                            contentDescription = language.pick(targetWord.wordAr, targetWord.wordEn),
+                            fallbackCode = targetWord.artCode,
+                            useAlternate = true,
+                            cornerRadius = 22.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(182.dp)
+                        )
+                        val binaryOptions = remember(plan.dayNumber, targetWord, decoyWord, language) {
+                            val rightLabel = language.pick("نعم، ${targetWord.wordAr}", "Yes, ${targetWord.wordEn}") to true
+                            val wrongLabel = language.pick("لا، ${decoyWord.wordAr}", "No, ${decoyWord.wordEn}") to false
+                            if (plan.dayNumber % 2 == 0) listOf(rightLabel, wrongLabel) else listOf(wrongLabel, rightLabel)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            binaryOptions.forEachIndexed { idx, (label, isCorrect) ->
+                                val showSuccess = matchedRight && isCorrect
+                                ChunkyButton(
+                                    text = label,
+                                    onClick = {
+                                        if (isCorrect) {
+                                            wrongHint = ""
+                                            matchedRight = true
+                                            onStopLetterSequence()
+                                            onPlaySparkle()
+                                            onSpeakPraise()
+                                        } else {
+                                            onRecordMistake("daily_words", "${targetWord.wordAr} (${targetWord.wordEn})")
+                                            wrongHint = language.pick("دقّق النظر في الصورة الجديدة وحاول ثانية!", "Look closely at the new photo and try again!")
+                                            onSpeak(wrongHint, language.isArabic)
+                                        }
+                                    },
+                                    containerColor = if (showSuccess) NoorMeadow else if (idx == 0) NoorTeal else NoorCoral,
+                                    lipColor = if (showSuccess) NoorMeadowDark else if (idx == 0) NoorTealDark else NoorCoralDark,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 56.dp)
+                                        .testTag("word_quiz_step3_$idx")
                                 )
                             }
                         }
                     }
+                }
+
+                if (wrongHint.isNotBlank()) {
+                    Text(
+                        text = wrongHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoorCoralDark,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -673,11 +1046,15 @@ private fun WordsAndMatchStationBody(
         readyLabel = language.pick("التالي — أتقنت الكلمات!", "Next — Words Mastered!"),
         lockedLabel = when {
             !allHeard -> language.pick("اسمع الكلمات الثلاث أولاً", "Tap All 3 Words First")
-            else -> language.pick("حل تحدّي المطابقة أولاً", "Solve Match Check First")
+            else -> language.pick("أكمل مراحل التثبيت الأربع (${quizStep}/4)", "Finish 4-Step Quiz (${quizStep}/4)")
         },
         onClick = {
-            if (unlocked) onNext()
-            else onSpeak(language.pick("اسمع الكلمات ثم طابق الكلمة المطلوبة!", "Hear all words then match the target!"), language.isArabic)
+            if (unlocked) {
+                onStopLetterSequence()
+                onNext()
+            } else {
+                onSpeak(language.pick("اسمع الكلمات وأكمل خطوات الاختبار الأربع!", "Hear all words and finish the 4 quiz steps!"), language.isArabic)
+            }
         }
     )
 }
@@ -687,12 +1064,18 @@ private fun StoryDecisionStationBody(
     plan: DayPlan90,
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
+    onRecordMistake: (String, String) -> Unit,
     onPlaySparkle: () -> Unit,
     onNext: () -> Unit
 ) {
     val story = remember(plan.storyId) {
         VideoStoriesCatalog.findById(plan.storyId) ?: VideoStoriesCatalog.allStories.first()
     }
+    val targetWord = remember(plan) {
+        plan.words[plan.matchTargetIndex.coerceIn(0, plan.words.lastIndex)]
+    }
+    val wordVideo = remember(targetWord) { RealWordMediaCatalog.educationalVideoFor(targetWord.wordAr) }
     val questions = remember(story.id, plan.childAge) { story.quizzesForAge(plan.childAge) }
     var interacted by remember(story.id, plan.dayNumber) { mutableStateOf(false) }
     var solvedIndices by remember(story.id, plan.dayNumber) { mutableStateOf(setOf<Int>()) }
@@ -701,8 +1084,8 @@ private fun StoryDecisionStationBody(
     Surface(color = plan.ageTier.accent.copy(alpha = 0.14f), shape = CircleShape) {
         Text(
             text = language.pick(
-                "فيديو القصة • ${plan.ageTier.titleAr}",
-                "Story Video • ${plan.ageTier.titleEn}"
+                "فيديو القصة وكلمة اليوم • ${plan.ageTier.titleAr}",
+                "Story & Word Video • ${plan.ageTier.titleEn}"
             ),
             style = MaterialTheme.typography.labelLarge,
             color = plan.ageTier.accent,
@@ -716,6 +1099,32 @@ private fun StoryDecisionStationBody(
         language = language,
         onVideoInteracted = { interacted = true },
         onSpeak = onSpeak
+    )
+
+    // Embedded Educational YouTube Video specifically about Today's Word!
+    Text(
+        text = language.pick(
+            "فيديو تعليمي عن كلمة اليوم: ${targetWord.wordAr}",
+            "Educational Clip for Today's Word: ${targetWord.wordEn}"
+        ),
+        style = MaterialTheme.typography.titleMedium,
+        color = NoorTealDark,
+        fontWeight = FontWeight.ExtraBold,
+        textAlign = TextAlign.Center
+    )
+    YouTubeVideoEmbedBox(
+        videoId = wordVideo.youtubeVideoId,
+        title = language.pick(wordVideo.titleAr, wordVideo.titleEn),
+        subtitle = wordVideo.channelName,
+        watchUrl = "https://www.youtube.com/watch?v=${wordVideo.youtubeVideoId}",
+        thumbnailUrl = "https://img.youtube.com/vi/${wordVideo.youtubeVideoId}/hqdefault.jpg",
+        accent = NoorTeal,
+        language = language,
+        sceneKey = targetWord.artCode,
+        storyId = "word_${wordVideo.youtubeVideoId}",
+        onVideoInteracted = { interacted = true },
+        onSpeak = onSpeak,
+        modifier = Modifier.fillMaxWidth()
     )
 
     Text(
@@ -757,10 +1166,16 @@ private fun StoryDecisionStationBody(
                         onClick = {
                             if (!interacted) interacted = true
                             if (idx == q.correctIndex) {
-                                solvedIndices = solvedIndices + qIdx
+                                val nextSolved = solvedIndices + qIdx
+                                solvedIndices = nextSolved
                                 onPlaySparkle()
-                                onSpeak(language.pick("ممتاز! فهمت القصة جيداً!", "Excellent story comprehension!"), language.isArabic)
+                                if (nextSolved.size >= questions.size) {
+                                    onSpeakPraise()
+                                } else {
+                                    onSpeak(language.pick("ممتاز! فهمت القصة جيداً!", "Excellent story comprehension!"), language.isArabic)
+                                }
                             } else {
+                                onRecordMistake("story_quiz", story.titleAr)
                                 onSpeak(language.pick("فكّر في القصة وجرّب مرة أخرى!", "Try another choice!"), language.isArabic)
                             }
                         },
@@ -1003,6 +1418,7 @@ private fun CreativeFinaleStationBody(
     plan: DayPlan90,
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
     onStopSpeaking: () -> Unit,
     onPlaySparkle: () -> Unit,
     onFinishDay: () -> Unit
@@ -1067,9 +1483,36 @@ private fun CreativeFinaleStationBody(
             onClick = {
                 if (ready) {
                     onPlaySparkle()
+                    onSpeakPraise()
                     onFinishDay()
                 } else {
                     onSpeak(language.pick("استخدم لونين على الأقل وارسم ٥ لمسات جميلة!", "Use 2 colors and 5 strokes first!"), language.isArabic)
+                }
+            }
+        )
+    } else if (plan.dayNumber % 3 == 0) {
+        var snakeDone by remember(plan.dayNumber) { mutableStateOf(false) }
+
+        LetterSnakeGameView(
+            language = language,
+            embeddedMode = true,
+            onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
+            onWon = { snakeDone = true },
+            onBack = {}
+        )
+
+        GatedNextButton(
+            unlocked = snakeDone,
+            readyLabel = language.pick("أنهيت اليوم — استلم الكأس الذهبي!", "Finish Day — Claim Trophy!"),
+            lockedLabel = language.pick("أكمل كلمة لعبة الثعبان أولاً", "Complete the Snake Word First"),
+            onClick = {
+                if (snakeDone) {
+                    onPlaySparkle()
+                    onSpeakPraise()
+                    onFinishDay()
+                } else {
+                    onSpeak(language.pick("وجّه الثعبان لأكل حروف الكلمة بالترتيب!", "Guide the snake to eat letters in order!"), language.isArabic)
                 }
             }
         )
@@ -1159,6 +1602,7 @@ private fun CreativeFinaleStationBody(
             onClick = {
                 if (ready) {
                     onPlaySparkle()
+                    onSpeakPraise()
                     onFinishDay()
                 } else {
                     onSpeak(language.pick("استمع للنشيد ثم اختر عبارته الصحيحة!", "Finish listening and verify the line!"), language.isArabic)

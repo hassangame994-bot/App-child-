@@ -39,8 +39,8 @@ import com.example.ui.theme.*
 
 /**
  * Curated Video Stories Hub:
- * Displays 31 diverse moral, animal, parent, and science kids' video stories
- * plus all 22 Prophet story videos (53 stories total!), each with an embedded
+ * Displays 20 diverse moral, animal, parent, and science kids' video stories
+ * plus all 22 Prophet story videos (42 stories total!), each with an embedded
  * YouTube player or safe launcher, full narrated story summary, and age-tiered
  * comprehension quizzes tailored to the active child's exact age.
  */
@@ -154,8 +154,8 @@ fun StoriesScreen(
                             )
                             Text(
                                 text = language.pick(
-                                    "٣١ قصة قيم وتربية + ٢٢ قصة من قصص الأنبياء باختبارات لكل عمر",
-                                    "31 moral tales + 22 Prophet videos with age-matched quizzes"
+                                    "٢٠ قصة قيم وتربية + ٢٢ قصة من قصص الأنبياء باختبارات لكل عمر",
+                                    "20 moral tales + 22 Prophet videos with age-matched quizzes"
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White.copy(alpha = 0.94f)

@@ -70,6 +70,9 @@ private fun NoorKidsApp(
     val aiStories by viewModel.aiStories.collectAsStateWithLifecycle()
     val aiStoryGenState by viewModel.aiStoryGenState.collectAsStateWithLifecycle()
     val sessionMinutesElapsed by viewModel.sessionMinutesElapsed.collectAsStateWithLifecycle()
+    val nasheedPlayback by viewModel.nasheedPlayback.collectAsStateWithLifecycle()
+    val letterSequenceState by viewModel.letterSequenceState.collectAsStateWithLifecycle()
+    val recentMistakes by viewModel.recentMistakesForChild.collectAsStateWithLifecycle()
     val lang = uiState.language
 
     var currentTab by remember { mutableStateOf(AppTab.TODAY) }
@@ -81,6 +84,8 @@ private fun NoorKidsApp(
 
     val closeSubScreens: () -> Unit = {
         viewModel.stopSpeaking()
+        viewModel.stopLetterSequence()
+        viewModel.stopNasheedTrack()
         viewModel.stopQuran()
         viewModel.resetAiStates()
         activeWorldDestination = null
@@ -111,6 +116,8 @@ private fun NoorKidsApp(
                                         onClick = {
                                             viewModel.audioEngine.playPop()
                                             viewModel.stopSpeaking()
+                                            viewModel.stopLetterSequence()
+                                            viewModel.stopNasheedTrack()
                                             viewModel.stopQuran()
                                             currentTab = tab
                                         },
@@ -159,6 +166,8 @@ private fun NoorKidsApp(
                                         onClick = {
                                             viewModel.audioEngine.playPop()
                                             viewModel.stopSpeaking()
+                                            viewModel.stopLetterSequence()
+                                            viewModel.stopNasheedTrack()
                                             viewModel.stopQuran()
                                             currentTab = tab
                                         },
@@ -212,7 +221,13 @@ private fun NoorKidsApp(
                                     SubjectLessonsScreen(
                                         subject = activeSubject!!,
                                         language = lang,
+                                        letterSequenceState = letterSequenceState,
+                                        nasheedPlayback = nasheedPlayback,
                                         onSpeak = viewModel::speak,
+                                        onSpeakLetterSequence3x = viewModel::speakLetterSequence3x,
+                                        onStopLetterSequence = viewModel::stopLetterSequence,
+                                        onPlayNasheedTrack = viewModel::playNasheedTrack,
+                                        onStopNasheedTrack = viewModel::stopNasheedTrack,
                                         onEarnReward = { subjectId, stars, xp, msgAr, msgEn ->
                                             viewModel.completeActivity(
                                                 subjectId = subjectId,
@@ -225,6 +240,8 @@ private fun NoorKidsApp(
                                         },
                                         onBack = {
                                             viewModel.stopSpeaking()
+                                            viewModel.stopLetterSequence()
+                                            viewModel.stopNasheedTrack()
                                             activeSubject = null
                                         }
                                     )
@@ -365,10 +382,12 @@ private fun NoorKidsApp(
                                             language = lang,
                                             aiQuizState = aiQuizState,
                                             aiReviewState = aiReviewState,
+                                            recentMistakes = recentMistakes,
                                             onGenerateAiQuiz = viewModel::generateAiQuiz,
                                             onRequestAiReview = viewModel::requestAiReview,
                                             onResetAiStates = viewModel::resetAiStates,
                                             onSpeak = viewModel::speak,
+                                            onSpeakPraise = { viewModel.speakCelebrationPraise(lang.isArabic) },
                                             onRecordMistake = viewModel::recordQuizMistake,
                                             onQuizReward = { stars, xp, msgAr, msgEn ->
                                                 viewModel.completeActivity(
@@ -405,11 +424,13 @@ private fun NoorKidsApp(
                                                 language = lang,
                                                 aiQuizState = aiQuizState,
                                                 aiReviewState = aiReviewState,
+                                                recentMistakes = recentMistakes,
                                                 onGenerateAiQuiz = viewModel::generateAiQuiz,
                                                 onRequestAiReview = viewModel::requestAiReview,
                                                 onResetAiStates = viewModel::resetAiStates,
                                                 onRecordMistake = viewModel::recordQuizMistake,
                                                 onSpeak = viewModel::speak,
+                                                onSpeakPraise = { viewModel.speakCelebrationPraise(lang.isArabic) },
                                                 onPlayNote = viewModel::playNote,
                                                 onGameWon = { _, stars, msgAr, msgEn ->
                                                     viewModel.completeActivity(
@@ -454,7 +475,13 @@ private fun NoorKidsApp(
                                             child = uiState.activeChild,
                                             language = lang,
                                             sessionMinutesElapsed = sessionMinutesElapsed,
+                                            recentMistakes = recentMistakes,
+                                            letterSequenceState = letterSequenceState,
                                             onSpeak = viewModel::speak,
+                                            onSpeakLetterSequence3x = viewModel::speakLetterSequence3x,
+                                            onStopLetterSequence = viewModel::stopLetterSequence,
+                                            onSpeakPraise = { viewModel.speakCelebrationPraise(lang.isArabic) },
+                                            onRecordMistake = viewModel::recordQuizMistake,
                                             onStopSpeaking = viewModel::stopSpeaking,
                                             onPlaySparkle = viewModel::playSparkle,
                                             onCompleteStation = viewModel::completeDailyStation,

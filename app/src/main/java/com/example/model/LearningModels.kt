@@ -230,6 +230,16 @@ enum class GameType(
         emoji = "🧩",
         accent = NoorCoral,
         accentDark = NoorCoralDark
+    ),
+    SNAKE(
+        id = "snake",
+        titleAr = "ثعبان الحروف",
+        titleEn = "Letter Snake",
+        descAr = "حرّك الثعبان ليأكل حروف الكلمة بالترتيب!",
+        descEn = "Steer the snake to eat letters in order!",
+        emoji = "🐍",
+        accent = NoorMeadow,
+        accentDark = NoorMeadowDark
     )
 }
 

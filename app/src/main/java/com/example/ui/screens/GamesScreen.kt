@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.AiQuizUiState
 import com.example.data.AiReviewUiState
 import com.example.data.CurriculumContent
+import com.example.data.local.QuizMistakeEntity
 import com.example.model.AppLanguage
 import com.example.model.GameType
 import com.example.model.pick
@@ -40,11 +41,13 @@ fun GamesScreen(
     language: AppLanguage,
     aiQuizState: AiQuizUiState,
     aiReviewState: AiReviewUiState,
+    recentMistakes: List<QuizMistakeEntity> = emptyList(),
     onGenerateAiQuiz: (String) -> Unit,
     onRequestAiReview: (Int, Int, String, List<String>) -> Unit,
     onResetAiStates: () -> Unit,
     onRecordMistake: (String, String) -> Unit,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit = {},
     onPlayNote: (Double) -> Unit,
     onGameWon: (gameId: String, stars: Int, msgAr: String, msgEn: String) -> Unit,
     initialOpenQuizHub: Boolean = false,
@@ -67,10 +70,12 @@ fun GamesScreen(
             language = language,
             aiQuizState = aiQuizState,
             aiReviewState = aiReviewState,
+            recentMistakes = recentMistakes,
             onGenerateAiQuiz = onGenerateAiQuiz,
             onRequestAiReview = onRequestAiReview,
             onResetAiStates = onResetAiStates,
             onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
             onRecordMistake = onRecordMistake,
             onQuizReward = { stars, _, msgAr, msgEn ->
                 onGameWon("quiz", stars, msgAr, msgEn)
@@ -136,6 +141,21 @@ fun GamesScreen(
                     8,
                     "عبقري الأنماط! عمل رائع",
                     "Pattern genius! Awesome job"
+                )
+            },
+            onBack = { activeGame = null }
+        )
+        GameType.SNAKE -> LetterSnakeGameView(
+            language = language,
+            embeddedMode = false,
+            onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
+            onWon = {
+                onGameWon(
+                    GameType.SNAKE.id,
+                    10,
+                    "بارك الله فيك! أكلت كل الحروف بالترتيب!",
+                    "Awesome! You spelled the word with the snake!"
                 )
             },
             onBack = { activeGame = null }
@@ -536,7 +556,15 @@ private fun MemoryGameView(
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 if (revealed) {
-                                    VectorPictogram(code = card.artCode, size = 56.dp)
+                                    RealWordPhoto(
+                                        keyOrCode = card.artCode,
+                                        contentDescription = card.artCode,
+                                        fallbackCode = card.artCode,
+                                        cornerRadius = 16.dp,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(6.dp)
+                                    )
                                 } else {
                                     Icon(
                                         imageVector = Icons.Rounded.AutoAwesome,

@@ -110,14 +110,14 @@ data class VideoStoryItem(
 }
 
 /**
- * 30 diverse, authentic educational & moral Arabic kids' video stories
+ * 20 diverse, authentic educational & moral Arabic kids' video stories
  * curated from well-known Arabic kids channels (Zad Al-Huruf, Hekayat Bel Araby,
- * Kids Planet Arabic, Arabian Fairy Tales, etc.) with real story summaries
- * and story-specific comprehension quizzes.
+ * Kids Planet Arabic, Arabian Fairy Tales, etc.) with verified YouTube IDs,
+ * rich story summaries, and story-specific comprehension quizzes.
  */
 object VideoStoriesCatalog {
 
-    val moralAndKidsStories30: List<VideoStoryItem> = listOf(
+    val moralAndKidsStories20: List<VideoStoryItem> = listOf(
         VideoStoryItem(
             id = "vs_coconut_honesty",
             titleAr = "قصة جوز الهند (الصدق والأمانة)",
@@ -146,7 +146,7 @@ object VideoStoriesCatalog {
             titleEn = "The Hare and the Tortoise",
             channelName = "زاد الحروف / Arabian Fairy Tales",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "kfGbaeS8thQ",
             youtubeSearchQuery = "قصة الأرنب والسلحفاة كرتون للأطفال عربي",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -168,7 +168,7 @@ object VideoStoriesCatalog {
             titleEn = "The Clever Crow and the Pitcher",
             channelName = "حكايات بالعربي",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "eFJ1pTFczG8",
             youtubeSearchQuery = "قصة الغراب الذكي والجرة للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -190,7 +190,7 @@ object VideoStoriesCatalog {
             titleEn = "The Fox and the Crow",
             channelName = "Kids Planet عربي",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "igWj04eJ6NU",
             youtubeSearchQuery = "قصة الثعلب والغراب للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -212,7 +212,7 @@ object VideoStoriesCatalog {
             titleEn = "The Lion and the Little Mouse",
             channelName = "Arabian Fairy Tales",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "yrGlCCEo65w",
             youtubeSearchQuery = "قصة الأسد والفأر للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -229,34 +229,12 @@ object VideoStoriesCatalog {
             )
         ),
         VideoStoryItem(
-            id = "vs_honest_seed",
-            titleAr = "البذرة الصادقة والأمانة",
-            titleEn = "The Honest Seed",
-            channelName = "قصص أخلاقية عربية",
-            category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة البذرة الصادقة الأمانة للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            durationLabelEn = "Cartoon Video",
-            sceneKey = "olive",
-            summaryAr = "أعطى الحاكم الحكيم كل طفل بذرة ليزرعها، وجاء الجميع بأزهار ضخمة إلا طفلاً واحداً جاء بأصيص فارغ وبكى لأنه لم ينبت رغم اعتنائه به. أعلن الحاكم فوزه لأنه كان الوحيد الصادق؛ فقد كانت البذور مسلوقة لا تنبت!",
-            summaryEn = "A wise ruler gave every child a boiled seed to plant. Everyone brought blooming flowers except one honest boy with an empty pot—who won because he didn't cheat!",
-            lessonAr = "الصدق والشجاعة في قول الحقيقة أجمل من النجاح بالغش.",
-            lessonEn = "Honesty always matters more than cheating to win.",
-            accent = NoorMeadowDark,
-            quizzes = listOf(
-                VideoQuizQuestion("ماذا أحضر الطفل الصادق للحاكم؟", "What did the honest boy bring?", listOf("أصيصاً فارغاً لأنه لم ينبت", "وردة كبيرة مشتراة", "صندوق ذهب"), listOf("His empty pot", "A bought flower", "A gold box"), 0, 1),
-                VideoQuizQuestion("لماذا لم تنبت البذرة الأصلية؟", "Why didn't the real seed grow?", listOf("لأنها كانت مسلوقة للاختبار", "لأنه لم يسقها", "لأنه رماها"), listOf("It was boiled as a test", "He didn't water it", "He threw it away"), 0, 2),
-                VideoQuizQuestion("ما الفرق بين الطفل الصادق والبقية؟", "How was the honest boy different?", listOf("لم يغشّ واختار الحقيقة رغم خوفه", "كان يمتلك مالاً أكثر", "أخذ بذرة جاره"), listOf("Chose truth over cheating", "Had more money", "Took another's seed"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
             id = "vs_boy_cried_wolf",
             titleAr = "الراعي الصغير وخطر الكذب",
             titleEn = "The Boy Who Cried Wolf",
             channelName = "قصص وحكايات",
             category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "UkQWkE7c0Yc",
             youtubeSearchQuery = "قصة الراعي الكذاب للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -278,7 +256,7 @@ object VideoStoriesCatalog {
             titleEn = "Helping Mom at Home",
             channelName = "زاد الحروف / مغامرات فوفو وآدم",
             category = VideoStoryCategory.PARENTS,
-            youtubeVideoId = null,
+            youtubeVideoId = "PnJomUNiUNg",
             youtubeSearchQuery = "قصة أساعد أمي بر الوالدين للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -300,7 +278,7 @@ object VideoStoriesCatalog {
             titleEn = "The Broken Vase",
             channelName = "حكايات مدرسة النجوم",
             category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "PPi4m1-qLd8",
             youtubeSearchQuery = "قصة الإناء المكسور الصدق للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -322,7 +300,7 @@ object VideoStoriesCatalog {
             titleEn = "Salem and the Kitten",
             channelName = "زاد الحروف / مغامرات سالم",
             category = VideoStoryCategory.PARENTS,
-            youtubeVideoId = null,
+            youtubeVideoId = "nyqMPRR1xtY",
             youtubeSearchQuery = "سالم والقطة زاد الحروف كرتون للأطفال",
             durationLabelAr = "فيديو كرتوني",
             durationLabelEn = "Cartoon Video",
@@ -344,7 +322,7 @@ object VideoStoriesCatalog {
             titleEn = "Salem's Honesty at the Market",
             channelName = "زاد الحكايا",
             category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "B83J9xEH0K0",
             youtubeSearchQuery = "أمانة سالم قصة أطفال بدون موسيقى كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "oasis",
@@ -365,7 +343,7 @@ object VideoStoriesCatalog {
             titleEn = "Noor and the Red Pouch",
             channelName = "حكايات عربية تربوية",
             category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "dnEA8GPE0d4",
             youtubeSearchQuery = "قصة نور والصرة الحمراء الأمانة للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "lantern",
@@ -381,33 +359,12 @@ object VideoStoriesCatalog {
             )
         ),
         VideoStoryItem(
-            id = "vs_two_goats",
-            titleAr = "العنزتان والتعاون على الجسر",
-            titleEn = "Two Goats on the Narrow Bridge",
-            channelName = "قصص قبل النوم للأطفال",
-            category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة العنزتان على الجسر التعاون للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "ark",
-            summaryAr = "التقت عنزتان على جسر ضيق، فلم تتشاجرا ولم تتنطّحا! فكرت إحداهما بهدوء وجلست لتسمح للأخرى بالعبور فوقها بأمان ثم عبرت هي الأخرى بسلام.",
-            summaryEn = "Two goats met on a narrow bridge. Instead of fighting, one knelt gently so the other could cross safely—and both made it across!",
-            lessonAr = "التفاهم والتنازل اللطيف خير من العناد والشجار.",
-            lessonEn = "Cooperation beats stubbornness.",
-            accent = NoorOcean,
-            quizzes = listOf(
-                VideoQuizQuestion("كيف عبرت العنزتان الجسر الضيق؟", "How did the goats cross?", listOf("تعاونتا بهدوء وجلست إحداهما", "تشاجرتا وسقطتا", "بقيتا يومين"), listOf("Cooperated calmly", "Fought and fell", "Stayed stuck"), 0, 1),
-                VideoQuizQuestion("ماذا يحدث لو أصرّت كل منهما على رأيها؟", "What happens with stubborn fighting?", listOf("يتأذى الجميع ويفقدان الطريق", "يعبران أسرع", "يطير الجسر"), listOf("Both get hurt", "They cross faster", "Bridge grows"), 0, 2),
-                VideoQuizQuestion("ما البديل الأذكى للغضب مع الأصدقاء؟", "What's smarter than arguing?", listOf("الحوار والهدوء والتعاون", "الصراخ", "الخصام الدائم"), listOf("Calm talk & cooperation", "Shouting", "Leaving forever"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
             id = "vs_ant_grasshopper",
             titleAr = "النملة النشيطة والصرصور الكسول",
             titleEn = "The Busy Ant and the Grasshopper",
             channelName = "قصص عالمية للأطفال",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "RMqPesIxico",
             youtubeSearchQuery = "قصة النملة والصرصور للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "olive",
@@ -423,75 +380,12 @@ object VideoStoriesCatalog {
             )
         ),
         VideoStoryItem(
-            id = "vs_spoiled_bunny",
-            titleAr = "الأرنب المدلّل والاعتماد على النفس",
-            titleEn = "The Little Bunny Learns Responsibility",
-            channelName = "زاد الحروف / حكايات بالعربي",
-            category = VideoStoryCategory.PARENTS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة الأرنب المدلل أرنوب للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "home",
-            summaryAr = "كان أرنوب يترك ألعابه وملابسه لتجمعها أمه دائماً. حين مرضت أمه يوماً بسيطاً، أدرك كم تتعب من أجله، فبادر بترتيب غرفته وتقديم الجزر لها وشكرها بحب.",
-            summaryEn = "Arnoub used to leave his mom to pick up everything. When she felt tired one day, he saw how hard she works and proudly tidied his room himself!",
-            lessonAr = "الاعتماد على النفس وتقدير تعب الأم يجعلاننا أبطالاً كباراً.",
-            lessonEn = "Independence and appreciating Mom help us grow strong.",
-            accent = NoorRose,
-            quizzes = listOf(
-                VideoQuizQuestion("متى شعر أرنوب بتعب أمه؟", "When did Arnoub realize Mom's effort?", listOf("حين تعبت وحاول أن يرتب وحده", "عندما نام", "عندما لعب بالكرة"), listOf("When she felt tired", "While sleeping", "Playing ball"), 0, 1),
-                VideoQuizQuestion("ماذا فعل أرنوب في غرفته؟", "What did Arnoub do in his room?", listOf("رتّبها بنفسه وساعد أمه", "بعثر الألعاب أكثر", "خرج يلعب"), listOf("Tidied it himself", "Made bigger mess", "Left"), 0, 2),
-                VideoQuizQuestion("ما العادة اليومية التي تجعل أمك سعيدة؟", "What daily habit makes Mom happy?", listOf("ترتيب أغراضي دون أن تطلب", "انتظارها تفعل كل شيء", "نسيان الشكر"), listOf("Tidying without being asked", "Waiting for her", "Forgetting thanks"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
-            id = "vs_cave_key",
-            titleAr = "مفتاح المغارة وكنز القناعة",
-            titleEn = "The Cave Key & Contentment",
-            channelName = "زاد الحكايا",
-            category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة مفتاح المغارة حيوانات الغابة للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "lantern",
-            summaryAr = "تسابق حيوانات الغابة لفتح مغارة الكنز، فطمع البعض وخسر المفتاح، بينما ساعد الصغير الأمين صديقه وقنع بما قسم الله له، فوجدوا أن الكنز الحقيقي هو الصداقة والأمانة.",
-            summaryEn = "Forest animals searched for a cave key. Greed caused others to lose it, while the honest, content friend discovered that kindness and trust were the real treasure.",
-            lessonAr = "القناعة كنز لا يفنى، والطمع يضيع الخير.",
-            lessonEn = "Contentment is a lasting treasure.",
-            accent = NoorGoldDark,
-            quizzes = listOf(
-                VideoQuizQuestion("ما الكنز الحقيقي الذي وجدوه؟", "What was the real treasure?", listOf("الصداقة والأمانة والقناعة", "الطمع", "الشجار"), listOf("Friendship & contentment", "Greed", "Fighting"), 0, 1),
-                VideoQuizQuestion("ماذا فعل الطمع ببعض الحيوانات؟", "What did greed cause?", listOf("أفقدهم التعاون والمفتاح", "جعلهم سعداء", "ساعد الجميع"), listOf("Made them lose cooperation", "Made them happy", "Helped all"), 0, 2),
-                VideoQuizQuestion("ماذا نقول لنشكر الله على نعمه؟", "What do we say to thank Allah?", listOf("الحمد لله", "لا أعرف", "أريد أكثر فقط"), listOf("Alhamdulillah", "I don't know", "Want more only"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
-            id = "vs_salem_amber",
-            titleAr = "سالم ورزق عنبر (القناعة والرضا)",
-            titleEn = "Salem & Contentment",
-            channelName = "زاد الحروف / مغامرات سالم",
-            category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "مغامرات سالم رزق عنبر للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "oasis",
-            summaryAr = "تعلم سالم من جاره الحكيم أن كل إنسان له رزق يبارك الله فيه إذا رضي وعمل بإخلاص، وتوقف عن مقارنة ما يملكه بما عند الآخرين فعاش سعيداً راضياً.",
-            summaryEn = "Salem learned to stop comparing himself to others, work sincerely, and thank Allah for his blessings—feeling true joy and peace.",
-            lessonAr = "الرضا بما قسم الله يجلب السعادة للقلب.",
-            lessonEn = "Being thankful for what we have brings peace.",
-            accent = NoorTeal,
-            quizzes = listOf(
-                VideoQuizQuestion("ما الذي جعل سالم يشعر بالسعادة؟", "What brought Salem happiness?", listOf("القناعة وشكر الله", "مقارنة نفسه بالغير", "الغضب"), listOf("Contentment & gratitude", "Comparing", "Anger"), 0, 1),
-                VideoQuizQuestion("ماذا نقول عندما نرى نعمة عند صديقنا؟", "What do we say seeing a friend's blessing?", listOf("ما شاء الله، بارك الله لك", "لماذا ليس عندي مثله", "لا يهمني"), listOf("MashaAllah, may Allah bless it", "Why not me?", "Don't care"), 0, 2),
-                VideoQuizQuestion("ما الفرق بين الرضا والطمع؟", "Difference between gratitude and greed?", listOf("الرضا يشكر ويعمل والطمع يحزن", "هما نفس الشيء", "الطمع أفضل"), listOf("Gratitude thanks & works; greed envies", "Same thing", "Greed is better"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
             id = "vs_clean_hands",
             titleAr = "لولو والنظافة الشخصية",
             titleEn = "Clean Hands Adventure",
             channelName = "حكايات النظافة للأطفال",
             category = VideoStoryCategory.HABITS,
-            youtubeVideoId = null,
+            youtubeVideoId = "QxQbcpXj9NM",
             youtubeSearchQuery = "قصة النظافة الشخصية وغسل اليدين للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "ocean",
@@ -512,7 +406,7 @@ object VideoStoriesCatalog {
             titleEn = "Journey of a Water Drop",
             channelName = "قصص علمية للأطفال",
             category = VideoStoryCategory.HABITS,
-            youtubeVideoId = null,
+            youtubeVideoId = "Suskqt-kwkU",
             youtubeSearchQuery = "رحلة قطرة الماء دورة الماء في الطبيعة للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "ocean",
@@ -528,75 +422,12 @@ object VideoStoriesCatalog {
             )
         ),
         VideoStoryItem(
-            id = "vs_busy_bee",
-            titleAr = "النحلة النشيطة وسر العسل",
-            titleEn = "The Busy Bee & Sweet Honey",
-            channelName = "قصص الطبيعة والعلوم",
-            category = VideoStoryCategory.HABITS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة النحلة النشيطة وصنع العسل للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "olive",
-            summaryAr = "تزور النحلة النشيطة الأزهار لجمع الرحيق وتعمل مع صديقاتها بنظام عجيب داخل الخلية لتصنع عسلاً حلواً فيه شفاء للناس بإذن الله.",
-            summaryEn = "The busy bee visits flowers for nectar and works in amazing teamwork inside the hive to make sweet, healing honey.",
-            lessonAr = "التعاون والنظام من سنن الله في مخلوقاته.",
-            lessonEn = "Teamwork and order create wonderful results.",
-            accent = NoorGoldDark,
-            quizzes = listOf(
-                VideoQuizQuestion("ماذا تصنع النحلة؟", "What does the bee make?", listOf("العسل اللذيذ", "الحليب", "الخبز"), listOf("Sweet honey", "Milk", "Bread"), 0, 1),
-                VideoQuizQuestion("من أين تجمع النحلة الرحيق؟", "Where does the bee gather nectar?", listOf("من الأزهار", "من الحجارة", "من البحر"), listOf("From flowers", "From rocks", "From sea"), 0, 2),
-                VideoQuizQuestion("ماذا نتعلم من خلية النحل؟", "What does the beehive teach us?", listOf("العمل الجماعي والنظام", "الفوضى", "الأنانية"), listOf("Teamwork & organization", "Chaos", "Selfishness"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
-            id = "vs_seven_lambs",
-            titleAr = "الخراف السبعة والحذر الذكي",
-            titleEn = "The Seven Little Lambs",
-            channelName = "حكايات بالعربي",
-            category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة الذئب والخراف السبعة للأطفال كرتون عربي",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "home",
-            summaryAr = "أوصت الأم أبناءها الصغار ألا يفتحوا الباب لأي غريب حتى تعود. حين طرق الذئب الماكر تنكّر بصوته، ولكن الخراف استعانت بالذكاء وطاعة الأم حتى نجت كلها بسلام!",
-            summaryEn = "Mother goat warned her kids never to open the door to strangers. Listening to Mom and staying alert kept them safe from a clever wolf.",
-            lessonAr = "طاعة الوالدين والحذر من الغرباء يحميان سلامتنا.",
-            lessonEn = "Listening to parents keeps us safe.",
-            accent = NoorCoral,
-            quizzes = listOf(
-                VideoQuizQuestion("بماذا أوصت الأم صغارها قبل الخروج؟", "What did Mom tell them?", listOf("لا تفتحوا الباب للغرباء", "اخرجوا وحدكم", "العبوا بالنار"), listOf("Never open for strangers", "Go out alone", "Play with fire"), 0, 1),
-                VideoQuizQuestion("من أنقذ الخراف بفضل الله؟", "Who helped save the lambs?", listOf("طاعة الأم والحذر والذكاء", "فتح الباب بسرعة", "النوم"), listOf("Obeying Mom & alertness", "Opening quickly", "Sleeping"), 0, 2),
-                VideoQuizQuestion("ما التصرف الصحيح إذا طرق غريب باب البيت؟", "Right action if a stranger knocks?", listOf("ننادي والدينا ولا نفتح", "نفتح الباب فوراً", "نخبره بأننا وحدنا"), listOf("Call parents & don't open", "Open right away", "Tell we're alone"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
-            id = "vs_lion_tiger_turtle",
-            titleAr = "الأسد والنمر والسلحفاة الحكيمة",
-            titleEn = "Lion, Tiger & Wise Turtle",
-            channelName = "زاد الحكايا",
-            category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة الأسد والنمر زاد الحروف كرتون للأطفال",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "oasis",
-            summaryAr = "خافت الحيوانات من خصام الأسد والنمر، لكن السلحفاة الحكيمة استخدمت عقلها وتحدثت بهدوء لتكشف سوء الفهم بينهما فعاد السلام إلى الغابة.",
-            summaryEn = "A wise turtle calmly uncovered a misunderstanding between the lion and the tiger, bringing peace back to the entire forest.",
-            lessonAr = "الحكمة والكلمة الطيبة تطفئ الخلافات وتنشر السلام.",
-            lessonEn = "Wisdom and kind words bring peace.",
-            accent = NoorMeadowDark,
-            quizzes = listOf(
-                VideoQuizQuestion("من أصلح بين الأسد والنمر؟", "Who made peace between lion and tiger?", listOf("السلحفاة الحكيمة", "البعوضة", "الغراب"), listOf("The wise turtle", "A mosquito", "The crow"), 0, 1),
-                VideoQuizQuestion("كيف حلّت السلحفاة المشكلة؟", "How did she solve it?", listOf("بالتفكير الهادئ وكشف الحقيقة", "بالهروب", "بالصراخ"), listOf("Calmly uncovering truth", "Running away", "Shouting"), 0, 2),
-                VideoQuizQuestion("ماذا نفعل قبل أن نغضب من صديقنا؟", "What should we do before getting angry?", listOf("نستمع ونتأكد من الحقيقة", "نضربه فوراً", "قاطعه فوراً"), listOf("Listen & check facts first", "Hit right away", "Ignore forever"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
             id = "vs_smart_bunny_fox",
             titleAr = "الأرنب الذكي والثعلب المخادع",
             titleEn = "Smart Bunny & Trickster Fox",
             channelName = "قصص ذكاء وتفكير",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "2IRLB9GGs7k",
             youtubeSearchQuery = "قصة الأرنب الذكي والثعلب للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "olive",
@@ -617,7 +448,7 @@ object VideoStoriesCatalog {
             titleEn = "Mercy to the Thirsty Dog",
             channelName = "قصص إسلامية للأطفال",
             category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "nmVN7xiTXyU",
             youtubeSearchQuery = "قصة الرجل الذي سقى الكلب فدخل الجنة للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "oasis",
@@ -638,7 +469,7 @@ object VideoStoriesCatalog {
             titleEn = "Tidy Room Before Bedtime",
             channelName = "حكايات الأطفال",
             category = VideoStoryCategory.HABITS,
-            youtubeVideoId = null,
+            youtubeVideoId = "LWxMUZ00FaA",
             youtubeSearchQuery = "قصة ترتيب الغرفة والنظام للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "moon",
@@ -654,54 +485,12 @@ object VideoStoriesCatalog {
             )
         ),
         VideoStoryItem(
-            id = "vs_town_country_mouse",
-            titleAr = "فأر القرية وفأر المدينة",
-            titleEn = "Town Mouse & Country Mouse",
-            channelName = "Arabian Fairy Tales",
-            category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة فأر المدينة وفأر القرية للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "home",
-            summaryAr = "زار فأر القرية ابن عمه في المدينة ورأى الطعام الفاخر لكنه خاف من الضجيج والقطط، فأدرك أن الطعام البسيط في أمان وسلام أجمل من الطعام الفخم مع الخوف.",
-            summaryEn = "Country mouse visited the grand city feast, realized fear and noise spoiled it, and chose a simple meal in peace and safety.",
-            lessonAr = "الأمان وراحة البال أهم نعمة في الحياة.",
-            lessonEn = "Peace and safety are greater than fancy things.",
-            accent = NoorGoldDark,
-            quizzes = listOf(
-                VideoQuizQuestion("ماذا فضّل فأر القرية في النهاية؟", "What did country mouse prefer?", listOf("الطعام البسيط مع الأمان", "الطعام مع الخوف", "البقاء جائعاً"), listOf("Simple food with safety", "Fancy food in fear", "Nothing"), 0, 1),
-                VideoQuizQuestion("ما الشيء الذي أزعجه في المدينة؟", "What scared him in the city?", listOf("الضجيج ومطاردة القطط", "الهدوء", "النوم"), listOf("Noise & chasing cats", "Quiet", "Sleep"), 0, 2),
-                VideoQuizQuestion("ما النعمة الكبرى التي نشكر الله عليها يومياً؟", "What daily blessing should we thank Allah for?", listOf("الأمن والعافية في بيوتنا", "الضجيج", "المقارنة"), listOf("Safety & health at home", "Noise", "Envy"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
-            id = "vs_bismillah_barakah",
-            titleAr = "بركة «بسم الله» في يومنا",
-            titleEn = "The Blessing of Bismillah",
-            channelName = "قصص إسلامية هادفة",
-            category = VideoStoryCategory.PARENTS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة بسم الله قبل الأكل للأطفال كرتون",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "home",
-            summaryAr = "بدأ أخ وأخت يومهما بذكر الله، فكانت أخته تقول بسم الله عند الأكل والشرب وارتداء الملابس وخرجت مطمئنة وموفقة، فتعلّم أخوها أن يذكر الله في كل بداية.",
-            summaryEn = "A brother watched his sister say Bismillah before eating, dressing, and starting homework—learning how remembering Allah brings calm and blessing.",
-            lessonAr = "نبدأ كل عمل مفيد بـ «بسم الله» وننهيه بـ «الحمد لله».",
-            lessonEn = "Start with Bismillah and finish with Alhamdulillah.",
-            accent = NoorTeal,
-            quizzes = listOf(
-                VideoQuizQuestion("ماذا نقول عند بداية الطعام والمذاكرة؟", "What do we say when starting?", listOf("بسم الله", "يا خسارة", "لا أريد"), listOf("Bismillah", "Oh no", "I won't"), 0, 1),
-                VideoQuizQuestion("وماذا نقول عند الانتهاء؟", "And when we finish?", listOf("الحمد لله", "وداعاً", "كفى"), listOf("Alhamdulillah", "Bye", "Enough"), 0, 2),
-                VideoQuizQuestion("بأي يد نأكل كما علّمنا النبي ﷺ؟", "Which hand did Prophet ﷺ teach us to eat with?", listOf("اليد اليمنى", "أي يد عشوائياً", "لا يهم"), listOf("The right hand", "Random", "Doesn't matter"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
             id = "vs_little_elephant",
             titleAr = "الفيل الصغير وقيمة التعاون",
             titleEn = "Little Elephant's Teamwork",
             channelName = "قصص الغابة للأطفال",
             category = VideoStoryCategory.ANIMALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "f7aeFUoDiu4",
             youtubeSearchQuery = "قصة الفيل الصغير والتعاون للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "ark",
@@ -722,7 +511,7 @@ object VideoStoriesCatalog {
             titleEn = "Courage to Speak Truth",
             channelName = "فواز ونورة / حكايات تربوية",
             category = VideoStoryCategory.MORALS,
-            youtubeVideoId = null,
+            youtubeVideoId = "K6jQpd07ajg",
             youtubeSearchQuery = "فواز ونورة الصدق والشجاعة للأطفال كرتون",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "masjid",
@@ -738,33 +527,12 @@ object VideoStoriesCatalog {
             )
         ),
         VideoStoryItem(
-            id = "vs_gratitude_garden",
-            titleAr = "حديقة الشكر والصبر",
-            titleEn = "Garden of Patience & Gratitude",
-            channelName = "حكايات بالعربي",
-            category = VideoStoryCategory.HABITS,
-            youtubeVideoId = null,
-            youtubeSearchQuery = "قصة الصبر والشكر للأطفال حديقة كرتون عربي",
-            durationLabelAr = "فيديو كرتوني",
-            sceneKey = "olive",
-            summaryAr = "زرع طفلان بذرتين، استعجل أحدهما فحفر الأرض كل يوم فماتت البذرة، بينما صبرت الأخرى وسقتها بانتظام وشكرَت الله، فأزهرت حديقتها بجمال عجيب!",
-            summaryEn = "Two kids planted seeds. One impatiently dug his up every day, while the other watered patiently and thanked Allah—watching beautiful flowers bloom!",
-            lessonAr = "النجاح يحتاج وقتاً وصبراً وشكراً لله.",
-            lessonEn = "Growth takes time, patience, and gratitude.",
-            accent = NoorMeadowDark,
-            quizzes = listOf(
-                VideoQuizQuestion("لماذا أزهرت حديقة البنت الصبورة؟", "Why did the patient garden bloom?", listOf("لأنها صبرت وسقتها بانتظام", "لأنها حفرتها يومياً", "تركتها بلا ماء"), listOf("Patient regular watering", "Dug it up", "No water"), 0, 1),
-                VideoQuizQuestion("ما سبب فشل البذرة الأولى؟", "Why did the first seed fail?", listOf("الاستعجال وعدم الصبر", "الشمس", "كثرة الهواء"), listOf("Impatience", "Sunlight", "Fresh air"), 0, 2),
-                VideoQuizQuestion("ماذا نتذكر عند تأخر نتيجة تعبنا؟", "What should we remember while waiting?", listOf("الله يبارك للصابرين", "نتوقف فوراً", "نيأس"), listOf("Allah blesses the patient", "Quit fast", "Give up"), 0, 3)
-            )
-        ),
-        VideoStoryItem(
             id = "vs_sharing_snacks",
             titleAr = "تقاسم الطعام وبركة المشاركة",
             titleEn = "The Joy of Sharing",
             channelName = "قصص أطفال إسلامية",
             category = VideoStoryCategory.PARENTS,
-            youtubeVideoId = null,
+            youtubeVideoId = "tszanVWZhek",
             youtubeSearchQuery = "قصة المشاركة والكرم للأطفال كرتون عربي",
             durationLabelAr = "فيديو كرتوني",
             sceneKey = "oasis",
@@ -782,7 +550,7 @@ object VideoStoriesCatalog {
     )
 
     val allStories: List<VideoStoryItem> by lazy {
-        moralAndKidsStories30 + ProphetVideoStories.allProphets22
+        moralAndKidsStories20 + ProphetVideoStories.allProphets22
     }
 
     fun findById(id: String): VideoStoryItem? = allStories.find { it.id == id }

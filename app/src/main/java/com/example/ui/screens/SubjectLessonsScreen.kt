@@ -23,11 +23,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.LetterSequenceStep
+import com.example.core.LetterSequenceUiState
+import com.example.core.NasheedPlaybackState
+import com.example.core.NasheedTrack
 import com.example.data.CurriculumContent
+import com.example.data.RealWordMediaCatalog
 import com.example.model.*
 import com.example.ui.components.*
 import com.example.ui.theme.*
@@ -36,12 +44,22 @@ import com.example.ui.theme.*
 fun SubjectLessonsScreen(
     subject: SubjectId,
     language: AppLanguage,
+    letterSequenceState: LetterSequenceUiState = LetterSequenceUiState(),
+    nasheedPlayback: NasheedPlaybackState = NasheedPlaybackState(),
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> },
+    onStopLetterSequence: () -> Unit = {},
+    onPlayNasheedTrack: (NasheedTrack) -> Unit = {},
+    onStopNasheedTrack: () -> Unit = {},
     onEarnReward: (subjectId: String, stars: Int, xp: Int, msgAr: String, msgEn: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBack() }
+    BackHandler {
+        onStopLetterSequence()
+        onStopNasheedTrack()
+        onBack()
+    }
 
     Column(
         modifier = modifier
@@ -102,7 +120,17 @@ fun SubjectLessonsScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         when (subject) {
-            SubjectId.LETTERS -> LettersPlayground(language, onSpeak, onEarnReward)
+            SubjectId.LETTERS -> LettersPlayground(
+                language = language,
+                letterSequenceState = letterSequenceState,
+                nasheedPlayback = nasheedPlayback,
+                onSpeak = onSpeak,
+                onSpeakLetterSequence3x = onSpeakLetterSequence3x,
+                onStopLetterSequence = onStopLetterSequence,
+                onPlayNasheedTrack = onPlayNasheedTrack,
+                onStopNasheedTrack = onStopNasheedTrack,
+                onEarnReward = onEarnReward
+            )
             SubjectId.MATH -> MathPlayground(language, onSpeak, onEarnReward)
             SubjectId.VALUES -> ValuesPlayground(language, onSpeak, onEarnReward)
             SubjectId.SCIENCE -> DiscoveryPlayground(
@@ -126,14 +154,47 @@ fun SubjectLessonsScreen(
 @Composable
 private fun LettersPlayground(
     language: AppLanguage,
+    letterSequenceState: LetterSequenceUiState,
+    nasheedPlayback: NasheedPlaybackState,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit,
+    onStopLetterSequence: () -> Unit,
+    onPlayNasheedTrack: (NasheedTrack) -> Unit,
+    onStopNasheedTrack: () -> Unit,
     onEarnReward: (String, Int, Int, String, String) -> Unit
 ) {
     var showArabicScript by remember(language) { mutableStateOf(language.isArabic) }
     var tracingMode by remember { mutableStateOf(false) }
+    var showYoutubeAlphabetPlayer by remember { mutableStateOf(false) }
     val letters = if (showArabicScript) CurriculumContent.arabicLetters else CurriculumContent.englishLetters
     var selected by remember(showArabicScript) { mutableStateOf(letters.first()) }
     val learnedIds = remember { mutableStateListOf<String>() }
+
+    fun triggerSelected3x(card: LetterCard) {
+        val letterName = if (card.isArabicScript) card.nameAr else card.nameEn
+        val soundCue = if (card.isArabicScript) {
+            RealWordMediaCatalog.soundCueAr(card.symbol)
+        } else {
+            RealWordMediaCatalog.soundCueEn(card.symbol)
+        }
+        val wordText = if (card.isArabicScript) card.wordAr else card.wordEn
+        onSpeakLetterSequence3x(letterName, soundCue, wordText, card.isArabicScript)
+    }
+
+    LaunchedEffect(selected.id, tracingMode) {
+        if (!tracingMode) {
+            triggerSelected3x(selected)
+        } else {
+            onStopLetterSequence()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            onStopLetterSequence()
+            onStopNasheedTrack()
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -245,115 +306,305 @@ private fun LettersPlayground(
         } else {
             BouncyCard(
                 containerColor = if (showArabicScript) NoorSoftPeach else NoorSoftSky,
-                lipColor = activeAccent.copy(alpha = 0.4f),
+                lipColor = activeAccent.copy(alpha = 0.45f),
                 cornerRadius = 28.dp,
                 lipHeight = 6.dp,
-                onClick = {
-                    val phrase = if (selected.isArabicScript) "${selected.nameAr}، ${selected.wordAr}" else "${selected.symbol}, ${selected.wordEn}"
-                    onSpeak(phrase, selected.isArabicScript)
-                },
+                onClick = { triggerSelected3x(selected) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("letter_hero_card")
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
+                    // 1) TOP: Real photograph for the target word (NEVER a flat emoji!)
+                    RealWordPhoto(
+                        keyOrCode = selected.wordEn.lowercase(),
+                        contentDescription = if (selected.isArabicScript) selected.wordAr else selected.wordEn,
+                        cornerRadius = 22.dp,
+                        fallbackCode = selected.emoji,
                         modifier = Modifier
-                            .size(84.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(NoorWarmSurface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = selected.symbol,
-                            fontSize = 48.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = activeAccent
-                        )
-                    }
+                            .fillMaxWidth()
+                            .height(155.dp)
+                    )
 
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    // 2) MIDDLE: Prominent Letter + Live 3x Drill Progress
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        VectorPictogram(code = selected.emoji, size = 46.dp)
-                        Text(
-                            text = if (selected.isArabicScript) selected.wordAr else selected.wordEn,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = NoorInk,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = if (selected.isArabicScript) selected.wordEn else selected.wordAr,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NoorInkMuted
-                        )
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        IconButton(
-                            onClick = {
-                                val phrase = if (selected.isArabicScript) "${selected.nameAr}، ${selected.wordAr}" else "${selected.symbol}, ${selected.wordEn}"
-                                onSpeak(phrase, selected.isArabicScript)
-                            }
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(NoorWarmSurface)
+                                .border(2.dp, activeAccent.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            IconBadge(Icons.Rounded.VolumeUp, activeAccent, size = 42.dp, iconSize = 22.dp)
+                            Text(
+                                text = selected.symbol,
+                                fontSize = 42.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = activeAccent
+                            )
                         }
-                        Surface(
-                            onClick = {
-                                if (!learnedIds.contains(selected.id)) {
-                                    learnedIds.add(selected.id)
-                                    onEarnReward(
-                                        SubjectId.LETTERS.id,
-                                        3,
-                                        15,
-                                        "رائع! تعلمت حرف ${selected.symbol}",
-                                        "You learned letter ${selected.symbol}!"
-                                    )
-                                } else {
-                                    onSpeak(
-                                        if (selected.isArabicScript) selected.wordAr else selected.wordEn,
-                                        selected.isArabicScript
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = if (selected.isArabicScript) selected.nameAr else selected.nameEn,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = activeAccentDark,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            // Live 3x phonetic cue pill
+                            val seq = letterSequenceState
+                            val cueText = when {
+                                seq.isRunning -> {
+                                    val stepLabel = when (seq.step) {
+                                        LetterSequenceStep.LETTER_NAME -> language.pick("اسم الحرف", "Name")
+                                        LetterSequenceStep.SOUND_ONE -> language.pick("الصوت ١", "Sound 1")
+                                        LetterSequenceStep.SOUND_TWO -> language.pick("الصوت ٢", "Sound 2")
+                                        LetterSequenceStep.WORD -> language.pick("الكلمة", "Word")
+                                        LetterSequenceStep.IDLE -> ""
+                                    }
+                                    language.pick(
+                                        "نطق \u200E${seq.cycle}/${seq.totalCycles}\u200E • $stepLabel",
+                                        "Drill \u200E${seq.cycle}/${seq.totalCycles}\u200E • $stepLabel"
                                     )
                                 }
-                            },
-                            shape = CircleShape,
-                            color = if (learnedIds.contains(selected.id)) NoorMeadow else NoorGold,
+                                else -> language.pick("اضغط للإعادة ٣ مرات", "Tap to hear 3×")
+                            }
+                            Surface(
+                                color = if (seq.isRunning) activeAccent else NoorWarmSurface,
+                                shape = CircleShape
+                            ) {
+                                Text(
+                                    text = cueText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (seq.isRunning) Color.White else NoorInkMuted,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (letterSequenceState.isRunning) onStopLetterSequence()
+                                    else triggerSelected3x(selected)
+                                }
+                            ) {
+                                IconBadge(
+                                    icon = if (letterSequenceState.isRunning) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                                    containerColor = activeAccent,
+                                    size = 42.dp,
+                                    iconSize = 22.dp
+                                )
+                            }
+                            Surface(
+                                onClick = {
+                                    if (!learnedIds.contains(selected.id)) {
+                                        learnedIds.add(selected.id)
+                                        onEarnReward(
+                                            SubjectId.LETTERS.id,
+                                            3,
+                                            15,
+                                            "رائع! تعلمت حرف ${selected.symbol}",
+                                            "You learned letter ${selected.symbol}!"
+                                        )
+                                    } else {
+                                        onSpeak(
+                                            if (selected.isArabicScript) selected.wordAr else selected.wordEn,
+                                            selected.isArabicScript
+                                        )
+                                    }
+                                },
+                                shape = CircleShape,
+                                color = if (learnedIds.contains(selected.id)) NoorMeadow else NoorGold,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("letter_learned_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (learnedIds.contains(selected.id)) Icons.Rounded.Check else Icons.Rounded.Star,
+                                        contentDescription = null,
+                                        tint = if (learnedIds.contains(selected.id)) Color.White else Color(0xFF7C2D12),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    if (!learnedIds.contains(selected.id)) {
+                                        Text(
+                                            text = "+3",
+                                            color = Color(0xFF7C2D12),
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3) BOTTOM: Word with Highlighted Starting Letter
+                    val displayWord = if (selected.isArabicScript) selected.wordAr else selected.wordEn
+                    val secondaryWord = if (selected.isArabicScript) selected.wordEn else selected.wordAr
+                    Surface(
+                        color = NoorWarmSurface,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("letter_learned_button")
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp, horizontal = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    if (displayWord.isNotEmpty()) {
+                                        withStyle(SpanStyle(color = activeAccent, fontWeight = FontWeight.Black, fontSize = 32.sp)) {
+                                            append(displayWord.first().toString())
+                                        }
+                                        withStyle(SpanStyle(color = NoorInk, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)) {
+                                            append(displayWord.drop(1))
+                                        }
+                                    }
+                                },
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = secondaryWord,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NoorInkMuted
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Compact Zero-Music Alphabet Audio + Vocals-Only Video Bar
+            val primaryTrack = RealWordMediaCatalog.zeroMusicAlphabetTracks.first()
+            val isTrackActive = nasheedPlayback.activeTrackId == primaryTrack.id
+            val ytVideo = if (showArabicScript) {
+                RealWordMediaCatalog.noMusicYoutubeAlphabetVideos.first()
+            } else {
+                RealWordMediaCatalog.noMusicYoutubeAlphabetVideos.last()
+            }
+            Surface(
+                color = NoorSoftMint,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, NoorMeadow.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            onClick = { onPlayNasheedTrack(primaryTrack) },
+                            color = if (isTrackActive && nasheedPlayback.isPlaying) NoorMeadowDark else NoorTeal,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("no_music_alphabet_audio_button")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                horizontalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = if (learnedIds.contains(selected.id)) Icons.Rounded.Check else Icons.Rounded.Star,
-                                    contentDescription = null,
-                                    tint = if (learnedIds.contains(selected.id)) Color.White else Color(0xFF7C2D12),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                if (!learnedIds.contains(selected.id)) {
-                                    Text(
-                                        text = "+3",
-                                        color = Color(0xFF7C2D12),
-                                        style = MaterialTheme.typography.labelLarge
+                                if (isTrackActive && nasheedPlayback.isLoading) {
+                                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                                } else {
+                                    Icon(
+                                        imageVector = if (isTrackActive && nasheedPlayback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.GraphicEq,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = if (isTrackActive && nasheedPlayback.isPlaying) {
+                                        language.pick("إيقاف أنشودة الحروف", "Pause Chant")
+                                    } else {
+                                        language.pick("أنشودة الحروف (بدون موسيقى)", "No-Music Alphabet MP4")
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
                             }
                         }
+
+                        Surface(
+                            onClick = { showYoutubeAlphabetPlayer = !showYoutubeAlphabetPlayer },
+                            color = if (showYoutubeAlphabetPlayer) Color(0xFF991B1B) else Color(0xFFDC2626),
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("no_music_alphabet_video_toggle")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Rounded.SmartDisplay, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = if (showYoutubeAlphabetPlayer) language.pick("إخفاء", "Hide") else language.pick("فيديو", "Video"),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+
+                    if (!nasheedPlayback.errorAr.isNullOrBlank()) {
+                        Text(
+                            text = language.pick(nasheedPlayback.errorAr!!, nasheedPlayback.errorEn.orEmpty()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NoorCoralDark
+                        )
+                    }
+
+                    if (showYoutubeAlphabetPlayer) {
+                        YouTubeVideoEmbedBox(
+                            videoId = ytVideo.youtubeVideoId,
+                            title = language.pick(ytVideo.titleAr, ytVideo.titleEn),
+                            subtitle = ytVideo.channelName,
+                            watchUrl = "https://www.youtube.com/watch?v=${ytVideo.youtubeVideoId}",
+                            thumbnailUrl = "https://img.youtube.com/vi/${ytVideo.youtubeVideoId}/hqdefault.jpg",
+                            accent = activeAccent,
+                            language = language,
+                            storyId = "alpha_nomusic",
+                            onVideoInteracted = {},
+                            onSpeak = onSpeak
+                        )
                     }
                 }
             }
@@ -384,8 +635,7 @@ private fun LettersPlayground(
                     lipHeight = 4.dp,
                     onClick = {
                         selected = card
-                        val phrase = if (card.isArabicScript) "${card.nameAr}، ${card.wordAr}" else "${card.symbol}, ${card.wordEn}"
-                        onSpeak(phrase, card.isArabicScript)
+                        triggerSelected3x(card)
                     },
                     modifier = Modifier.height(68.dp)
                 ) {

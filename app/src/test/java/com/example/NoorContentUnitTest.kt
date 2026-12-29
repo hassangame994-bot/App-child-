@@ -106,17 +106,17 @@ class NoorContentUnitTest {
 
     @Test
     fun videoStoriesAndAll22ProphetsHaveValidLinksAndQuizzes() {
-        val moral = com.example.data.VideoStoriesCatalog.moralAndKidsStories30
+        val moral = com.example.data.VideoStoriesCatalog.moralAndKidsStories20
         val prophets = com.example.data.ProphetVideoStories.allProphets22
-        assertTrue("Expected at least 30 kids stories, got ${moral.size}", moral.size >= 30)
+        assertEquals("Expected exact 20 curated kids stories", 20, moral.size)
         assertEquals("Expected all 22 major Prophets", 22, prophets.size)
+        assertEquals("Expected 42 total stories", 42, com.example.data.VideoStoriesCatalog.allStories.size)
 
         val ytRegex = Regex("^[A-Za-z0-9_-]{11}$")
         com.example.data.VideoStoriesCatalog.allStories.forEach { story ->
-            if (story.youtubeVideoId != null) {
-                assertTrue("Invalid YouTube ID ${story.youtubeVideoId} in ${story.id}", ytRegex.matches(story.youtubeVideoId))
-                assertTrue(story.thumbnailUrl!!.contains(story.youtubeVideoId))
-            }
+            assertTrue("Missing verified YouTube ID in ${story.id}", story.youtubeVideoId != null && story.hasDirectVideoId)
+            assertTrue("Invalid YouTube ID ${story.youtubeVideoId} in ${story.id}", ytRegex.matches(story.youtubeVideoId!!))
+            assertTrue(story.thumbnailUrl!!.contains(story.youtubeVideoId!!))
             assertTrue("Missing search query for ${story.id}", story.youtubeSearchQuery.isNotBlank())
             assertTrue("Summary too short for ${story.id}", story.summaryAr.length >= 40)
             assertEquals("Story ${story.id} must have 3 tiered quizzes", 3, story.quizzes.size)
@@ -130,6 +130,41 @@ class NoorContentUnitTest {
             assertEquals(2, story.quizzesForAge(6).size)
             assertEquals(3, story.quizzesForAge(9).size)
         }
+    }
+
+    @Test
+    fun realWordPhotosAudioAndSnakeCatalogAreValid() {
+        val catalog = com.example.data.RealWordMediaCatalog
+        assertTrue("Expected at least 45 real photo pairs", catalog.photoPairs.size >= 45)
+        catalog.photoPairs.forEach { (key, pair) ->
+            assertTrue("Primary URL for $key must be https", pair.primaryUrl.startsWith("https://"))
+            assertTrue("Alternate URL for $key must be https", pair.alternateUrl.startsWith("https://"))
+            assertTrue("Alternate photo for $key must differ from primary", pair.primaryUrl != pair.alternateUrl)
+        }
+
+        val ytRegex = Regex("^[A-Za-z0-9_-]{11}$")
+        assertTrue(catalog.zeroMusicAlphabetTracks.isNotEmpty())
+        catalog.zeroMusicAlphabetTracks.forEach { track ->
+            assertTrue("Track ${track.id} must point to archive.org", track.streamUrl.startsWith("https://archive.org/download/"))
+            assertTrue("Invalid YouTube fallback ID for ${track.id}", ytRegex.matches(track.youtubeFallbackId ?: ""))
+        }
+
+        val sampleKeys = listOf("lion", "apple", "elephant", "camel", "bee", "sun", "fish")
+        sampleKeys.forEach { k ->
+            val vid = catalog.educationalVideoFor(k)
+            assertTrue("Invalid word video ID for $k", ytRegex.matches(vid.youtubeVideoId))
+        }
+
+        val snakeTiles = com.example.ui.components.LetterSnakeCatalog.buildTiles(
+            targetChar = "أ",
+            isArabic = true,
+            occupied = setOf(com.example.ui.components.GridPos(3, 3)),
+            gridSize = 8
+        )
+        assertEquals("Snake board should spawn 3 tiles (1 target + 2 decoys)", 3, snakeTiles.size)
+        assertEquals(1, snakeTiles.count { it.isTarget })
+        assertTrue(snakeTiles.none { it.pos == com.example.ui.components.GridPos(3, 3) })
+        assertEquals(3, snakeTiles.map { it.pos }.toSet().size)
     }
 
     @Test

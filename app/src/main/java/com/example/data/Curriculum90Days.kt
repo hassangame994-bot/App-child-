@@ -163,7 +163,7 @@ data class DayPlan90(
  * Complete, age-differentiated 90-day learning curriculum covering ages 3..12!
  * Each child profile gets its own tier (TINY 3-4, JUNIOR 5-6, EXPLORER 7-8, CHAMPION 9-12)
  * with age-matched lesson complexity, quizzes, words, math/logic challenges,
- * and curated online video stories from VideoStoriesCatalog (31 kids + 22 Prophets = 53 videos).
+ * and curated online video stories from VideoStoriesCatalog (20 kids + 22 Prophets = 42 videos).
  */
 object Curriculum90Days {
 
@@ -217,7 +217,7 @@ object Curriculum90Days {
         DailyWordItem("heart", "التَّعَاوُنُ", "Teamwork", "التَّعَاوُنُ عَلَى الْخَيْرِ يَزِيدُ الْمَحَبَّة!", "Cooperating in goodness spreads love!")
     )
 
-    private val moralStoryIds: List<String> = VideoStoriesCatalog.moralAndKidsStories30.map { it.id }
+    private val moralStoryIds: List<String> = VideoStoriesCatalog.moralAndKidsStories20.map { it.id }
     private val prophetStoryIds: List<String> = ProphetVideoStories.allProphets22.map { it.id }
 
     fun monthForDay(dayNumber: Int): CurriculumMonth = when (dayNumber.coerceIn(1, TOTAL_DAYS)) {
@@ -243,7 +243,7 @@ object Curriculum90Days {
             if (list.size == 3) list else listOf(bank[0], bank[2], bank[5])
         }
 
-        // Rotate through ALL 31 curated kids' stories & ALL 22 Prophet video stories across 90 days!
+        // Rotate through ALL 20 curated kids' stories & ALL 22 Prophet video stories across 90 days!
         val storyId = when (month) {
             CurriculumMonth.MONTH_1 -> moralStoryIds[zero % moralStoryIds.size]
             CurriculumMonth.MONTH_2 -> prophetStoryIds[(day - 31) % prophetStoryIds.size]

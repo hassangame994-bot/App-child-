@@ -48,6 +48,7 @@ fun gameIcon(game: GameType): ImageVector = when (game) {
     GameType.MEMORY -> Icons.Rounded.GridView
     GameType.OBSERVATION -> Icons.Rounded.Search
     GameType.PUZZLE -> Icons.Rounded.Extension
+    GameType.SNAKE -> Icons.Rounded.AltRoute
 }
 
 /**

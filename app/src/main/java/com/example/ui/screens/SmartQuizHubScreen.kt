@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.*
+import com.example.data.local.QuizMistakeEntity
 import com.example.model.AppLanguage
 import com.example.model.pick
 import com.example.ui.components.*
@@ -91,6 +92,16 @@ private enum class QuizMode(
         Icons.Rounded.HistoryEdu,
         NoorTeal,
         NoorTealDark
+    ),
+    MISTAKE_REVIEW(
+        "mistakes",
+        "مراجعة أخطائي التفاعلية",
+        "My Mistake Review",
+        "راجع أخطاءك السابقة بصور حقيقية جديدة وتعلّمها بمرح!",
+        "Practice past mistakes with fresh real photos!",
+        Icons.Rounded.AutoFixHigh,
+        NoorGoldDark,
+        Color(0xFF9A3412)
     )
 }
 
@@ -99,10 +110,12 @@ fun SmartQuizHubScreen(
     language: AppLanguage,
     aiQuizState: AiQuizUiState,
     aiReviewState: AiReviewUiState,
+    recentMistakes: List<QuizMistakeEntity> = emptyList(),
     onGenerateAiQuiz: (topicKey: String) -> Unit,
     onRequestAiReview: (score: Int, total: Int, topicLabel: String, missed: List<String>) -> Unit,
     onResetAiStates: () -> Unit,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit = {},
     onRecordMistake: (category: String, summary: String) -> Unit,
     onQuizReward: (stars: Int, xp: Int, msgAr: String, msgEn: String) -> Unit,
     onBack: () -> Unit,
@@ -124,6 +137,7 @@ fun SmartQuizHubScreen(
             language = language,
             quizState = aiQuizState,
             reviewState = aiReviewState,
+            recentMistakesCount = recentMistakes.size,
             onGenerate = onGenerateAiQuiz,
             onRequestReview = onRequestAiReview,
             onSpeak = onSpeak,
@@ -133,6 +147,10 @@ fun SmartQuizHubScreen(
                 onResetAiStates()
                 activeMode = QuizMode.IMAGE_WORD
             },
+            onSwitchToMistakeReview = {
+                onResetAiStates()
+                activeMode = QuizMode.MISTAKE_REVIEW
+            },
             onBack = {
                 onResetAiStates()
                 activeMode = null
@@ -141,6 +159,7 @@ fun SmartQuizHubScreen(
         QuizMode.IMAGE_WORD -> ImageToWordQuizView(
             language = language,
             onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
             onRecordMistake = { onRecordMistake("words", it) },
             onReward = onQuizReward,
             onBack = { activeMode = null }
@@ -148,6 +167,7 @@ fun SmartQuizHubScreen(
         QuizMode.SPELLING -> SpellingBuilderQuizView(
             language = language,
             onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
             onRecordMistake = { onRecordMistake("spelling", it) },
             onReward = onQuizReward,
             onBack = { activeMode = null }
@@ -163,6 +183,14 @@ fun SmartQuizHubScreen(
             language = language,
             onSpeak = onSpeak,
             onRecordMistake = { onRecordMistake("hadith", it) },
+            onReward = onQuizReward,
+            onBack = { activeMode = null }
+        )
+        QuizMode.MISTAKE_REVIEW -> MistakeReviewQuizView(
+            language = language,
+            recentMistakes = recentMistakes,
+            onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
             onReward = onQuizReward,
             onBack = { activeMode = null }
         )
@@ -277,12 +305,14 @@ private fun AiAdaptiveQuizView(
     language: AppLanguage,
     quizState: AiQuizUiState,
     reviewState: AiReviewUiState,
+    recentMistakesCount: Int,
     onGenerate: (String) -> Unit,
     onRequestReview: (Int, Int, String, List<String>) -> Unit,
     onSpeak: (String, Boolean) -> Unit,
     onRecordMistake: (String) -> Unit,
     onReward: (Int, Int, String, String) -> Unit,
     onSwitchToOfflineQuiz: () -> Unit,
+    onSwitchToMistakeReview: () -> Unit,
     onBack: () -> Unit
 ) {
     val topics = listOf(
@@ -403,41 +433,95 @@ private fun AiAdaptiveQuizView(
 
             is AiQuizUiState.Error -> {
                 BouncyCard(
-                    containerColor = Color(0xFFFFF1F2),
-                    lipColor = NoorRose.copy(alpha = 0.45f),
-                    cornerRadius = 24.dp,
-                    lipHeight = 4.dp,
+                    containerColor = Color(0xFFFAF5FF),
+                    lipColor = Color(0xFFC4B5FD),
+                    cornerRadius = 26.dp,
+                    lipHeight = 5.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = NoorRose, modifier = Modifier.size(36.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFEDE9FE)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.SettingsSuggest,
+                                contentDescription = null,
+                                tint = Color(0xFF6D28D9),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                        Surface(
+                            color = NoorSoftMint,
+                            shape = CircleShape,
+                            modifier = Modifier.border(1.dp, NoorMeadow.copy(alpha = 0.5f), CircleShape)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Rounded.Wifi, contentDescription = null, tint = NoorMeadowDark, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = language.pick(
+                                        "الإنترنت يعمل — الفيديوهات ومراجعة الأخطاء متاحة الآن",
+                                        "Online ready — Videos & Mistake Review work now"
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = NoorMeadowDark,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
                         Text(
                             text = quizState.message,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xFF9F1239),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NoorInk,
                             textAlign = TextAlign.Center
                         )
                         ChunkyButton(
-                            text = language.pick("حاول مجدداً", "Try Again"),
-                            onClick = { onGenerate(selectedTopic) },
-                            containerColor = NoorRose,
-                            lipColor = Color(0xFFBE123C),
-                            modifier = Modifier.fillMaxWidth()
+                            text = if (recentMistakesCount > 0) {
+                                language.pick(
+                                    "مراجعة أخطائي التفاعلية ($recentMistakesCount)",
+                                    "Review My Mistakes ($recentMistakesCount)"
+                                )
+                            } else {
+                                language.pick("مراجعة أخطائي التفاعلية الآن", "Open Interactive Mistake Review")
+                            },
+                            onClick = onSwitchToMistakeReview,
+                            containerColor = NoorTeal,
+                            lipColor = NoorTealDark,
+                            leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, tint = Color.White) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ai_error_mistake_review_button")
                         )
-                        TextButton(
-                            onClick = onSwitchToOfflineQuiz,
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = language.pick("جرّب اختبارات الصور والكلمات بدون إنترنت", "Try Offline Picture & Word Quiz"),
-                                color = NoorTealDark,
-                                fontWeight = FontWeight.Bold
+                            ChunkyButton(
+                                text = language.pick("حاول مجدداً", "Try Again"),
+                                onClick = { onGenerate(selectedTopic) },
+                                containerColor = Color(0xFF7C3AED),
+                                lipColor = Color(0xFF5B21B6),
+                                modifier = Modifier.weight(1f)
+                            )
+                            ChunkyButton(
+                                text = language.pick("اختبار الصور", "Photo Quiz"),
+                                onClick = onSwitchToOfflineQuiz,
+                                containerColor = NoorCoral,
+                                lipColor = NoorCoralDark,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -679,6 +763,7 @@ private fun AiAdaptiveQuizView(
 private fun ImageToWordQuizView(
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
     onRecordMistake: (String) -> Unit,
     onReward: (Int, Int, String, String) -> Unit,
     onBack: () -> Unit
@@ -732,16 +817,25 @@ private fun ImageToWordQuizView(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = language.pick("ما اسم هذه الصورة؟", "What word matches this picture?"),
+                        text = language.pick("ما اسم هذه الصورة الحقيقية؟", "What matches this real photo?"),
                         style = MaterialTheme.typography.titleLarge,
                         color = NoorInk
                     )
-                    VectorPictogram(code = item.artCode, size = 112.dp)
+                    RealWordPhoto(
+                        keyOrCode = item.artCode,
+                        contentDescription = language.pick(item.wordAr, item.wordEn),
+                        useAlternate = idx % 2 == 1,
+                        cornerRadius = 22.dp,
+                        fallbackCode = item.artCode,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(185.dp)
+                    )
                 }
             }
 
@@ -760,7 +854,8 @@ private fun ImageToWordQuizView(
                                 idx++
                             } else {
                                 finished = true
-                                onReward(10, 25, "بطل الكلمات والصور!", "Word & picture hero!")
+                                onSpeakPraise()
+                                onReward(10, 25, "ما شاء الله! بطل الكلمات والصور!", "Word & picture hero!")
                             }
                         } else {
                             wrongWord = opt
@@ -790,6 +885,7 @@ private fun ImageToWordQuizView(
 private fun SpellingBuilderQuizView(
     language: AppLanguage,
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
     onRecordMistake: (String) -> Unit,
     onReward: (Int, Int, String, String) -> Unit,
     onBack: () -> Unit
@@ -827,11 +923,19 @@ private fun SpellingBuilderQuizView(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    VectorPictogram(code = item.artCode, size = 86.dp)
+                    RealWordPhoto(
+                        keyOrCode = item.artCode,
+                        contentDescription = language.pick(item.wordAr, item.wordEn),
+                        cornerRadius = 20.dp,
+                        fallbackCode = item.artCode,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(155.dp)
+                    )
                     Text(
                         text = language.pick(item.hintAr, item.hintEn),
                         style = MaterialTheme.typography.titleMedium,
@@ -902,6 +1006,7 @@ private fun SpellingBuilderQuizView(
                                             idx++
                                         } else {
                                             finished = true
+                                            onSpeakPraise()
                                             onReward(10, 30, "ممتاز! ركّبت كل الكلمات!", "Amazing spelling champion!")
                                         }
                                     }
@@ -1186,6 +1291,210 @@ private fun HadithRecallQuizView(
                         text = opt,
                         style = MaterialTheme.typography.titleMedium,
                         color = NoorInk,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp)
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+}
+
+private data class MistakeReviewQuestion(
+    val photoKey: String?,
+    val useAlternatePhoto: Boolean,
+    val promptAr: String,
+    val promptEn: String,
+    val optionsAr: List<String>,
+    val optionsEn: List<String>,
+    val correctIndex: Int,
+    val fromMistake: Boolean
+)
+
+@Composable
+private fun MistakeReviewQuizView(
+    language: AppLanguage,
+    recentMistakes: List<QuizMistakeEntity>,
+    onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
+    onReward: (Int, Int, String, String) -> Unit,
+    onBack: () -> Unit
+) {
+    val questions = remember(recentMistakes) {
+        val matched = recentMistakes.mapNotNull { m ->
+            val sum = m.promptSummary.trim()
+            val wordHit = IslamicContent.wordQuizBank.find { w ->
+                sum.contains(w.wordAr) || sum.contains(w.wordEn, ignoreCase = true) ||
+                    sum.contains(w.artCode, ignoreCase = true)
+            }
+            if (wordHit != null) {
+                val arOpts = (listOf(wordHit.wordAr) + wordHit.distractorsAr.take(2)).shuffled()
+                val enOpts = (listOf(wordHit.wordEn) + wordHit.distractorsEn.take(2)).shuffled()
+                MistakeReviewQuestion(
+                    photoKey = wordHit.artCode,
+                    useAlternatePhoto = true,
+                    promptAr = "تذكّر معي! ما اسم هذه الصورة الجديدة؟",
+                    promptEn = "Remember! What is shown in this new photo?",
+                    optionsAr = arOpts,
+                    optionsEn = enOpts,
+                    correctIndex = arOpts.indexOf(wordHit.wordAr).coerceAtLeast(0),
+                    fromMistake = true
+                )
+            } else {
+                val sit = IslamicContent.yesNoSituations.find {
+                    sum.contains(it.situationAr.take(14)) || sum.contains(it.situationEn.take(14), ignoreCase = true)
+                }
+                if (sit != null) {
+                    MistakeReviewQuestion(
+                        photoKey = sit.artCode,
+                        useAlternatePhoto = true,
+                        promptAr = sit.situationAr,
+                        promptEn = sit.situationEn,
+                        optionsAr = listOf("نعم — تصرف صحيح", "لا — تصرف غير صحيح"),
+                        optionsEn = listOf("Yes — Right choice", "No — Wrong choice"),
+                        correctIndex = if (sit.correctAnswerIsYes) 0 else 1,
+                        fromMistake = true
+                    )
+                } else null
+            }
+        }
+        val filler = IslamicContent.wordQuizBank.shuffled().map { w ->
+            val opts = listOf(w.wordAr, w.distractorsAr.first(), w.distractorsAr.last()).distinct()
+            val enOpts = listOf(w.wordEn, w.distractorsEn.first(), w.distractorsEn.last()).distinct()
+            MistakeReviewQuestion(
+                photoKey = w.artCode,
+                useAlternatePhoto = true,
+                promptAr = "تحدّي التثبيت: ما اسم هذه الصورة الحقيقية؟",
+                promptEn = "Mastery check: Identify this real photo!",
+                optionsAr = opts,
+                optionsEn = enOpts,
+                correctIndex = 0,
+                fromMistake = false
+            )
+        }
+        (matched + filler).distinctBy { it.photoKey to it.promptAr }.take(4).map { q ->
+            val zipped = q.optionsAr.zip(q.optionsEn).mapIndexed { i, pair -> (i == q.correctIndex) to pair }.shuffled()
+            q.copy(
+                optionsAr = zipped.map { it.second.first },
+                optionsEn = zipped.map { it.second.second },
+                correctIndex = zipped.indexOfFirst { it.first }.coerceAtLeast(0)
+            )
+        }
+    }
+
+    var idx by remember { mutableIntStateOf(0) }
+    var wrongOpt by remember(idx) { mutableStateOf<Int?>(null) }
+    var finished by remember { mutableStateOf(false) }
+    val item = questions[idx.coerceIn(0, questions.lastIndex)]
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .widthIn(max = 700.dp)
+            .padding(horizontal = 16.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        QuizTopBar(language.pick("مراجعة أخطائي التفاعلية", "My Mistake Review"), Color(0xFF9A3412), onBack)
+
+        if (finished) {
+            QuizDoneCard(
+                language = language,
+                onReplay = { idx = 0; wrongOpt = null; finished = false },
+                onBack = onBack
+            )
+        } else {
+            LinearProgressIndicator(
+                progress = { (idx + 1) / questions.size.toFloat() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(CircleShape),
+                color = NoorGoldDark,
+                trackColor = NoorSoftLemon
+            )
+            BouncyCard(
+                containerColor = NoorSoftLemon,
+                lipColor = NoorGoldDark.copy(alpha = 0.5f),
+                cornerRadius = 26.dp,
+                lipHeight = 5.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (item.fromMistake) {
+                        Surface(color = NoorGold, shape = CircleShape) {
+                            Text(
+                                text = language.pick("من أخطائك السابقة — فرصة تتقنها!", "From Past Mistakes — Let's Master It!"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFF7C2D12),
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    if (!item.photoKey.isNullOrBlank()) {
+                        RealWordPhoto(
+                            keyOrCode = item.photoKey,
+                            contentDescription = language.pick(item.promptAr, item.promptEn),
+                            useAlternate = item.useAlternatePhoto,
+                            cornerRadius = 20.dp,
+                            fallbackCode = item.photoKey,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                        )
+                    }
+                    Text(
+                        text = language.pick(item.promptAr, item.promptEn),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = NoorInk,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            val opts = if (language.isArabic) item.optionsAr else item.optionsEn
+            opts.forEachIndexed { oIdx, label ->
+                val isWrong = wrongOpt == oIdx
+                BouncyCard(
+                    containerColor = if (isWrong) Color(0xFFFFE4E6) else NoorWarmSurface,
+                    lipColor = if (isWrong) NoorRose else NoorOutline,
+                    cornerRadius = 22.dp,
+                    lipHeight = 4.dp,
+                    onClick = {
+                        if (oIdx == item.correctIndex) {
+                            wrongOpt = null
+                            if (idx < questions.lastIndex) {
+                                onSpeak(language.pick("ممتاز! تذكرتها بذكاء!", "Awesome! You remembered!"), language.isArabic)
+                                idx++
+                            } else {
+                                finished = true
+                                onSpeakPraise()
+                                onReward(12, 35, "ما شاء الله! راجعت أخطاءك وأتقنتها!", "MashaAllah! Mistakes turned into mastery!")
+                            }
+                        } else {
+                            wrongOpt = oIdx
+                            onSpeak(language.pick("جرّب مرة أخرى يا بطل!", "Try again, champion!"), language.isArabic)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = NoorInk,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()

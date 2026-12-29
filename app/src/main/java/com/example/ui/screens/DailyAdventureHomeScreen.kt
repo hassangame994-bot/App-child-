@@ -24,8 +24,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.core.LetterSequenceUiState
 import com.example.data.Curriculum90Days
+import com.example.data.DailyWordItem
 import com.example.data.local.ChildProfileEntity
+import com.example.data.local.QuizMistakeEntity
 import com.example.model.AppLanguage
 import com.example.model.pick
 import com.example.ui.components.*
@@ -36,7 +41,13 @@ fun DailyAdventureHomeScreen(
     child: ChildProfileEntity?,
     language: AppLanguage,
     sessionMinutesElapsed: Int,
+    recentMistakes: List<QuizMistakeEntity> = emptyList(),
+    letterSequenceState: LetterSequenceUiState = LetterSequenceUiState(),
     onSpeak: (String, Boolean) -> Unit,
+    onSpeakLetterSequence3x: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> },
+    onStopLetterSequence: () -> Unit = {},
+    onSpeakPraise: () -> Unit = {},
+    onRecordMistake: (String, String) -> Unit = { _, _ -> },
     onStopSpeaking: () -> Unit,
     onPlaySparkle: () -> Unit,
     onCompleteStation: (stationIndex: Int) -> Unit,
@@ -51,6 +62,7 @@ fun DailyAdventureHomeScreen(
     val plan = remember(activeDay, childAge) { Curriculum90Days.planForDay(activeDay, childAge) }
     var activeStation by remember(activeDay, childAge) { mutableStateOf<Int?>(null) }
     var showJourneyMap by remember { mutableStateOf(false) }
+    var showNextDayReviewDialog by remember(activeDay) { mutableStateOf(false) }
 
     val screenTimeLimit = child?.screenTimeLimitMin ?: 0
     val isTimeUp = screenTimeLimit > 0 && sessionMinutesElapsed >= screenTimeLimit
@@ -60,16 +72,23 @@ fun DailyAdventureHomeScreen(
             stationIndex = activeStation!!,
             plan = plan,
             language = language,
+            letterSequenceState = letterSequenceState,
             onSpeak = onSpeak,
+            onSpeakLetterSequence3x = onSpeakLetterSequence3x,
+            onStopLetterSequence = onStopLetterSequence,
+            onSpeakPraise = onSpeakPraise,
+            onRecordMistake = onRecordMistake,
             onStopSpeaking = onStopSpeaking,
             onPlaySparkle = onPlaySparkle,
             onStationCompleted = { idx ->
                 onStopSpeaking()
+                onStopLetterSequence()
                 onCompleteStation(idx)
                 activeStation = null
             },
             onExit = {
                 onStopSpeaking()
+                onStopLetterSequence()
                 activeStation = null
             },
             modifier = modifier
@@ -89,6 +108,23 @@ fun DailyAdventureHomeScreen(
                 onOpenDayOnMap(day)
             },
             onDismiss = { showJourneyMap = false }
+        )
+    }
+
+    if (showNextDayReviewDialog) {
+        NextDayReviewGateDialog(
+            activeDay = activeDay,
+            childAge = childAge,
+            recentMistakes = recentMistakes,
+            language = language,
+            onSpeak = onSpeak,
+            onSpeakPraise = onSpeakPraise,
+            onPlaySparkle = onPlaySparkle,
+            onPassed = {
+                showNextDayReviewDialog = false
+                onAdvanceToNextDay()
+            },
+            onDismiss = { showNextDayReviewDialog = false }
         )
     }
 
@@ -122,6 +158,12 @@ fun DailyAdventureHomeScreen(
                 language.pick("التلوين الإبداعي بلونين+", "Creative Coloring (2+ Colors)"),
                 language.pick("ارسم ٥ لمسات بلونين مختلفين", "Paint 5 strokes with 2+ colors"),
                 Icons.Rounded.Palette
+            )
+        } else if (plan.dayNumber % 3 == 0) {
+            Triple(
+                language.pick("لعبة ثعبان الحروف", "Letter Snake Adventure"),
+                language.pick("وجّه الثعبان لأكل حروف الكلمة بالترتيب", "Eat the target letters in exact order"),
+                Icons.Rounded.AltRoute
             )
         } else {
             Triple(
@@ -463,12 +505,12 @@ fun DailyAdventureHomeScreen(
                             if (!isDay90Graduated) {
                                 ChunkyButton(
                                     text = language.pick(
-                                        "ابدأ اليوم ${activeDay + 1} الآن!",
-                                        "Start Day ${activeDay + 1}!"
+                                        "مراجعة سريعة وبدء اليوم ${activeDay + 1}!",
+                                        "Quick Review & Start Day ${activeDay + 1}!"
                                     ),
                                     onClick = {
                                         onPlaySparkle()
-                                        onAdvanceToNextDay()
+                                        showNextDayReviewDialog = true
                                     },
                                     containerColor = NoorMeadow,
                                     lipColor = NoorMeadowDark,
@@ -741,3 +783,183 @@ private fun StationPathNode(
         }
     }
 }
+
+private data class ReviewPromptItem(
+    val word: DailyWordItem,
+    val decoy: DailyWordItem,
+    val fromMistakeHintAr: String? = null
+)
+
+@Composable
+private fun NextDayReviewGateDialog(
+    activeDay: Int,
+    childAge: Int,
+    recentMistakes: List<QuizMistakeEntity>,
+    language: AppLanguage,
+    onSpeak: (String, Boolean) -> Unit,
+    onSpeakPraise: () -> Unit,
+    onPlaySparkle: () -> Unit,
+    onPassed: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val reviewItems = remember(activeDay, childAge, recentMistakes) {
+        val todayPlan = Curriculum90Days.planForDay(activeDay, childAge)
+        val prevPlan = Curriculum90Days.planForDay((activeDay - 1).coerceAtLeast(1), childAge)
+        val allRecentWords = (todayPlan.words + prevPlan.words).distinctBy { it.wordAr }
+
+        val mistakeWords = recentMistakes.mapNotNull { m ->
+            allRecentWords.find { w ->
+                m.promptSummary.contains(w.wordAr) || m.promptSummary.contains(w.wordEn, ignoreCase = true)
+            }?.let { it to m.promptSummary }
+        }
+
+        val combined = buildList {
+            mistakeWords.forEach { (word, topic) ->
+                val decoy = allRecentWords.firstOrNull { it.wordAr != word.wordAr } ?: todayPlan.words.first()
+                add(ReviewPromptItem(word, decoy, topic))
+            }
+            allRecentWords.forEach { word ->
+                if (size < 3 && none { it.word.wordAr == word.wordAr }) {
+                    val decoy = allRecentWords.firstOrNull { it.wordAr != word.wordAr } ?: word
+                    add(ReviewPromptItem(word, decoy, null))
+                }
+            }
+        }
+        combined.take(3)
+    }
+
+    var currentIdx by remember { mutableIntStateOf(0) }
+    var wrongHint by remember(currentIdx) { mutableStateOf("") }
+    val item = reviewItems[currentIdx.coerceIn(0, reviewItems.lastIndex)]
+    val options = remember(currentIdx, item, language) {
+        val targetFirst = ((activeDay + currentIdx) % 2 == 0)
+        val targetPair = item.word to true
+        val decoyPair = item.decoy to false
+        if (item.word.wordAr == item.decoy.wordAr) {
+            listOf(targetPair)
+        } else if (targetFirst) {
+            listOf(targetPair, decoyPair)
+        } else {
+            listOf(decoyPair, targetPair)
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            color = NoorCreamBg,
+            shape = RoundedCornerShape(30.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 560.dp)
+                .testTag("next_day_review_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(color = NoorSoftLavender, shape = CircleShape) {
+                        Text(
+                            text = language.pick(
+                                "مراجعة سريعة (\u200E${currentIdx + 1}/${reviewItems.size}\u200E)",
+                                "Quick Review (\u200E${currentIdx + 1}/${reviewItems.size}\u200E)"
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NoorLavenderDark,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = language.pick("إغلاق", "Close"), tint = NoorInkMuted)
+                    }
+                }
+
+                if (item.fromMistakeHintAr != null) {
+                    Surface(color = NoorSoftPeach, shape = CircleShape) {
+                        Text(
+                            text = language.pick("نُراجع نقطة أخطأنا فيها سابقاً!", "Reviewing a tricky spot from earlier!"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NoorCoralDark,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = language.pick(
+                        "قبل بدء اليوم ${activeDay + 1}: ما هذه الصورة الجديدة؟",
+                        "Before Day ${activeDay + 1}: What is this alternate photo?"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoorInk,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+
+                RealWordPhoto(
+                    keyOrCode = item.word.wordAr,
+                    contentDescription = language.pick(item.word.wordAr, item.word.wordEn),
+                    fallbackCode = item.word.artCode,
+                    useAlternate = true,
+                    cornerRadius = 22.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(172.dp)
+                )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    options.forEachIndexed { idx, (optWord, isCorrect) ->
+                        ChunkyButton(
+                            text = language.pick(optWord.wordAr, optWord.wordEn),
+                            onClick = {
+                                if (isCorrect) {
+                                    wrongHint = ""
+                                    onPlaySparkle()
+                                    if (currentIdx < reviewItems.lastIndex) {
+                                        currentIdx++
+                                        onSpeak(language.pick("أحسنت يا بطل!", "Great job!"), language.isArabic)
+                                    } else {
+                                        onSpeakPraise()
+                                        onPassed()
+                                    }
+                                } else {
+                                    wrongHint = language.pick("ركّز في الصورة الجديدة وحاول ثانية!", "Look closely and try again!")
+                                    onSpeak(wrongHint, language.isArabic)
+                                }
+                            },
+                            containerColor = if (idx == 0) NoorTeal else NoorCoral,
+                            lipColor = if (idx == 0) NoorTealDark else NoorCoralDark,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 56.dp)
+                                .testTag("review_gate_option_$idx")
+                        )
+                    }
+                }
+
+                if (wrongHint.isNotBlank()) {
+                    Text(
+                        text = wrongHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoorCoralDark,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
