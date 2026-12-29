@@ -46,9 +46,10 @@ fun DailyAdventureHomeScreen(
     modifier: Modifier = Modifier
 ) {
     val activeDay = (child?.currentDay ?: 1).coerceIn(1, Curriculum90Days.TOTAL_DAYS)
+    val childAge = child?.age ?: 6
     val highestDayCompleted = (child?.highestDayCompleted ?: 0).coerceIn(0, Curriculum90Days.TOTAL_DAYS)
-    val plan = remember(activeDay) { Curriculum90Days.planForDay(activeDay) }
-    var activeStation by remember(activeDay) { mutableStateOf<Int?>(null) }
+    val plan = remember(activeDay, childAge) { Curriculum90Days.planForDay(activeDay, childAge) }
+    var activeStation by remember(activeDay, childAge) { mutableStateOf<Int?>(null) }
     var showJourneyMap by remember { mutableStateOf(false) }
 
     val screenTimeLimit = child?.screenTimeLimitMin ?: 0
@@ -79,6 +80,7 @@ fun DailyAdventureHomeScreen(
     if (showJourneyMap) {
         JourneyMap90Dialog(
             activeDay = activeDay,
+            childAge = childAge,
             highestDayCompleted = highestDayCompleted,
             language = language,
             onSelectDay = { day ->
@@ -106,13 +108,13 @@ fun DailyAdventureHomeScreen(
             Icons.Rounded.ImageSearch
         ),
         Triple(
-            language.pick("القصة التفاعلية وقرار البطل", "Story & Hero Decision"),
-            language.pick("اقرأ المشاهد واتخذ القرار الصحيح", "Explore scenes & make the wise choice"),
-            Icons.Rounded.AutoStories
+            language.pick("فيديو القصة واختبار الفهم", "Story Video & Mastery Quiz"),
+            language.pick("شاهد الفيديو أو اسمع الملخص ثم أجب", "Watch or listen, then solve your age quiz"),
+            Icons.Rounded.SmartDisplay
         ),
         Triple(
-            language.pick("الأخلاق وألغاز التفكير", "Ethics & Logic Puzzle"),
-            language.pick("أجب على الموقف ثم أكمل النمط الذكي", "Solve the dilemma & logic pattern"),
+            language.pick(plan.logicChallenge.badgeAr, plan.logicChallenge.badgeEn),
+            language.pick("موقف أخلاقي + تحدّي يناسب عمرك ($childAge سنوات)", "Ethics check + age $childAge logic challenge"),
             Icons.Rounded.Psychology
         ),
         if (plan.useColoringStation) {
@@ -266,9 +268,18 @@ fun DailyAdventureHomeScreen(
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    text = language.pick(plan.month.titleAr, plan.month.titleEn),
+                                    text = language.pick(
+                                        "${plan.ageTier.titleAr} • عمر $childAge سنوات",
+                                        "${plan.ageTier.titleEn} • Age $childAge"
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White.copy(alpha = 0.95f),
+                                    color = NoorGold,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = language.pick(plan.month.titleAr, plan.month.titleEn),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White.copy(alpha = 0.94f),
                                     fontWeight = FontWeight.Bold
                                 )
                             }

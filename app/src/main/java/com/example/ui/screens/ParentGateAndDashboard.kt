@@ -1052,30 +1052,57 @@ private fun AddChildDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                val previewTier = remember(age) { com.example.data.AgeTier.forAge(age) }
                 Text(
                     text = language.pick("العمر: $age سنوات", "Age: $age years"),
                     style = MaterialTheme.typography.titleMedium,
-                    color = NoorInk
+                    color = NoorInk,
+                    fontWeight = FontWeight.Bold
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (4..8).forEach { value ->
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                ) {
+                    items((3..10).toList()) { value ->
                         Surface(
                             onClick = { age = value },
                             shape = CircleShape,
-                            color = if (age == value) NoorCoral else NoorSoftPeach,
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                            color = if (age == value) previewTier.accent else NoorSoftPeach,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("add_child_age_$value")
                         ) {
                             Box(
-                                modifier = Modifier.size(40.dp),
+                                modifier = Modifier.size(44.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = value.toString(),
                                     color = if (age == value) Color.White else NoorInk,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             }
                         }
+                    }
+                }
+                Surface(
+                    color = previewTier.accent.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = language.pick(previewTier.titleAr, previewTier.titleEn),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = previewTier.accent,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = language.pick(previewTier.descAr, previewTier.descEn),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NoorInk
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

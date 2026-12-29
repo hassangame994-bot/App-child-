@@ -250,6 +250,7 @@ private fun NoorKidsApp(
                                         )
                                         WorldDestination.PROPHETS -> ProphetStoriesScreen(
                                             language = lang,
+                                            childAge = uiState.activeChild?.age ?: 6,
                                             onSpeak = viewModel::speak,
                                             onStopSpeaking = viewModel::stopSpeaking,
                                             onReward = {
@@ -324,7 +325,7 @@ private fun NoorKidsApp(
                                             onBack = closeSubScreens
                                         )
                                         WorldDestination.STORIES -> SimpleBackWrapper(
-                                            title = lang.pick("القصص المتحركة", "Animated Stories"),
+                                            title = lang.pick("مكتبة فيديوهات القصص", "Video Story Library"),
                                             onBack = closeSubScreens
                                         ) {
                                             StoriesScreen(
@@ -337,6 +338,7 @@ private fun NoorKidsApp(
                                                 aiStories = aiStories,
                                                 aiStoryGenState = aiStoryGenState,
                                                 childName = uiState.activeChild?.name ?: lang.pick("بطل", "Hero"),
+                                                childAge = uiState.activeChild?.age ?: 6,
                                                 onSelectVoice = viewModel::selectStoryVoice,
                                                 onSpeakStoryExpressive = viewModel::speakStoryExpressive,
                                                 onGenerateAiStory = viewModel::generateNewAiStory,

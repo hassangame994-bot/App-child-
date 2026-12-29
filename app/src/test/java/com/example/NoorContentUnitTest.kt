@@ -68,27 +68,65 @@ class NoorContentUnitTest {
     }
 
     @Test
-    fun curriculum90DaysIsCompleteAndNonEmpty() {
+    fun curriculum90DaysIsCompleteAndAgeDifferentiated() {
         assertEquals(90, com.example.data.Curriculum90Days.TOTAL_DAYS)
-        val allDays = com.example.data.Curriculum90Days.allDays
-        assertEquals(90, allDays.size)
-        val storyIds = CurriculumContent.stories.map { it.id }.toSet()
+        val validStoryIds = com.example.data.VideoStoriesCatalog.allStories.map { it.id }.toSet()
 
-        allDays.forEach { plan ->
-            assertEquals(3, plan.words.size)
-            assertTrue("matchTargetIndex out of bounds on day ${plan.dayNumber}", plan.matchTargetIndex in plan.words.indices)
-            assertTrue("Unknown storyId ${plan.storyId} on day ${plan.dayNumber}", plan.storyId in storyIds)
-            assertTrue("Invalid mini-lesson quiz index on day ${plan.dayNumber}", plan.miniLesson.correctIndex in plan.miniLesson.optionsAr.indices)
-            assertTrue("Invalid situation index on day ${plan.dayNumber}", plan.situationIndex in IslamicContent.yesNoSituations.indices)
-            assertTrue("Invalid pattern index on day ${plan.dayNumber}", plan.patternIndex in CurriculumContent.patternRounds.indices)
-            assertTrue("Invalid coloring index on day ${plan.dayNumber}", plan.coloringIndex in com.example.data.MujtahidContent.coloringTemplates.indices)
-            assertTrue("Invalid nasheed index on day ${plan.dayNumber}", plan.nasheedIndex in com.example.data.MujtahidContent.voiceNasheeds.indices)
+        listOf(4, 6, 8, 9).forEach { age ->
+            val allDays = com.example.data.Curriculum90Days.allDaysForAge(age)
+            assertEquals(90, allDays.size)
+            assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_1 })
+            assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_2 })
+            assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_3 })
+
+            allDays.forEach { plan ->
+                assertEquals(3, plan.words.size)
+                assertTrue(plan.matchTargetIndex in plan.words.indices)
+                assertTrue("Unknown video storyId ${plan.storyId}", plan.storyId in validStoryIds)
+                assertTrue(plan.miniLesson.correctIndex in plan.miniLesson.optionsAr.indices)
+                assertTrue(plan.situationIndex in IslamicContent.yesNoSituations.indices)
+                assertTrue(plan.logicChallenge.correctIndex in plan.logicChallenge.options.indices)
+                assertTrue(plan.coloringIndex in com.example.data.MujtahidContent.coloringTemplates.indices)
+                assertTrue(plan.nasheedIndex in com.example.data.MujtahidContent.voiceNasheeds.indices)
+            }
         }
 
-        // Verify all 3 thematic months are covered across the 90 days
-        assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_1 })
-        assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_2 })
-        assertEquals(30, allDays.count { it.month == com.example.data.CurriculumMonth.MONTH_3 })
+        // Verify a 4-year-old and a 9-year-old get genuinely different tiers and difficulty!
+        val day4yo = com.example.data.Curriculum90Days.planForDay(6, childAge = 4)
+        val day9yo = com.example.data.Curriculum90Days.planForDay(6, childAge = 9)
+        assertEquals(com.example.data.AgeTier.TINY, day4yo.ageTier)
+        assertEquals(com.example.data.AgeTier.CHAMPION, day9yo.ageTier)
+        assertEquals(2, day4yo.logicChallenge.options.size)
+        assertEquals(4, day9yo.logicChallenge.options.size)
+        assertTrue(day4yo.miniLesson.optionsAr.size == 2)
+    }
+
+    @Test
+    fun videoStoriesAndAll22ProphetsHaveValidLinksAndQuizzes() {
+        val moral = com.example.data.VideoStoriesCatalog.moralAndKidsStories30
+        val prophets = com.example.data.ProphetVideoStories.allProphets22
+        assertTrue("Expected at least 30 kids stories, got ${moral.size}", moral.size >= 30)
+        assertEquals("Expected all 22 major Prophets", 22, prophets.size)
+
+        val ytRegex = Regex("^[A-Za-z0-9_-]{11}$")
+        com.example.data.VideoStoriesCatalog.allStories.forEach { story ->
+            if (story.youtubeVideoId != null) {
+                assertTrue("Invalid YouTube ID ${story.youtubeVideoId} in ${story.id}", ytRegex.matches(story.youtubeVideoId))
+                assertTrue(story.thumbnailUrl!!.contains(story.youtubeVideoId))
+            }
+            assertTrue("Missing search query for ${story.id}", story.youtubeSearchQuery.isNotBlank())
+            assertTrue("Summary too short for ${story.id}", story.summaryAr.length >= 40)
+            assertEquals("Story ${story.id} must have 3 tiered quizzes", 3, story.quizzes.size)
+            story.quizzes.forEach { q ->
+                assertTrue(q.correctIndex in q.optionsAr.indices)
+                assertTrue(q.correctIndex in q.optionsEn.indices)
+            }
+            // Age-scaled quizzes: 4yo gets 1 gentle 2-option quiz, 9yo gets all 3!
+            assertEquals(1, story.quizzesForAge(4).size)
+            assertEquals(2, story.quizzesForAge(4).first().optionsAr.size)
+            assertEquals(2, story.quizzesForAge(6).size)
+            assertEquals(3, story.quizzesForAge(9).size)
+        }
     }
 
     @Test

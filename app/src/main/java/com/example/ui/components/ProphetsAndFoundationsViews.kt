@@ -283,21 +283,27 @@ fun ProphetStoriesScreen(
     onSpeak: (String, Boolean) -> Unit,
     onStopSpeaking: () -> Unit,
     onReward: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    childAge: Int = 6
 ) {
     BackHandler {
         onStopSpeaking()
         onBack()
     }
 
-    var activeStory by remember { mutableStateOf<ProphetStory?>(null) }
+    var activeStory by remember { mutableStateOf<com.example.data.VideoStoryItem?>(null) }
+    var completedIds by remember { mutableStateOf(setOf<String>()) }
 
     if (activeStory != null) {
-        ProphetStoryReader(
+        com.example.ui.screens.VideoStoryDetailScreen(
             story = activeStory!!,
+            childAge = childAge,
             language = language,
             onSpeak = onSpeak,
-            onFinished = {
+            onStopSpeaking = onStopSpeaking,
+            onPlaySparkle = {},
+            onCompleted = {
+                completedIds = completedIds + activeStory!!.id
                 onStopSpeaking()
                 onReward()
                 activeStory = null
@@ -328,7 +334,7 @@ fun ProphetStoriesScreen(
                 IconButton(onClick = onBack) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(NoorWarmSurface),
                         contentAlignment = Alignment.Center
@@ -338,13 +344,13 @@ fun ProphetStoriesScreen(
                 }
                 Column {
                     Text(
-                        text = language.pick("قصص الأنبياء للأطفال", "Stories of the Prophets"),
-                        style = MaterialTheme.typography.headlineMedium,
+                        text = language.pick("قصص الأنبياء الكاملة (${com.example.data.ProphetVideoStories.allProphets22.size})", "All Prophets Video Stories (${com.example.data.ProphetVideoStories.allProphets22.size})"),
+                        style = MaterialTheme.typography.headlineSmall,
                         color = NoorInk,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = language.pick("حكايات مصوّرة بصوت دافئ وتحدٍ بسيط", "Illustrated narrated tales with gentle quizzes"),
+                        text = language.pick("من آدم إلى محمد ﷺ — فيديوهات كرتون واختبارات لعمر $childAge سنوات", "Adam to Muhammad ﷺ — cartoon videos & quizzes for age $childAge"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = NoorInkMuted
                     )
@@ -352,58 +358,13 @@ fun ProphetStoriesScreen(
             }
         }
 
-        items(MujtahidContent.prophetStories, key = { it.id }) { story ->
-            val coverKey = when (story.id) {
-                "p_nuh" -> "ark"
-                "p_ibrahim" -> "sky"
-                "p_yunus" -> "ocean"
-                "p_adam" -> "olive"
-                else -> "oasis"
-            }
-            BouncyCard(
-                containerColor = NoorWarmSurface,
-                lipColor = story.accent.copy(alpha = 0.45f),
-                cornerRadius = 26.dp,
-                lipHeight = 5.dp,
-                onClick = { activeStory = story },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 86.dp, height = 70.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                    ) {
-                        MultiSceneStoryStage(
-                            storyId = story.id,
-                            pageIndex = 0,
-                            explicitSceneKey = coverKey,
-                            isNarrating = false,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = language.pick(story.nameAr, story.nameEn),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = NoorInk,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = language.pick(story.subtitleAr, story.subtitleEn),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NoorInkMuted
-                        )
-                    }
-                    Icon(Icons.Rounded.PlayCircleFilled, contentDescription = null, tint = story.accent, modifier = Modifier.size(38.dp))
-                }
-            }
+        items(com.example.data.ProphetVideoStories.allProphets22, key = { it.id }) { story ->
+            com.example.ui.screens.VideoStoryCard(
+                story = story,
+                isDone = story.id in completedIds,
+                language = language,
+                onClick = { activeStory = story }
+            )
         }
     }
 }
