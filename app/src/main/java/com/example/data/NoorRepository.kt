@@ -1,0 +1,272 @@
+package com.example.data
+
+import android.content.Context
+import com.example.data.local.*
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+
+class NoorRepository(context: Context) {
+
+    private val dao = NoorDatabase.getInstance(context).noorDao()
+    val packManager = OfflinePackManager(context)
+
+    val children: Flow<List<ChildProfileEntity>> = dao.observeChildren()
+    val events: Flow<List<ProgressEventEntity>> = dao.observeAllEvents()
+    val pendingSyncCount: Flow<Int> = dao.observePendingSyncCount()
+    val missions: Flow<List<DailyMissionEntity>> = dao.observeMissions()
+    val offlinePacks: Flow<List<OfflinePackEntity>> = dao.observeOfflinePacks()
+    val settings: Flow<ParentSettingsEntity?> = dao.observeSettings()
+
+    suspend fun ensureSeeded() {
+        val existingChildren = dao.getChildrenOnce()
+        var defaultChildId = existingChildren.firstOrNull()?.id ?: 0
+
+        if (existingChildren.isEmpty()) {
+            val omarId = dao.insertChild(
+                ChildProfileEntity(
+                    name = "عمر",
+                    age = 6,
+                    avatarEmoji = "🦁",
+                    avatarColorHex = 0xFFFF6B4AL,
+                    stars = 42,
+                    xp = 135,
+                    streakDays = 4,
+                    lessonsCompleted = 7,
+                    storiesCompleted = 2,
+                    gamesPlayed = 5
+                )
+            ).toInt()
+            dao.insertChild(
+                ChildProfileEntity(
+                    name = "سلمى",
+                    age = 5,
+                    avatarEmoji = "🐰",
+                    avatarColorHex = 0xFF7C5CFCL,
+                    stars = 28,
+                    xp = 82,
+                    streakDays = 3,
+                    lessonsCompleted = 5,
+                    storiesCompleted = 1,
+                    gamesPlayed = 3
+                )
+            )
+            defaultChildId = omarId
+
+            // Seed a few initial progress events so parent analytics chart looks alive immediately
+            val now = System.currentTimeMillis()
+            val day = 86_400_000L
+            val seedEvents = listOf(
+                ProgressEventEntity(UUID.randomUUID().toString(), omarId, "letters", 5, 20, true, now - day * 5),
+                ProgressEventEntity(UUID.randomUUID().toString(), omarId, "math", 5, 25, true, now - day * 4),
+                ProgressEventEntity(UUID.randomUUID().toString(), omarId, "stories", 8, 30, true, now - day * 3),
+                ProgressEventEntity(UUID.randomUUID().toString(), omarId, "science", 6, 20, true, now - day * 2),
+                ProgressEventEntity(UUID.randomUUID().toString(), omarId, "values", 8, 25, true, now - day * 1),
+                ProgressEventEntity(UUID.randomUUID().toString(), omarId, "games", 10, 15, true, now)
+            )
+            seedEvents.forEach { dao.insertProgressEvent(it) }
+        }
+
+        if (dao.getSettingsOnce() == null) {
+            dao.saveSettings(
+                ParentSettingsEntity(
+                    id = 1,
+                    languageCode = "ar",
+                    soundEnabled = true,
+                    activeChildId = defaultChildId
+                )
+            )
+        }
+
+        if (dao.getMissionsOnce().isEmpty()) {
+            dao.insertMissions(
+                listOf(
+                    DailyMissionEntity(
+                        missionId = "mission_lessons",
+                        titleAr = "أكمل نشاطين تعليميين",
+                        titleEn = "Finish 2 learning activities",
+                        emoji = "📚",
+                        targetCount = 2,
+                        currentCount = 0,
+                        rewardStars = 10,
+                        category = "lesson"
+                    ),
+                    DailyMissionEntity(
+                        missionId = "mission_story",
+                        titleAr = "اقرأ قصة تفاعلية",
+                        titleEn = "Read 1 interactive story",
+                        emoji = "📖",
+                        targetCount = 1,
+                        currentCount = 0,
+                        rewardStars = 12,
+                        category = "story"
+                    ),
+                    DailyMissionEntity(
+                        missionId = "mission_game",
+                        titleAr = "العب لعبة ذكاء واحدة",
+                        titleEn = "Play 1 brain game",
+                        emoji = "🎮",
+                        targetCount = 1,
+                        currentCount = 0,
+                        rewardStars = 8,
+                        category = "game"
+                    )
+                )
+            )
+        }
+
+        if (dao.getOfflinePacksOnce().isEmpty()) {
+            dao.insertOfflinePacks(
+                listOf(
+                    OfflinePackEntity(
+                        packId = "pack_letters",
+                        titleAr = "حزمة الحروف والكلمات (عربي + إنجليزي)",
+                        titleEn = "Letters & Words Pack (AR + EN)",
+                        emoji = "🔤",
+                        version = 1,
+                        latestVersion = 2,
+                        isDownloaded = false,
+                        estimatedBytes = 68_400L
+                    ),
+                    OfflinePackEntity(
+                        packId = "pack_stories",
+                        titleAr = "حزمة القصص المصوّرة التفاعلية",
+                        titleEn = "Interactive Storybook Pack",
+                        emoji = "📖",
+                        version = 1,
+                        latestVersion = 1,
+                        isDownloaded = false,
+                        estimatedBytes = 142_800L
+                    ),
+                    OfflinePackEntity(
+                        packId = "pack_stem",
+                        titleAr = "حزمة الرياضيات والعلوم والطبيعة",
+                        titleEn = "Math, Science & Nature Pack",
+                        emoji = "🚀",
+                        version = 1,
+                        latestVersion = 2,
+                        isDownloaded = false,
+                        estimatedBytes = 94_200L
+                    )
+                )
+            )
+        }
+    }
+
+    suspend fun saveSettings(settings: ParentSettingsEntity) {
+        dao.saveSettings(settings)
+    }
+
+    suspend fun addChild(name: String, age: Int, emoji: String, colorHex: Long): Int {
+        val newId = dao.insertChild(
+            ChildProfileEntity(
+                name = name.trim(),
+                age = age.coerceIn(4, 8),
+                avatarEmoji = emoji,
+                avatarColorHex = colorHex,
+                stars = 5,
+                xp = 10,
+                streakDays = 1
+            )
+        ).toInt()
+        val settings = dao.getSettingsOnce() ?: ParentSettingsEntity()
+        dao.saveSettings(settings.copy(activeChildId = newId))
+        return newId
+    }
+
+    suspend fun deleteChild(childId: Int) {
+        val all = dao.getChildrenOnce()
+        if (all.size <= 1) return
+        dao.deleteChild(childId)
+        val remaining = dao.getChildrenOnce().firstOrNull() ?: return
+        val settings = dao.getSettingsOnce() ?: ParentSettingsEntity()
+        if (settings.activeChildId == childId) {
+            dao.saveSettings(settings.copy(activeChildId = remaining.id))
+        }
+    }
+
+    suspend fun recordActivity(
+        childId: Int,
+        subjectId: String,
+        starsEarned: Int,
+        xpEarned: Int,
+        missionCategory: String
+    ) {
+        val eventId = UUID.randomUUID().toString()
+        // Save locally as unsynced first to demonstrate safe offline queueing
+        dao.insertProgressEvent(
+            ProgressEventEntity(
+                eventId = eventId,
+                childId = childId,
+                subjectId = subjectId,
+                starsEarned = starsEarned,
+                xpEarned = xpEarned,
+                isSynced = false
+            )
+        )
+
+        val child = dao.getChildById(childId) ?: return
+        val updated = child.copy(
+            stars = child.stars + starsEarned,
+            xp = child.xp + xpEarned,
+            lessonsCompleted = if (missionCategory == "lesson") child.lessonsCompleted + 1 else child.lessonsCompleted,
+            storiesCompleted = if (missionCategory == "story") child.storiesCompleted + 1 else child.storiesCompleted,
+            gamesPlayed = if (missionCategory == "game") child.gamesPlayed + 1 else child.gamesPlayed
+        )
+        dao.updateChild(updated)
+
+        val missions = dao.getMissionsOnce()
+        missions.filter { it.category == missionCategory && !it.isClaimed }.forEach { m ->
+            if (m.currentCount < m.targetCount) {
+                dao.updateMission(m.copy(currentCount = m.currentCount + 1))
+            }
+        }
+    }
+
+    suspend fun claimMission(mission: DailyMissionEntity, childId: Int) {
+        if (mission.isClaimed || mission.currentCount < mission.targetCount) return
+        dao.updateMission(mission.copy(isClaimed = true))
+        val child = dao.getChildById(childId) ?: return
+        dao.updateChild(child.copy(stars = child.stars + mission.rewardStars, xp = child.xp + 25))
+    }
+
+    suspend fun syncPendingEvents(): Int {
+        return dao.markAllEventsSynced()
+    }
+
+    suspend fun downloadOrUpdatePack(pack: OfflinePackEntity) {
+        val payload = buildString {
+            append("{\"packId\":\"${pack.packId}\",\"version\":${pack.latestVersion},\"encrypted\":true,\"items\":[")
+            repeat(60) { idx ->
+                if (idx > 0) append(',')
+                append("{\"id\":\"${pack.packId}_$idx\",\"title\":\"Noor Lesson $idx\",\"body\":\"Interactive bilingual learning content sealed locally for offline use.\"}")
+            }
+            append("]}")
+        }
+        val writtenBytes = packManager.downloadPack(pack.packId, pack.latestVersion, payload)
+        dao.updateOfflinePack(
+            pack.copy(
+                version = pack.latestVersion,
+                isDownloaded = true,
+                sizeBytes = writtenBytes,
+                lastUpdated = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun removeOfflinePack(pack: OfflinePackEntity) {
+        packManager.deletePack(pack.packId)
+        dao.updateOfflinePack(
+            pack.copy(
+                isDownloaded = false,
+                sizeBytes = 0L
+            )
+        )
+    }
+
+    suspend fun clearAllOfflinePacks() {
+        packManager.deleteAllPacks()
+        dao.getOfflinePacksOnce().forEach { pack ->
+            dao.updateOfflinePack(pack.copy(isDownloaded = false, sizeBytes = 0L))
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Noor Kids",
+  "description": "Bilingual Arabic & English interactive educational app for children ages 4–8 with learning worlds, animated stories, games, rewards, offline packs, and a parental dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

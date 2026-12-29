@@ -1,0 +1,1037 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.example.data.CurriculumContent
+import com.example.data.local.ChildProfileEntity
+import com.example.data.local.OfflinePackEntity
+import com.example.data.local.ParentSettingsEntity
+import com.example.model.AppLanguage
+import com.example.model.SubjectId
+import com.example.model.pick
+import com.example.ui.NoorUiState
+import com.example.ui.components.BouncyCard
+import com.example.ui.components.ChunkyButton
+import com.example.ui.theme.*
+import kotlin.random.Random
+
+@Composable
+fun ParentalGateDialog(
+    language: AppLanguage,
+    onDismiss: () -> Unit,
+    onUnlocked: () -> Unit
+) {
+    val challenge = remember {
+        val pairs = listOf(
+            Triple("سبعة + ثمانية", "Seven + Eight", 15),
+            Triple("ستة + تسعة", "Six + Nine", 15),
+            Triple("ثمانية + أربعة", "Eight + Four", 12),
+            Triple("تسعة + سبعة", "Nine + Seven", 16),
+            Triple("خمسة + تسعة", "Five + Nine", 14)
+        )
+        pairs[Random.nextInt(pairs.size)]
+    }
+    var input by remember { mutableStateOf("") }
+    var showError by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        BouncyCard(
+            containerColor = NoorWarmSurface,
+            lipColor = NoorLavender.copy(alpha = 0.5f),
+            cornerRadius = 28.dp,
+            lipHeight = 6.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(NoorSoftLavender),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = NoorLavender,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+                Text(
+                    text = language.pick("بوابة ولي الأمر", "Parental Gate"),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = NoorInk
+                )
+                Text(
+                    text = language.pick(
+                        "للكبار فقط: كم يساوي ${challenge.first}؟",
+                        "Grown-ups only: What is ${challenge.second}?"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoorInkMuted,
+                    textAlign = TextAlign.Center
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it.filter { ch -> ch.isDigit() }
+                        showError = false
+                    },
+                    singleLine = true,
+                    placeholder = { Text(language.pick("اكتب الرقم هنا", "Enter number")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = showError,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("parent_gate_input")
+                )
+                if (showError) {
+                    Text(
+                        text = language.pick(
+                            "الإجابة غير صحيحة، حاول مرة أخرى",
+                            "Incorrect answer, please try again"
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NoorRose
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text(language.pick("إلغاء", "Cancel"), color = NoorInkMuted)
+                    }
+                    ChunkyButton(
+                        text = language.pick("دخول", "Unlock"),
+                        onClick = {
+                            val normalized = input.trim().map { ch ->
+                                when (ch) {
+                                    in '٠'..'٩' -> '0' + (ch - '٠')
+                                    else -> ch
+                                }
+                            }.joinToString("")
+                            if (normalized.toIntOrNull() == challenge.third) {
+                                onUnlocked()
+                            } else {
+                                showError = true
+                            }
+                        },
+                        containerColor = NoorLavender,
+                        lipColor = NoorLavenderDark,
+                        modifier = Modifier
+                            .weight(1.3f)
+                            .testTag("parent_gate_submit")
+                    )
+                }
+            }
+        }
+    }
+}
+
+private enum class ParentSection(val labelAr: String, val labelEn: String) {
+    PROGRESS("التقدم", "Progress"),
+    CHILDREN("الأطفال", "Children"),
+    OFFLINE("أوفلاين", "Offline"),
+    ALERTS("الإشعارات", "Alerts")
+}
+
+@Composable
+fun ParentDashboardScreen(
+    uiState: NoorUiState,
+    formatBytes: (Long) -> String,
+    onSelectChild: (Int) -> Unit,
+    onAddChild: (String, Int, String, Long) -> Unit,
+    onDeleteChild: (Int) -> Unit,
+    onUpdateSettings: ((ParentSettingsEntity) -> ParentSettingsEntity) -> Unit,
+    onDownloadPack: (OfflinePackEntity) -> Unit,
+    onDeletePack: (OfflinePackEntity) -> Unit,
+    onDeleteAllPacks: () -> Unit,
+    onSyncNow: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BackHandler { onBack() }
+
+    val lang = uiState.language
+    var section by remember { mutableStateOf(ParentSection.PROGRESS) }
+    var showAddChildDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .widthIn(max = 720.dp)
+            .padding(horizontal = 16.dp)
+    ) {
+        // Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("parent_dashboard_back")) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(NoorWarmSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = NoorInk)
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = lang.pick("لوحة تحكم ولي الأمر", "Parent Dashboard"),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = NoorInk
+                )
+                Text(
+                    text = lang.pick("متابعة التقدم، الحسابات، التحميل أوفلاين والتنبيهات", "Progress, kids, offline packs & alerts"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = NoorInkMuted
+                )
+            }
+            Surface(color = NoorSoftLavender, shape = CircleShape) {
+                Icon(
+                    imageVector = Icons.Rounded.VerifiedUser,
+                    contentDescription = null,
+                    tint = NoorLavender,
+                    modifier = Modifier
+                        .padding(8.dp)
+                        .size(20.dp)
+                )
+            }
+        }
+
+        // Section chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ParentSection.entries.forEach { tab ->
+                val selected = tab == section
+                Surface(
+                    onClick = { section = tab },
+                    color = if (selected) NoorLavender else NoorWarmSurface,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, if (selected) NoorLavender else NoorOutline, RoundedCornerShape(16.dp))
+                        .testTag("parent_tab_${tab.name.lowercase()}")
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Text(
+                            text = lang.pick(tab.labelAr, tab.labelEn),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) Color.White else NoorInk,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Sync toast banner
+        AnimatedVisibility(visible = uiState.syncToastAr != null) {
+            Surface(
+                color = NoorSoftMint,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = NoorTealDark)
+                    Text(
+                        text = lang.pick(uiState.syncToastAr ?: "", uiState.syncToastEn ?: ""),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NoorTealDark
+                    )
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            when (section) {
+                ParentSection.PROGRESS -> {
+                    item {
+                        ParentProgressOverview(uiState = uiState, language = lang)
+                    }
+                }
+                ParentSection.CHILDREN -> {
+                    item {
+                        ChunkyButton(
+                            text = lang.pick("+ إضافة ملف طفل جديد", "+ Add Child Profile"),
+                            onClick = { showAddChildDialog = true },
+                            containerColor = NoorCoral,
+                            lipColor = NoorCoralDark,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("add_child_button")
+                        )
+                    }
+                    items(uiState.children, key = { it.id }) { child ->
+                        ChildManageCard(
+                            child = child,
+                            isActive = child.id == uiState.activeChild?.id,
+                            canDelete = uiState.children.size > 1,
+                            language = lang,
+                            onSelect = { onSelectChild(child.id) },
+                            onDelete = { onDeleteChild(child.id) }
+                        )
+                    }
+                    item {
+                        PrivacyAssuranceCard(language = lang)
+                    }
+                }
+                ParentSection.OFFLINE -> {
+                    item {
+                        OfflineStorageSummaryCard(
+                            usedBytes = uiState.totalOfflineBytes,
+                            pendingSyncCount = uiState.pendingSyncCount,
+                            isSyncing = uiState.isSyncing,
+                            language = lang,
+                            formatBytes = formatBytes,
+                            onSyncNow = onSyncNow,
+                            onDeleteAll = onDeleteAllPacks
+                        )
+                    }
+                    items(uiState.offlinePacks, key = { it.packId }) { pack ->
+                        OfflinePackRow(
+                            pack = pack,
+                            isBusy = uiState.busyPackId == pack.packId,
+                            language = lang,
+                            formatBytes = formatBytes,
+                            onDownloadOrUpdate = { onDownloadPack(pack) },
+                            onDelete = { onDeletePack(pack) }
+                        )
+                    }
+                }
+                ParentSection.ALERTS -> {
+                    item {
+                        ParentNotificationsPanel(
+                            settings = uiState.settings,
+                            language = lang,
+                            onUpdate = onUpdateSettings
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddChildDialog) {
+        AddChildDialog(
+            language = lang,
+            onDismiss = { showAddChildDialog = false },
+            onCreate = { name, age, emoji, color ->
+                onAddChild(name, age, emoji, color)
+                showAddChildDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ParentProgressOverview(uiState: NoorUiState, language: AppLanguage) {
+    val child = uiState.activeChild ?: return
+    val childEvents = uiState.events.filter { it.childId == child.id }
+
+    val bars = listOf(
+        Triple(language.pick("حروف", "ABC"), childEvents.count { it.subjectId == SubjectId.LETTERS.id }, NoorCoral),
+        Triple(language.pick("رياضيات", "Math"), childEvents.count { it.subjectId == SubjectId.MATH.id }, NoorOcean),
+        Triple(language.pick("قيم", "Values"), childEvents.count { it.subjectId == SubjectId.VALUES.id }, NoorMeadow),
+        Triple(language.pick("علوم", "Sci"), childEvents.count { it.subjectId == SubjectId.SCIENCE.id }, NoorLavender),
+        Triple(language.pick("طبيعة", "Nature"), childEvents.count { it.subjectId == SubjectId.NATURE.id }, NoorTeal),
+        Triple(language.pick("قصص", "Story"), childEvents.count { it.subjectId == "stories" }, NoorGold),
+        Triple(language.pick("ألعاب", "Games"), childEvents.count { it.subjectId == "games" }, NoorRose)
+    )
+    val maxVal = (bars.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 24.dp, lipHeight = 4.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(Color(child.avatarColorHex)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = child.avatarEmoji, fontSize = 28.sp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${child.name} (${language.pick("${child.age} سنوات", "Age ${child.age}")})",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = NoorInk
+                        )
+                        Text(
+                            text = language.pick(
+                                "المستوى ${child.level} • سلسلة ${child.streakDays} أيام",
+                                "Level ${child.level} • ${child.streakDays}-day streak"
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NoorInkMuted
+                        )
+                    }
+                    Surface(color = NoorSoftLemon, shape = CircleShape) {
+                        Text(
+                            text = "⭐ ${child.stars}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NoorGoldDark,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Canvas activity bar chart
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 24.dp, lipHeight = 4.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = language.pick("نشاط الطفل حسب الأقسام", "Activity by Subject"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = NoorInk
+                )
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                ) {
+                    val slotWidth = size.width / bars.size
+                    val barWidth = slotWidth * 0.56f
+                    bars.forEachIndexed { idx, item ->
+                        val ratio = item.second.toFloat() / maxVal
+                        val barH = (size.height * 0.85f * ratio).coerceAtLeast(10f)
+                        val x = idx * slotWidth + (slotWidth - barWidth) / 2f
+                        val y = size.height - barH
+                        drawRoundRect(
+                            color = item.third,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, barH),
+                            cornerRadius = CornerRadius(12f, 12f)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    bars.forEach { item ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = item.second.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NoorInk
+                            )
+                            Text(
+                                text = item.first,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NoorInkMuted
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        PrivacyAssuranceCard(language = language)
+    }
+}
+
+@Composable
+private fun ChildManageCard(
+    child: ChildProfileEntity,
+    isActive: Boolean,
+    canDelete: Boolean,
+    language: AppLanguage,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit
+) {
+    BouncyCard(
+        containerColor = if (isActive) NoorSoftPeach else NoorWarmSurface,
+        lipColor = if (isActive) NoorCoral.copy(alpha = 0.5f) else NoorOutline,
+        cornerRadius = 22.dp,
+        lipHeight = 4.dp,
+        onClick = onSelect,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(CircleShape)
+                    .background(Color(child.avatarColorHex)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = child.avatarEmoji, fontSize = 26.sp)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = child.name, style = MaterialTheme.typography.titleMedium, color = NoorInk)
+                Text(
+                    text = language.pick(
+                        "${child.age} سنوات • ⭐ ${child.stars} • مستوى ${child.level}",
+                        "Age ${child.age} • ⭐ ${child.stars} • Lv.${child.level}"
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NoorInkMuted
+                )
+            }
+            if (isActive) {
+                Surface(color = NoorCoral, shape = CircleShape) {
+                    Text(
+                        text = language.pick("نشط", "Active"),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            if (canDelete) {
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = NoorRose)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineStorageSummaryCard(
+    usedBytes: Long,
+    pendingSyncCount: Int,
+    isSyncing: Boolean,
+    language: AppLanguage,
+    formatBytes: (Long) -> String,
+    onSyncNow: () -> Unit,
+    onDeleteAll: () -> Unit
+) {
+    BouncyCard(
+        containerColor = NoorSoftSky,
+        lipColor = NoorOcean.copy(alpha = 0.4f),
+        cornerRadius = 24.dp,
+        lipHeight = 4.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = language.pick("التخزين المحمي أوفلاين", "Protected Offline Storage"),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = NoorInk
+                    )
+                    Text(
+                        text = language.pick(
+                            "المساحة المستخدمة: ${formatBytes(usedBytes)} (ملفات محمية داخل التطبيق)",
+                            "Space used: ${formatBytes(usedBytes)} (sealed inside private storage)"
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NoorInkMuted
+                    )
+                }
+                Icon(Icons.Rounded.Lock, contentDescription = null, tint = NoorOcean)
+            }
+
+            // Sync queue indicator
+            Surface(color = NoorWarmSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = language.pick("مزامنة تقدم الطفل", "Progress Sync Queue"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NoorInk
+                        )
+                        Text(
+                            text = if (pendingSyncCount == 0) {
+                                language.pick("كل البيانات متزامنة بأمان ✅", "All records synced safely ✅")
+                            } else {
+                                language.pick("$pendingSyncCount نشاط بانتظار المزامنة", "$pendingSyncCount events queued for sync")
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NoorInkMuted
+                        )
+                    }
+                    ChunkyButton(
+                        text = if (isSyncing) "..." else language.pick("مزامنة", "Sync"),
+                        onClick = onSyncNow,
+                        enabled = !isSyncing,
+                        containerColor = NoorOcean,
+                        lipColor = NoorOceanDark
+                    )
+                }
+            }
+
+            if (usedBytes > 0L) {
+                TextButton(
+                    onClick = onDeleteAll,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = NoorRose)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(language.pick("حذف جميع التحميلات", "Delete All Downloads"), color = NoorRose)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflinePackRow(
+    pack: OfflinePackEntity,
+    isBusy: Boolean,
+    language: AppLanguage,
+    formatBytes: (Long) -> String,
+    onDownloadOrUpdate: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val hasUpdate = pack.isDownloaded && pack.version < pack.latestVersion
+    BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 22.dp, lipHeight = 4.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (pack.isDownloaded) NoorSoftMint else NoorSoftPeach),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = pack.emoji, fontSize = 24.sp)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = language.pick(pack.titleAr, pack.titleEn),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoorInk
+                )
+                Text(
+                    text = when {
+                        hasUpdate -> language.pick("تحديث متاح v${pack.latestVersion} • ${formatBytes(pack.sizeBytes)}", "Update v${pack.latestVersion} available")
+                        pack.isDownloaded -> language.pick("محمّل ومشفّر v${pack.version} • ${formatBytes(pack.sizeBytes)}", "Downloaded & sealed v${pack.version} • ${formatBytes(pack.sizeBytes)}")
+                        else -> language.pick("الحجم التقريبي: ${formatBytes(pack.estimatedBytes)}", "Est. size: ${formatBytes(pack.estimatedBytes)}")
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (hasUpdate) NoorCoralDark else NoorInkMuted
+                )
+            }
+            if (isBusy) {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp, color = NoorTeal)
+            } else if (!pack.isDownloaded || hasUpdate) {
+                ChunkyButton(
+                    text = if (hasUpdate) language.pick("تحديث", "Update") else language.pick("تحميل", "Get"),
+                    onClick = onDownloadOrUpdate,
+                    containerColor = if (hasUpdate) NoorCoral else NoorTeal,
+                    lipColor = if (hasUpdate) NoorCoralDark else NoorTealDark,
+                    modifier = Modifier.testTag("download_pack_${pack.packId}")
+                )
+            } else {
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete pack", tint = NoorRose)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParentNotificationsPanel(
+    settings: ParentSettingsEntity,
+    language: AppLanguage,
+    onUpdate: ((ParentSettingsEntity) -> ParentSettingsEntity) -> Unit
+) {
+    var emailInput by remember(settings.parentEmail) { mutableStateOf(settings.parentEmail) }
+    var waInput by remember(settings.parentWhatsapp) { mutableStateOf(settings.parentWhatsapp) }
+    var showSavedHint by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 24.dp, lipHeight = 4.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = language.pick("بيانات تواصل ولي الأمر فقط", "Parent-Only Contact Info"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = NoorInk
+                )
+                Text(
+                    text = language.pick(
+                        "تُرسل التنبيهات لولي الأمر فقط ولا يُجمع أي بريد أو هاتف من الطفل.",
+                        "Alerts are sent to parents only. No personal data is collected from children."
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NoorInkMuted
+                )
+                OutlinedTextField(
+                    value = emailInput,
+                    onValueChange = {
+                        emailInput = it
+                        showSavedHint = false
+                    },
+                    label = { Text(language.pick("البريد الإلكتروني لولي الأمر", "Parent Email")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = waInput,
+                    onValueChange = {
+                        waInput = it
+                        showSavedHint = false
+                    },
+                    label = { Text(language.pick("رقم الواتساب (WhatsApp Business)", "Parent WhatsApp Number")) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ChunkyButton(
+                    text = language.pick("حفظ التفضيلات", "Save Contact Preferences"),
+                    onClick = {
+                        onUpdate { it.copy(parentEmail = emailInput.trim(), parentWhatsapp = waInput.trim()) }
+                        showSavedHint = true
+                    },
+                    containerColor = NoorLavender,
+                    lipColor = NoorLavenderDark,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                AnimatedVisibility(visible = showSavedHint) {
+                    Text(
+                        text = language.pick("تم حفظ التفضيلات بنجاح ✅", "Contact preferences saved ✅"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NoorMeadowDark
+                    )
+                }
+            }
+        }
+
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 24.dp, lipHeight = 4.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = language.pick("قنوات الإشعارات", "Notification Channels"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = NoorInk
+                )
+                ToggleRow(
+                    title = language.pick("موافقة ولي الأمر على الإشعارات", "Parental Consent for Alerts"),
+                    checked = settings.notificationsConsent,
+                    onCheckedChange = { v -> onUpdate { it.copy(notificationsConsent = v) } }
+                )
+                HorizontalDivider(color = NoorOutline)
+                ToggleRow(
+                    title = language.pick("إشعارات التطبيق (Push / FCM)", "App Push Notifications (FCM)"),
+                    checked = settings.pushEnabled && settings.notificationsConsent,
+                    enabled = settings.notificationsConsent,
+                    onCheckedChange = { v -> onUpdate { it.copy(pushEnabled = v) } }
+                )
+                ToggleRow(
+                    title = language.pick("رسائل البريد الإلكتروني", "Email Reports"),
+                    checked = settings.emailEnabled && settings.notificationsConsent,
+                    enabled = settings.notificationsConsent,
+                    onCheckedChange = { v -> onUpdate { it.copy(emailEnabled = v) } }
+                )
+                ToggleRow(
+                    title = language.pick("تنبيهات الواتساب الرسمية", "WhatsApp Business Alerts"),
+                    checked = settings.whatsappEnabled && settings.notificationsConsent,
+                    enabled = settings.notificationsConsent,
+                    onCheckedChange = { v -> onUpdate { it.copy(whatsappEnabled = v) } }
+                )
+            }
+        }
+
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 24.dp, lipHeight = 4.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = language.pick("أنواع التنبيهات", "Alert Topics"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = NoorInk
+                )
+                ToggleRow(
+                    title = language.pick("تقارير تقدم الطفل", "Child Progress Summaries"),
+                    checked = settings.alertProgress,
+                    onCheckedChange = { v -> onUpdate { it.copy(alertProgress = v) } }
+                )
+                ToggleRow(
+                    title = language.pick("الإنجازات والمستويات الجديدة", "New Achievements & Levels"),
+                    checked = settings.alertAchievements,
+                    onCheckedChange = { v -> onUpdate { it.copy(alertAchievements = v) } }
+                )
+                ToggleRow(
+                    title = language.pick("تذكير المهام اليومية", "Daily Mission Reminders"),
+                    checked = settings.alertMissions,
+                    onCheckedChange = { v -> onUpdate { it.copy(alertMissions = v) } }
+                )
+                ToggleRow(
+                    title = language.pick("تنبيهات الاشتراك", "Subscription Reminders"),
+                    checked = settings.alertSubscription,
+                    onCheckedChange = { v -> onUpdate { it.copy(alertSubscription = v) } }
+                )
+                ToggleRow(
+                    title = language.pick("ساعات الهدوء الليلية", "Quiet Hours (No Night Alerts)"),
+                    checked = settings.quietHoursEnabled,
+                    onCheckedChange = { v -> onUpdate { it.copy(quietHoursEnabled = v) } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) NoorInk else NoorInkMuted,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled
+        )
+    }
+}
+
+@Composable
+private fun PrivacyAssuranceCard(language: AppLanguage) {
+    Surface(
+        color = NoorSoftMint,
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = NoorTealDark, modifier = Modifier.size(28.dp))
+            Text(
+                text = language.pick(
+                    "حماية الأطفال أولاً: لا إعلانات، لا تتبع خارجي، ولا جمع لأي بريد أو هاتف من الطفل.",
+                    "Child Privacy First: Zero ads, no third-party tracking, and no personal contact data collected from kids."
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NoorTealDark
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddChildDialog(
+    language: AppLanguage,
+    onDismiss: () -> Unit,
+    onCreate: (String, Int, String, Long) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var age by remember { mutableIntStateOf(6) }
+    var selectedAvatar by remember { mutableStateOf(CurriculumContent.avatarOptions.first()) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        BouncyCard(containerColor = NoorWarmSurface, cornerRadius = 28.dp, lipHeight = 6.dp) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = language.pick("إضافة طفل جديد", "Add New Child"),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = NoorInk
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(language.pick("اسم الطفل الأول فقط", "Child's first name only")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = language.pick("العمر: $age سنوات", "Age: $age years"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoorInk
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (4..8).forEach { value ->
+                        Surface(
+                            onClick = { age = value },
+                            shape = CircleShape,
+                            color = if (age == value) NoorCoral else NoorSoftPeach,
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Box(
+                                modifier = Modifier.size(40.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = value.toString(),
+                                    color = if (age == value) Color.White else NoorInk,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CurriculumContent.avatarOptions.forEach { option ->
+                        val isPicked = option == selectedAvatar
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(option.second).copy(alpha = if (isPicked) 1f else 0.35f))
+                                .border(
+                                    width = if (isPicked) 3.dp else 0.dp,
+                                    color = if (isPicked) NoorInk else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable { selectedAvatar = option },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = option.first, fontSize = 22.sp)
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(language.pick("إلغاء", "Cancel"), color = NoorInkMuted)
+                    }
+                    ChunkyButton(
+                        text = language.pick("إضافة", "Add"),
+                        onClick = { onCreate(name, age, selectedAvatar.first, selectedAvatar.second) },
+                        enabled = name.isNotBlank(),
+                        containerColor = NoorCoral,
+                        lipColor = NoorCoralDark,
+                        modifier = Modifier.weight(1.2f)
+                    )
+                }
+            }
+        }
+    }
+}
