@@ -64,6 +64,7 @@ fun VideoStoryTheaterBox(
                     stopLoading()
                     loadUrl("about:blank")
                     clearHistory()
+                    (parent as? android.view.ViewGroup)?.removeView(this)
                     removeAllViews()
                     destroy()
                 }
@@ -127,7 +128,30 @@ fun VideoStoryTheaterBox(
                                         override fun shouldOverrideUrlLoading(
                                             view: WebView?,
                                             request: WebResourceRequest?
-                                        ): Boolean = false
+                                        ): Boolean {
+                                            val host = request?.url?.host?.lowercase().orEmpty()
+                                            val isAllowedYouTube = host == "youtube-nocookie.com" ||
+                                                host == "www.youtube-nocookie.com" ||
+                                                host == "youtube.com" ||
+                                                host == "www.youtube.com" ||
+                                                host == "m.youtube.com" ||
+                                                host == "youtu.be"
+                                            if (isAllowedYouTube) return false
+                                            request?.url?.let { uri ->
+                                                if (uri.scheme == "https" || uri.scheme == "http") {
+                                                    try {
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_VIEW, uri).apply {
+                                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                            }
+                                                        )
+                                                    } catch (_: Throwable) {
+                                                        // No handler available
+                                                    }
+                                                }
+                                            }
+                                            return true
+                                        }
 
                                         override fun onReceivedError(
                                             view: WebView?,
@@ -135,8 +159,10 @@ fun VideoStoryTheaterBox(
                                             error: android.webkit.WebResourceError?
                                         ) {
                                             if (request?.isForMainFrame == true) {
-                                                webViewFailed = true
-                                                showInlinePlayer = false
+                                                view?.post {
+                                                    webViewFailed = true
+                                                    showInlinePlayer = false
+                                                }
                                             }
                                         }
 
@@ -145,8 +171,11 @@ fun VideoStoryTheaterBox(
                                             detail: android.webkit.RenderProcessGoneDetail?
                                         ): Boolean {
                                             // Prevent app crash if Chromium renderer dies (e.g. missing GPU rendernode)
-                                            webViewFailed = true
-                                            showInlinePlayer = false
+                                            webViewRef = null
+                                            view?.post {
+                                                webViewFailed = true
+                                                showInlinePlayer = false
+                                            }
                                             return true
                                         }
                                     }

@@ -7,6 +7,7 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
@@ -108,7 +109,7 @@ class AiQuizRepository {
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = schema
-                maxOutputTokens = 4096
+                maxOutputTokens = 6144
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = level
                 }
@@ -131,7 +132,7 @@ class AiQuizRepository {
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) {
+        if (e is RequestTimeoutException || e is QuotaExceededException || e is ResponseStoppedException) {
             return true
         }
         if (e is ServerException) {
@@ -213,21 +214,39 @@ class AiQuizRepository {
             )
         }
 
-        val obj = JSONObject(rawJson)
-        val greeting = obj.getString("coachGreeting")
-        val topicLabel = obj.getString("topicLabel")
+        val obj = parseJsonObject(rawJson)
+        val greeting = obj.optString(
+            "coachGreeting",
+            if (language.isArabic) "أهلاً بك يا $childName!" else "Welcome, $childName!"
+        )
+        val topicLabel = obj.optString(
+            "topicLabel",
+            if (language.isArabic) "اختبار ذكي" else "Smart Quiz"
+        )
         val arr = obj.getJSONArray("questions")
-        val questions = (0 until arr.length()).map { i ->
+        val questions = (0 until arr.length()).mapNotNull { i ->
             val q = arr.getJSONObject(i)
             val optsArr = q.getJSONArray("options")
-            val opts = (0 until optsArr.length()).map { j -> optsArr.getString(j) }
-            val safeIdx = q.getInt("correctIndex").coerceIn(0, (opts.size - 1).coerceAtLeast(0))
+            val opts = (0 until optsArr.length()).map { j -> optsArr.getString(j) }.filter { it.isNotBlank() }
+            if (opts.isEmpty()) return@mapNotNull null
+            val safeIdx = q.optInt("correctIndex", 0).coerceIn(0, opts.lastIndex)
             AiGeneratedQuestion(
                 prompt = q.getString("prompt"),
                 options = opts,
                 correctIndex = safeIdx,
-                praiseIfCorrect = q.getString("praiseIfCorrect"),
-                hintIfWrong = q.getString("hintIfWrong")
+                praiseIfCorrect = q.optString(
+                    "praiseIfCorrect",
+                    if (language.isArabic) "ما شاء الله! إجابة رائعة!" else "Awesome job!"
+                ),
+                hintIfWrong = q.optString(
+                    "hintIfWrong",
+                    if (language.isArabic) "فكّر بلطف وجرّب مجدداً!" else "Think calmly and try again!"
+                )
+            )
+        }
+        if (questions.isEmpty()) {
+            throw IllegalStateException(
+                if (language.isArabic) "لم يتم إنشاء أسئلة صالحة، حاول مجدداً." else "No valid quiz questions generated. Please retry."
             )
         }
         return AiAdaptiveQuizResult(
@@ -270,12 +289,20 @@ class AiQuizRepository {
             throw IllegalStateException("Empty review response")
         }
 
-        val obj = JSONObject(rawJson)
+        val obj = parseJsonObject(rawJson)
         return AiCoachReview(
-            headline = obj.getString("headline"),
-            encouragement = obj.getString("encouragement"),
-            nextTip = obj.getString("nextTip")
+            headline = obj.optString("headline", if (language.isArabic) "أحسنت يا بطل!" else "Great Effort!"),
+            encouragement = obj.optString("encouragement", ""),
+            nextTip = obj.optString("nextTip", "")
         )
+    }
+
+    private fun parseJsonObject(raw: String): JSONObject {
+        val trimmed = raw.trim()
+        val start = trimmed.indexOf('{')
+        val end = trimmed.lastIndexOf('}')
+        val candidate = if (start >= 0 && end > start) trimmed.substring(start, end + 1) else trimmed
+        return JSONObject(candidate)
     }
 
     companion object {

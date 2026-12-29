@@ -16,6 +16,9 @@ class NoorContentUnitTest {
             surah.ayat.forEach { ayah ->
                 val url = ayah.audioUrl(surah.number)
                 assertTrue("Invalid Minshawi URL: $url", urlRegex.matches(url))
+                val mirrors = ayah.audioMirrorUrls(surah.number)
+                assertEquals("Expected 3 Al-Minshawi mirrors for ${surah.number}:${ayah.number}", 3, mirrors.size)
+                assertTrue(ayah.globalAyahNumber(surah.number) in 1..6236)
             }
         }
     }

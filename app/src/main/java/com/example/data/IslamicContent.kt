@@ -10,8 +10,28 @@ data class QuranAyah(
     val meaningEn: String
 ) {
     fun key(surahNumber: Int): String = "%03d%03d".format(surahNumber, number)
+
+    fun globalAyahNumber(surahNumber: Int): Int? = when (surahNumber) {
+        1 -> number
+        103 -> 6176 + number
+        108 -> 6204 + number
+        112 -> 6221 + number
+        113 -> 6225 + number
+        114 -> 6230 + number
+        else -> null
+    }
+
     fun audioUrl(surahNumber: Int): String =
         "https://everyayah.com/data/Minshawy_Teacher_128kbps/${key(surahNumber)}.mp3"
+
+    fun audioMirrorUrls(surahNumber: Int): List<String> = buildList {
+        val ayahKey = key(surahNumber)
+        add("https://everyayah.com/data/Minshawy_Teacher_128kbps/$ayahKey.mp3")
+        add("https://everyayah.com/data/Minshawy_Murattal_128kbps/$ayahKey.mp3")
+        globalAyahNumber(surahNumber)?.let { globalNum ->
+            add("https://cdn.islamic.network/quran/audio/128/ar.minshawi/$globalNum.mp3")
+        }
+    }
 }
 
 data class QuranSurah(

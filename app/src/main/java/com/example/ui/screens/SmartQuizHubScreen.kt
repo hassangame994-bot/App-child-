@@ -129,6 +129,10 @@ fun SmartQuizHubScreen(
             onSpeak = onSpeak,
             onRecordMistake = { onRecordMistake("ai", it) },
             onReward = onQuizReward,
+            onSwitchToOfflineQuiz = {
+                onResetAiStates()
+                activeMode = QuizMode.IMAGE_WORD
+            },
             onBack = {
                 onResetAiStates()
                 activeMode = null
@@ -278,6 +282,7 @@ private fun AiAdaptiveQuizView(
     onSpeak: (String, Boolean) -> Unit,
     onRecordMistake: (String) -> Unit,
     onReward: (Int, Int, String, String) -> Unit,
+    onSwitchToOfflineQuiz: () -> Unit,
     onBack: () -> Unit
 ) {
     val topics = listOf(
@@ -291,6 +296,7 @@ private fun AiAdaptiveQuizView(
     var qIndex by remember(quizState) { mutableIntStateOf(0) }
     var score by remember(quizState) { mutableIntStateOf(0) }
     var selectedWrong by remember(quizState, qIndex) { mutableStateOf<Int?>(null) }
+    var answeredRight by remember(quizState, qIndex) { mutableStateOf(false) }
     var feedback by remember(quizState, qIndex) { mutableStateOf<String?>(null) }
     var finished by remember(quizState) { mutableStateOf(false) }
     val missedPrompts = remember(quizState) { mutableStateListOf<String>() }
@@ -421,8 +427,19 @@ private fun AiAdaptiveQuizView(
                             text = language.pick("حاول مجدداً", "Try Again"),
                             onClick = { onGenerate(selectedTopic) },
                             containerColor = NoorRose,
-                            lipColor = Color(0xFFBE123C)
+                            lipColor = Color(0xFFBE123C),
+                            modifier = Modifier.fillMaxWidth()
                         )
+                        TextButton(
+                            onClick = onSwitchToOfflineQuiz,
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Text(
+                                text = language.pick("جرّب اختبارات الصور والكلمات بدون إنترنت", "Try Offline Picture & Word Quiz"),
+                                color = NoorTealDark,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -481,30 +498,28 @@ private fun AiAdaptiveQuizView(
                     }
 
                     q.options.forEachIndexed { idx, opt ->
-                        val isWrong = selectedWrong == idx
+                        val isCorrectPicked = answeredRight && idx == q.correctIndex
+                        val isWrong = !answeredRight && selectedWrong == idx
                         BouncyCard(
-                            containerColor = if (isWrong) Color(0xFFFFE4E6) else NoorWarmSurface,
-                            lipColor = if (isWrong) NoorRose else NoorOutline,
+                            containerColor = when {
+                                isCorrectPicked -> NoorMeadow
+                                isWrong -> Color(0xFFFFE4E6)
+                                else -> NoorWarmSurface
+                            },
+                            lipColor = when {
+                                isCorrectPicked -> NoorMeadowDark
+                                isWrong -> NoorRose
+                                else -> NoorOutline
+                            },
                             cornerRadius = 22.dp,
                             lipHeight = 4.dp,
                             onClick = {
+                                if (answeredRight) return@BouncyCard
                                 if (idx == q.correctIndex) {
-                                    val nextScore = if (selectedWrong == null) score + 1 else score
-                                    score = nextScore
-                                    onSpeak(q.praiseIfCorrect, language.isArabic)
+                                    if (selectedWrong == null) score += 1
+                                    answeredRight = true
                                     feedback = q.praiseIfCorrect
-                                    if (qIndex < quiz.questions.lastIndex) {
-                                        qIndex++
-                                    } else {
-                                        finished = true
-                                        onReward(
-                                            12,
-                                            35,
-                                            "ما شاء الله! أنهيت الاختبار الذكي!",
-                                            "Awesome! You completed the AI smart quiz!"
-                                        )
-                                        onRequestReview(nextScore, quiz.questions.size, quiz.topicLabel, missedPrompts.toList())
-                                    }
+                                    onSpeak(q.praiseIfCorrect, language.isArabic)
                                 } else {
                                     if (selectedWrong == null) {
                                         missedPrompts.add(q.prompt)
@@ -522,7 +537,7 @@ private fun AiAdaptiveQuizView(
                             Text(
                                 text = opt,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = NoorInk,
+                                color = if (isCorrectPicked) Color.White else NoorInk,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
@@ -534,18 +549,48 @@ private fun AiAdaptiveQuizView(
 
                     if (!feedback.isNullOrBlank()) {
                         Surface(
-                            color = NoorSoftLemon,
+                            color = if (answeredRight) NoorSoftMint else NoorSoftLemon,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = feedback!!,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF78350F),
+                                color = if (answeredRight) NoorMeadowDark else Color(0xFF78350F),
                                 textAlign = TextAlign.Center,
+                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(14.dp)
                             )
                         }
+                    }
+
+                    if (answeredRight) {
+                        ChunkyButton(
+                            text = if (qIndex < quiz.questions.lastIndex) {
+                                language.pick("السؤال التالي", "Next Question")
+                            } else {
+                                language.pick("عرض النتيجة والمراجعة", "See Result & Review")
+                            },
+                            onClick = {
+                                if (qIndex < quiz.questions.lastIndex) {
+                                    qIndex++
+                                } else {
+                                    finished = true
+                                    onReward(
+                                        12,
+                                        35,
+                                        "ما شاء الله! أنهيت الاختبار الذكي!",
+                                        "Awesome! You completed the AI smart quiz!"
+                                    )
+                                    onRequestReview(score, quiz.questions.size, quiz.topicLabel, missedPrompts.toList())
+                                }
+                            },
+                            containerColor = NoorMeadow,
+                            lipColor = NoorMeadowDark,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ai_quiz_next_button")
+                        )
                     }
                 } else {
                     // Completion + AI Coach Review card
@@ -755,6 +800,7 @@ private fun SpellingBuilderQuizView(
     val targetLetters = if (language.isArabic) item.lettersAr else item.lettersEn
     val pool = remember(item, language) { targetLetters.mapIndexed { i, ch -> i to ch }.shuffled() }
     var pickedIds by remember(item, language) { mutableStateOf<List<Int>>(emptyList()) }
+    var wrongTileId by remember(item, pickedIds) { mutableStateOf<Int?>(null) }
     var finished by remember { mutableStateOf(false) }
 
     Column(
@@ -793,7 +839,10 @@ private fun SpellingBuilderQuizView(
                         textAlign = TextAlign.Center
                     )
                     // Assembled slots
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         targetLetters.indices.forEach { slot ->
                             val pickedId = pickedIds.getOrNull(slot)
                             val ch = pickedId?.let { id -> pool.find { it.first == id }?.second } ?: "_"
@@ -819,20 +868,31 @@ private fun SpellingBuilderQuizView(
 
             // Scrambled letter tiles
             Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 pool.forEach { (id, ch) ->
                     val used = id in pickedIds
+                    val isWrong = wrongTileId == id
                     BouncyCard(
-                        containerColor = if (used) NoorOutline.copy(alpha = 0.4f) else NoorWarmSurface,
-                        lipColor = if (used) Color.Transparent else NoorOcean.copy(alpha = 0.45f),
+                        containerColor = when {
+                            used -> NoorOutline.copy(alpha = 0.4f)
+                            isWrong -> Color(0xFFFFE4E6)
+                            else -> NoorWarmSurface
+                        },
+                        lipColor = when {
+                            used -> Color.Transparent
+                            isWrong -> NoorRose
+                            else -> NoorOcean.copy(alpha = 0.45f)
+                        },
                         cornerRadius = 18.dp,
                         lipHeight = 4.dp,
                         onClick = {
                             if (!used && pickedIds.size < targetLetters.size) {
                                 val nextLetter = targetLetters[pickedIds.size]
                                 if (ch == nextLetter) {
+                                    wrongTileId = null
                                     onSpeak(ch, language.isArabic)
                                     val updated = pickedIds + id
                                     pickedIds = updated
@@ -846,6 +906,7 @@ private fun SpellingBuilderQuizView(
                                         }
                                     }
                                 } else {
+                                    wrongTileId = id
                                     onRecordMistake(language.pick(item.wordAr, item.wordEn))
                                     onSpeak(language.pick("جرب حرفاً آخر", "Try another letter"), language.isArabic)
                                 }
@@ -865,8 +926,20 @@ private fun SpellingBuilderQuizView(
                 }
             }
 
+            if (wrongTileId != null) {
+                Text(
+                    text = language.pick("اختر الحرف التالي بالترتيب!", "Tap the next letter in order!"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NoorRose,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             TextButton(
-                onClick = { pickedIds = emptyList() },
+                onClick = {
+                    wrongTileId = null
+                    pickedIds = emptyList()
+                },
                 modifier = Modifier.minimumInteractiveComponentSize()
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))

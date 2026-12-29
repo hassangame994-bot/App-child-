@@ -7,6 +7,7 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
@@ -142,7 +143,7 @@ class AiStoryRepository {
     private val fallbackModel by lazy { buildModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL) }
 
     private fun isTransientFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) return true
+        if (e is RequestTimeoutException || e is QuotaExceededException || e is ResponseStoppedException) return true
         if (e is ServerException) {
             val msg = e.message.orEmpty().lowercase()
             if ("app check" in msg || Regex("\\b(?:400|401|403)\\b").containsMatchIn(msg)) return false
@@ -247,7 +248,10 @@ class AiStoryRepository {
             )
         }
 
-        val obj = JSONObject(rawJson)
+        val trimmed = rawJson.trim()
+        val s = trimmed.indexOf('{')
+        val e = trimmed.lastIndexOf('}')
+        val obj = JSONObject(if (s >= 0 && e > s) trimmed.substring(s, e + 1) else trimmed)
         val pagesArr = obj.getJSONArray("pages")
         val pages = (0 until pagesArr.length()).map { i ->
             val p = pagesArr.getJSONObject(i)

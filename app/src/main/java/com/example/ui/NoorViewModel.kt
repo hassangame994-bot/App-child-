@@ -49,7 +49,7 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = NoorRepository(application)
     val audioEngine = KidsAudioEngine(application)
     val geminiTts = GeminiTtsEngine(application)
-    val quranPlayer = QuranAudioPlayer()
+    val quranPlayer = QuranAudioPlayer(application)
     private val aiQuizRepo = AiQuizRepository()
     private val aiStoryRepo = AiStoryRepository()
 
@@ -517,11 +517,23 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 Log.e("NoorViewModel", "AI quiz generation failed", e)
-                _aiQuizState.value = AiQuizUiState.Error(
-                    e.localizedMessage
+                val rawMsg = e.message.orEmpty().lowercase()
+                val friendlyMsg = when {
+                    "app check" in rawMsg || "403" in rawMsg -> if (lang.isArabic) {
+                        "يلزم تفعيل التحقق من التطبيق (App Check) عبر بيئة AI Studio أو نسخة الإصدار الرسمية للوصول إلى المساعد الذكي."
+                    } else {
+                        "App Check verification is required in this build to reach the AI Coach."
+                    }
+                    "unknownhost" in rawMsg || "unable to resolve host" in rawMsg || "network" in rawMsg -> if (lang.isArabic) {
+                        "لا يوجد اتصال بالإنترنت حالياً. جرّب اختبارات الصور والحروف بالأسفل أو أعد المحاولة."
+                    } else {
+                        "No internet connection right now. Try offline quizzes or retry when online."
+                    }
+                    else -> e.localizedMessage
                         ?: if (lang.isArabic) "تعذر الاتصال بالمساعد الذكي، حاول مجدداً."
                         else "Could not reach AI coach. Please try again."
-                )
+                }
+                _aiQuizState.value = AiQuizUiState.Error(friendlyMsg)
             }
         }
     }
