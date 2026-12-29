@@ -1,13 +1,18 @@
 package com.example.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.KidsAudioEngine
-import com.example.data.NoorRepository
+import com.example.core.QuranAudioPlayer
+import com.example.core.QuranPlaybackState
+import com.example.data.*
 import com.example.data.local.*
 import com.example.model.AppLanguage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -40,6 +45,8 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = NoorRepository(application)
     val audioEngine = KidsAudioEngine(application)
+    val quranPlayer = QuranAudioPlayer()
+    private val aiQuizRepo = AiQuizRepository()
 
     private val _celebration = MutableStateFlow(CelebrationState())
     private var celebrationJob: Job? = null
@@ -48,6 +55,41 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     private var syncToastJob: Job? = null
     private val _busyPackId = MutableStateFlow<String?>(null)
     private val _diskBytes = MutableStateFlow(0L)
+
+    val quranPlayback: StateFlow<QuranPlaybackState> = quranPlayer.state
+
+    private val _aiQuizState = MutableStateFlow<AiQuizUiState>(AiQuizUiState.Idle)
+    val aiQuizState: StateFlow<AiQuizUiState> = _aiQuizState.asStateFlow()
+
+    private val _aiReviewState = MutableStateFlow<AiReviewUiState>(AiReviewUiState.Idle)
+    val aiReviewState: StateFlow<AiReviewUiState> = _aiReviewState.asStateFlow()
+
+    val memorizedAyahKeys: StateFlow<Set<String>> = combine(
+        repository.memorizedAyat,
+        repository.settings,
+        repository.children
+    ) { all, settings, children ->
+        val activeId = children.find { it.id == settings?.activeChildId }?.id ?: children.firstOrNull()?.id ?: -1
+        all.filter { it.childId == activeId }.map { it.ayahKey }.toSet()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val completedDhikrIds: StateFlow<Set<String>> = combine(
+        repository.completedAdhkar,
+        repository.settings,
+        repository.children
+    ) { all, settings, children ->
+        val activeId = children.find { it.id == settings?.activeChildId }?.id ?: children.firstOrNull()?.id ?: -1
+        all.filter { it.childId == activeId }.map { it.dhikrId }.toSet()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    private val recentMistakesForChild: StateFlow<List<String>> = combine(
+        repository.quizMistakes,
+        repository.settings,
+        repository.children
+    ) { all, settings, children ->
+        val activeId = children.find { it.id == settings?.activeChildId }?.id ?: children.firstOrNull()?.id ?: -1
+        all.filter { it.childId == activeId }.map { it.promptSummary }.take(8)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val uiState: StateFlow<NoorUiState> = combine(
         repository.children,
@@ -278,8 +320,119 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         audioEngine.stopSpeaking()
     }
 
+    fun playQuranAyah(surah: QuranSurah, ayahIndex: Int) {
+        audioEngine.stopSpeaking()
+        quranPlayer.playAyah(surah, ayahIndex)
+    }
+
+    fun stopQuran() = quranPlayer.stop()
+    fun setQuranRepeat(target: Int) = quranPlayer.setRepeatTarget(target)
+
+    fun toggleAyahMemorized(surah: QuranSurah, ayah: QuranAyah, currentlyMemorized: Boolean) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.toggleAyahMemorized(
+                childId = child.id,
+                ayahKey = ayah.key(surah.number),
+                surahNumber = surah.number,
+                ayahNumber = ayah.number,
+                currentlyMemorized = currentlyMemorized
+            )
+            audioEngine.playSparkle()
+        }
+    }
+
+    fun toggleDhikrCompleted(dhikrId: String, currentlyDone: Boolean) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.toggleDhikrCompleted(child.id, dhikrId, currentlyDone)
+            audioEngine.playPop()
+        }
+    }
+
+    fun recordQuizMistake(category: String, summary: String) {
+        val child = uiState.value.activeChild ?: return
+        viewModelScope.launch {
+            repository.recordQuizMistake(child.id, category, summary)
+        }
+    }
+
+    fun generateAiQuiz(topicKey: String) {
+        val child = uiState.value.activeChild
+        val lang = uiState.value.language
+        val mistakes = recentMistakesForChild.value
+        _aiQuizState.value = AiQuizUiState.Loading
+        _aiReviewState.value = AiReviewUiState.Idle
+        viewModelScope.launch {
+            try {
+                val result = aiQuizRepo.generateAdaptiveQuiz(
+                    childName = child?.name ?: if (lang.isArabic) "بطل" else "Explorer",
+                    childAge = child?.age ?: 6,
+                    language = lang,
+                    topicKey = topicKey,
+                    recentMistakes = mistakes
+                )
+                _aiQuizState.value = AiQuizUiState.Ready(result)
+                audioEngine.playSparkle()
+            } catch (e: TimeoutCancellationException) {
+                Log.e("NoorViewModel", "AI quiz generation timed out", e)
+                _aiQuizState.value = AiQuizUiState.Error(
+                    if (lang.isArabic) "استغرق الأمر وقتاً طويلاً. تأكد من الإنترنت وحاول مجدداً."
+                    else "Generation timed out. Please check internet and try again."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("NoorViewModel", "AI quiz generation failed", e)
+                _aiQuizState.value = AiQuizUiState.Error(
+                    e.localizedMessage
+                        ?: if (lang.isArabic) "تعذر الاتصال بالمساعد الذكي، حاول مجدداً."
+                        else "Could not reach AI coach. Please try again."
+                )
+            }
+        }
+    }
+
+    fun requestAiReview(score: Int, total: Int, topicLabel: String, missed: List<String>) {
+        val child = uiState.value.activeChild
+        val lang = uiState.value.language
+        _aiReviewState.value = AiReviewUiState.Loading
+        viewModelScope.launch {
+            try {
+                val review = aiQuizRepo.reviewPerformance(
+                    childName = child?.name ?: if (lang.isArabic) "بطل" else "Explorer",
+                    childAge = child?.age ?: 6,
+                    language = lang,
+                    score = score,
+                    total = total,
+                    topicLabel = topicLabel,
+                    missedPrompts = missed
+                )
+                _aiReviewState.value = AiReviewUiState.Ready(review)
+            } catch (e: TimeoutCancellationException) {
+                Log.e("NoorViewModel", "AI review timed out", e)
+                _aiReviewState.value = AiReviewUiState.Error(
+                    if (lang.isArabic) "انتهت مهلة المراجعة، أحسنت المحاولة!" else "Review timed out. Great job trying!"
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("NoorViewModel", "AI review failed", e)
+                _aiReviewState.value = AiReviewUiState.Error(
+                    e.localizedMessage ?: if (lang.isArabic) "تعذر تحميل التقييم الآن." else "Could not load coach review."
+                )
+            }
+        }
+    }
+
+    fun resetAiStates() {
+        _aiQuizState.value = AiQuizUiState.Idle
+        _aiReviewState.value = AiReviewUiState.Idle
+    }
+
     override fun onCleared() {
         super.onCleared()
         audioEngine.release()
+        quranPlayer.release()
     }
 }

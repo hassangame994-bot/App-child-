@@ -85,6 +85,37 @@ data class ParentSettingsEntity(
     val quietHoursEnabled: Boolean = true
 )
 
+@Entity(
+    tableName = "memorized_ayat",
+    primaryKeys = ["childId", "ayahKey"]
+)
+data class MemorizedAyahEntity(
+    val childId: Int,
+    val ayahKey: String,
+    val surahNumber: Int,
+    val ayahNumber: Int,
+    val memorizedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "completed_adhkar",
+    primaryKeys = ["childId", "dhikrId"]
+)
+data class CompletedDhikrEntity(
+    val childId: Int,
+    val dhikrId: String,
+    val completedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "quiz_mistakes")
+data class QuizMistakeEntity(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val childId: Int,
+    val category: String, // words, spelling, situations, hadith, ai
+    val promptSummary: String,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface NoorDao {
     @Query("SELECT * FROM child_profiles ORDER BY id ASC")
@@ -152,6 +183,30 @@ interface NoorDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveSettings(settings: ParentSettingsEntity)
+
+    @Query("SELECT * FROM memorized_ayat")
+    fun observeAllMemorizedAyat(): Flow<List<MemorizedAyahEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMemorizedAyah(item: MemorizedAyahEntity)
+
+    @Query("DELETE FROM memorized_ayat WHERE childId = :childId AND ayahKey = :ayahKey")
+    suspend fun deleteMemorizedAyah(childId: Int, ayahKey: String)
+
+    @Query("SELECT * FROM completed_adhkar")
+    fun observeAllCompletedAdhkar(): Flow<List<CompletedDhikrEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCompletedDhikr(item: CompletedDhikrEntity)
+
+    @Query("DELETE FROM completed_adhkar WHERE childId = :childId AND dhikrId = :dhikrId")
+    suspend fun deleteCompletedDhikr(childId: Int, dhikrId: String)
+
+    @Query("SELECT * FROM quiz_mistakes ORDER BY timestamp DESC LIMIT 40")
+    fun observeRecentQuizMistakes(): Flow<List<QuizMistakeEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertQuizMistake(mistake: QuizMistakeEntity)
 }
 
 @Database(
@@ -160,9 +215,12 @@ interface NoorDao {
         ProgressEventEntity::class,
         DailyMissionEntity::class,
         OfflinePackEntity::class,
-        ParentSettingsEntity::class
+        ParentSettingsEntity::class,
+        MemorizedAyahEntity::class,
+        CompletedDhikrEntity::class,
+        QuizMistakeEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class NoorDatabase : RoomDatabase() {

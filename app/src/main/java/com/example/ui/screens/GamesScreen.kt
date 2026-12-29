@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.data.AiQuizUiState
+import com.example.data.AiReviewUiState
 import com.example.data.CurriculumContent
 import com.example.model.AppLanguage
 import com.example.model.GameType
@@ -36,13 +38,50 @@ import kotlinx.coroutines.delay
 @Composable
 fun GamesScreen(
     language: AppLanguage,
+    aiQuizState: AiQuizUiState,
+    aiReviewState: AiReviewUiState,
+    onGenerateAiQuiz: (String) -> Unit,
+    onRequestAiReview: (Int, Int, String, List<String>) -> Unit,
+    onResetAiStates: () -> Unit,
+    onRecordMistake: (String, String) -> Unit,
     onSpeak: (String, Boolean) -> Unit,
     onPlayNote: (Double) -> Unit,
     onGameWon: (gameId: String, stars: Int, msgAr: String, msgEn: String) -> Unit,
+    initialOpenQuizHub: Boolean = false,
+    onQuizHubOpened: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var activeGame by remember { mutableStateOf<GameType?>(null) }
     var openXylophone by remember { mutableStateOf(false) }
+    var openQuizHub by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialOpenQuizHub) {
+        if (initialOpenQuizHub) {
+            openQuizHub = true
+            onQuizHubOpened()
+        }
+    }
+
+    if (openQuizHub) {
+        SmartQuizHubScreen(
+            language = language,
+            aiQuizState = aiQuizState,
+            aiReviewState = aiReviewState,
+            onGenerateAiQuiz = onGenerateAiQuiz,
+            onRequestAiReview = onRequestAiReview,
+            onResetAiStates = onResetAiStates,
+            onSpeak = onSpeak,
+            onRecordMistake = onRecordMistake,
+            onQuizReward = { stars, _, msgAr, msgEn ->
+                onGameWon("quiz", stars, msgAr, msgEn)
+            },
+            onBack = {
+                onResetAiStates()
+                openQuizHub = false
+            }
+        )
+        return
+    }
 
     if (openXylophone) {
         MusicalXylophoneView(
@@ -134,6 +173,69 @@ fun GamesScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = NoorInkMuted
                             )
+                        }
+                    }
+                }
+
+                // Featured Smart AI Quiz & Thinking Hub Card
+                item {
+                    BouncyCard(
+                        containerColor = Color(0xFF7C3AED),
+                        lipColor = Color(0xFF5B21B6),
+                        cornerRadius = 28.dp,
+                        lipHeight = 6.dp,
+                        onClick = { openQuizHub = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("game_card_smart_quiz")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Color.White.copy(alpha = 0.24f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Psychology,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Surface(color = NoorGold, shape = CircleShape) {
+                                    Text(
+                                        text = language.pick("ذكاء اصطناعي", "AI SMART QUIZ"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF7C2D12),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = language.pick("قسم الاختبارات الذكية", "Smart Quiz & AI Coach"),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = language.pick(
+                                        "صور وكلمات • توصيل حروف • نعم/لا • أحاديث • ذكاء اصطناعي",
+                                        "Pictures • Spelling • Yes/No • Hadith • AI Coach"
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White.copy(alpha = 0.92f)
+                                )
+                            }
                         }
                     }
                 }

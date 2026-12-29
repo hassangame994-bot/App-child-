@@ -224,7 +224,8 @@ enum class AppTab(
     val labelEn: String
 ) {
     HOME("home", "الرئيسية", "Home"),
+    ISLAMIC("islamic", "القرآن", "Quran"),
     STORIES("stories", "القصص", "Stories"),
-    GAMES("games", "الألعاب", "Games"),
+    GAMES("games", "الألعاب", "Quiz & Play"),
     REWARDS("rewards", "إنجازاتي", "Rewards")
 }

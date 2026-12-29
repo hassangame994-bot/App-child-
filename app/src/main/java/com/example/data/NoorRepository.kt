@@ -16,6 +16,9 @@ class NoorRepository(context: Context) {
     val missions: Flow<List<DailyMissionEntity>> = dao.observeMissions()
     val offlinePacks: Flow<List<OfflinePackEntity>> = dao.observeOfflinePacks()
     val settings: Flow<ParentSettingsEntity?> = dao.observeSettings()
+    val memorizedAyat: Flow<List<MemorizedAyahEntity>> = dao.observeAllMemorizedAyat()
+    val completedAdhkar: Flow<List<CompletedDhikrEntity>> = dao.observeAllCompletedAdhkar()
+    val quizMistakes: Flow<List<QuizMistakeEntity>> = dao.observeRecentQuizMistakes()
 
     suspend fun ensureSeeded() {
         val existingChildren = dao.getChildrenOnce()
@@ -268,5 +271,48 @@ class NoorRepository(context: Context) {
         dao.getOfflinePacksOnce().forEach { pack ->
             dao.updateOfflinePack(pack.copy(isDownloaded = false, sizeBytes = 0L))
         }
+    }
+
+    suspend fun toggleAyahMemorized(
+        childId: Int,
+        ayahKey: String,
+        surahNumber: Int,
+        ayahNumber: Int,
+        currentlyMemorized: Boolean
+    ) {
+        if (currentlyMemorized) {
+            dao.deleteMemorizedAyah(childId, ayahKey)
+        } else {
+            dao.insertMemorizedAyah(
+                MemorizedAyahEntity(
+                    childId = childId,
+                    ayahKey = ayahKey,
+                    surahNumber = surahNumber,
+                    ayahNumber = ayahNumber
+                )
+            )
+        }
+    }
+
+    suspend fun toggleDhikrCompleted(
+        childId: Int,
+        dhikrId: String,
+        currentlyDone: Boolean
+    ) {
+        if (currentlyDone) {
+            dao.deleteCompletedDhikr(childId, dhikrId)
+        } else {
+            dao.insertCompletedDhikr(CompletedDhikrEntity(childId = childId, dhikrId = dhikrId))
+        }
+    }
+
+    suspend fun recordQuizMistake(childId: Int, category: String, promptSummary: String) {
+        dao.insertQuizMistake(
+            QuizMistakeEntity(
+                childId = childId,
+                category = category,
+                promptSummary = promptSummary.take(120)
+            )
+        )
     }
 }

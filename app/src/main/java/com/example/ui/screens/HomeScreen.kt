@@ -47,6 +47,8 @@ import com.example.ui.theme.*
 fun HomeScreen(
     uiState: NoorUiState,
     onSubjectClick: (SubjectId) -> Unit,
+    onQuranShortcut: () -> Unit,
+    onQuizShortcut: () -> Unit,
     onStoriesShortcut: () -> Unit,
     onGamesShortcut: () -> Unit,
     onMascotTap: () -> Unit,
@@ -223,6 +225,93 @@ fun HomeScreen(
                                 text = "${child?.stars ?: 0}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = NoorInk
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Quick Featured Shortcuts: Quran Al-Minshawi & AI Smart Quiz
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BouncyCard(
+                    containerColor = NoorTeal,
+                    lipColor = NoorTealDark,
+                    cornerRadius = 22.dp,
+                    lipHeight = 5.dp,
+                    onClick = onQuranShortcut,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_shortcut_quran")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Mosque,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Column {
+                            Text(
+                                text = lang.pick("القرآن المعلم", "Quran Hifz"),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = lang.pick("المنشاوي • أذكار", "Al-Minshawi"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.9f),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                BouncyCard(
+                    containerColor = Color(0xFF7C3AED),
+                    lipColor = Color(0xFF5B21B6),
+                    cornerRadius = 22.dp,
+                    lipHeight = 5.dp,
+                    onClick = onQuizShortcut,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_shortcut_quiz")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Psychology,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Column {
+                            Text(
+                                text = lang.pick("اختبار ذكي", "AI Quiz Hub"),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = lang.pick("أسئلة متجددة", "Smart Coach"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.9f),
+                                maxLines = 1
                             )
                         }
                     }

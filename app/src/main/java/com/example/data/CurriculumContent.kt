@@ -248,6 +248,135 @@ object CurriculumContent {
 
     val stories: List<StoryBook> = listOf(
         StoryBook(
+            id = "story_mama_bismillah",
+            titleAr = "عمر ويوم الأسئلة الذكية",
+            titleEn = "Omar's Curious Day",
+            subtitleAr = "قصة عن التفكير المنطقي وطاعة ماما وذكر الله",
+            subtitleEn = "Curiosity, listening to Mom & daily phrases",
+            durationMin = 4,
+            categoryAr = "قيم وتفكير",
+            categoryEn = "Values & Logic",
+            coverRes = R.drawable.img_kids_hero_1798530607387,
+            accent = NoorTeal,
+            pages = listOf(
+                StoryPage(
+                    textAr = "في صباح مشرق، نادت ماما على عمر فترك لعبته فوراً وقال: حاضر يا ماما، جئت حالاً! ثم قال: الحمد لله على يوم جميل جديد.",
+                    textEn = "On a bright morning, Mom called Omar. He paused his toy right away and smiled: Coming, Mom! Alhamdulillah for a lovely new day.",
+                    emojiOverlay = "sun",
+                    tintColor = NoorSoftLemon
+                ),
+                StoryPage(
+                    textAr = "جلس عمر لتناول فطوره، فابتسمت ماما حين قال: بسم الله! وأكل بيده اليمنى، ثم سأل: لماذا نأكل الطعام؟ ففكر: لأن جسمنا يحتاج طاقة!",
+                    textEn = "At breakfast, Omar happily said: Bismillah! He ate with his right hand and asked: Why do we eat food? To give our body energy!",
+                    emojiOverlay = "apple",
+                    tintColor = NoorSoftPeach
+                ),
+                StoryPage(
+                    textAr = "في الحديقة رأى زهرة تشرب الماء، فسأل بذكاء: كيف تعرف الزهرة أن تنمو؟ فقالت ماما: الله علّمها كيف تستفيد من الماء والشمس. فقال عمر: ما شاء الله!",
+                    textEn = "In the garden he asked: How does this flower know to grow? Mom smiled: Allah designed it to drink water and sunshine. Omar gasped: MashaAllah!",
+                    emojiOverlay = "flower",
+                    tintColor = NoorSoftMint
+                ),
+                StoryPage(
+                    textAr = "وفي الليل نظر إلى النجوم والقمر المضيء وقال بدهشة: الله أكبر! ثم شكر ماما وقال: جزاك الله خيراً يا أمي على كل شيء.",
+                    textEn = "At night he gazed at the moon and stars and whispered: Allahu Akbar! Then he hugged Mom: Jazak Allahu Khayran for everything!",
+                    emojiOverlay = "moon",
+                    tintColor = NoorSoftLavender
+                )
+            ),
+            quizQuestionAr = "ماذا قال عمر قبل أن يبدأ طعامه؟",
+            quizQuestionEn = "What did Omar say before eating his meal?",
+            quizOptionsAr = listOf("بسم الله", "لم يقل شيئاً", "أريد اللعب فقط"),
+            quizOptionsEn = listOf("Bismillah", "Nothing", "Let's skip eating"),
+            correctOptionIndex = 0
+        ),
+        StoryBook(
+            id = "story_truth_lamp",
+            titleAr = "الصدق ومصباح الأمانة",
+            titleEn = "The Lamp of Honesty",
+            subtitleAr = "قصة عن التفكير السليم والأمانة والصدق",
+            subtitleEn = "Logical thinking, honesty & trust",
+            durationMin = 3,
+            categoryAr = "أخلاق",
+            categoryEn = "Honesty",
+            coverRes = R.drawable.img_story_rabbit_1798530606560,
+            accent = NoorCoral,
+            pages = listOf(
+                StoryPage(
+                    textAr = "بينما كان كريم يلعب في الحديقة، وجد مصباحاً صغيراً لامعاً على العشب الأخضر، وقال: ما شاء الله ما أجمله!",
+                    textEn = "While playing in the park, Karim found a glowing little toy lamp on the grass and whispered: MashaAllah, how pretty!",
+                    emojiOverlay = "star",
+                    tintColor = NoorSoftLemon
+                ),
+                StoryPage(
+                    textAr = "فكّر كريم بمنطق وقال لنفسه: لو ضاعت لعبتي أنا، سأكون حزيناً جداً! إذن صاحب هذا المصباح يبحث عنه الآن.",
+                    textEn = "Karim thought logically: If I lost my favorite toy, I would feel sad! So the owner must be looking for this right now.",
+                    emojiOverlay = "diamond",
+                    tintColor = NoorSoftSky
+                ),
+                StoryPage(
+                    textAr = "أخذه إلى ماما وأخبرها بالصدق، ففرحت ماما وقالت: بارك الله فيك يا بطل، الصدق والأمانة يرضيان الله، إن شاء الله نجده.",
+                    textEn = "He took it straight to Mom and told the truth. Mom beamed: Allah loves honest heroes! InshaAllah we'll find its owner.",
+                    emojiOverlay = "heart",
+                    tintColor = NoorSoftPeach
+                ),
+                StoryPage(
+                    textAr = "عاد الصديق الصغير يبحث عن مصباحه، ففرح كثيراً وقال لكريم: جزاك الله خيراً! وقال كريم بسعادة: الحمد لله.",
+                    textEn = "A little boy soon came looking for his lamp. When Karim returned it, he cheered: Jazak Allahu Khayran! Karim smiled: Alhamdulillah!",
+                    emojiOverlay = "star",
+                    tintColor = NoorSoftMint
+                )
+            ),
+            quizQuestionAr = "لماذا قرّر كريم إعادة المصباح إلى صاحبه؟",
+            quizQuestionEn = "Why did Karim decide to return the lamp?",
+            quizOptionsAr = listOf("لأنه صادق وفكّر في مشاعر غيره", "لأنه لا يحب الألعاب", "لأنه نسي مكانه"),
+            quizOptionsEn = listOf("Because he is honest & cared about others", "He disliked toys", "He forgot where he put it"),
+            correctOptionIndex = 0
+        ),
+        StoryBook(
+            id = "story_kind_stars",
+            titleAr = "الرحمة بالعصفور الصغير",
+            titleEn = "Mercy for the Little Bird",
+            subtitleAr = "قصة عن الرفق والشكر وحمد الله",
+            subtitleEn = "A story of mercy, gratitude & kindness",
+            durationMin = 3,
+            categoryAr = "إسلاميات",
+            categoryEn = "Kindness",
+            coverRes = R.drawable.img_story_seed_1798530606404,
+            accent = NoorOcean,
+            pages = listOf(
+                StoryPage(
+                    textAr = "في يوم حار، رأت سلمى عصفوراً صغيراً متعباً يبحث عن الماء قرب الشجرة، ففكرت: لا بد أنه عطشان مثلي!",
+                    textEn = "On a warm day, Salma saw a tired little bird looking for water under a tree. She thought: It must be thirsty like me!",
+                    emojiOverlay = "sun",
+                    tintColor = NoorSoftLemon
+                ),
+                StoryPage(
+                    textAr = "استأذنت سلمى من ماما بأدب، ثم أحضرت إناءً صغيراً من الماء البارد وقالت: بسم الله، اشرب أيها العصفور الجميل.",
+                    textEn = "She politely asked Mom, brought a tiny bowl of cool water, and whispered: Bismillah, drink up little bird!",
+                    emojiOverlay = "droplet",
+                    tintColor = NoorSoftSky
+                ),
+                StoryPage(
+                    textAr = "شرب العصفور وطار سعيداً نحو المسجد القريب يزقزق بأجمل صوت، فقالت سلمى: سبحان الله وما شاء الله!",
+                    textEn = "The happy bird drank and soared past the cozy masjid singing cheerfully. Salma smiled: SubhanAllah and MashaAllah!",
+                    emojiOverlay = "leaf",
+                    tintColor = NoorSoftMint
+                ),
+                StoryPage(
+                    textAr = "قالت ماما لسلمى: من لا يرحم لا يُرحم، وقد أحسنتِ يا ابنتي! فابتسمت سلمى وقالت: الحمد لله الذي جعلنا رحماء.",
+                    textEn = "Mom hugged Salma and reminded her of the Prophet's teaching on mercy. Salma cheered: Alhamdulillah for teaching us kindness!",
+                    emojiOverlay = "moon",
+                    tintColor = NoorSoftLavender
+                )
+            ),
+            quizQuestionAr = "ماذا فعلت سلمى عندما رأت العصفور عطشاناً؟",
+            quizQuestionEn = "What did Salma do for the thirsty bird?",
+            quizOptionsAr = listOf("استأذنت ماما وقدّمت له الماء", "تركته في الشمس", "أخافته بصوت عالٍ"),
+            quizOptionsEn = listOf("Asked Mom & gave it water", "Left it in the heat", "Scared it away"),
+            correctOptionIndex = 0
+        ),
+        StoryBook(
             id = "story_seed",
             titleAr = "البذرة الشجاعة",
             titleEn = "The Brave Little Seed",

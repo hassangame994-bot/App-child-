@@ -535,29 +535,19 @@ private fun AnimatedStoryTheater(
                                     }
                                 }
                         ) {
-                            val previewPainter = if (LocalInspectionMode.current) {
-                                painterResource(story.coverRes)
-                            } else {
-                                null
-                            }
-                            // Moving Ken Burns camera layer
-                            AsyncImage(
-                                model = story.coverRes,
-                                contentDescription = stringResource(R.string.content_desc_story_cover),
-                                placeholder = previewPainter,
-                                error = previewPainter,
-                                contentScale = ContentScale.Crop,
+                            // Distinct living animated Canvas scene that changes cleanly with every narration beat!
+                            MultiSceneStoryStage(
+                                storyId = story.id,
+                                pageIndex = currentPage,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
-                                        scaleX = camScale
-                                        scaleY = camScale
-                                        translationX = camTransX
-                                        translationY = camTransY
+                                        scaleX = 1.02f + (camScale - 1.05f) * 0.25f
+                                        scaleY = 1.02f + (camScale - 1.05f) * 0.25f
                                     }
                             )
 
-                            // Live animated scene particles, sunbeams, rain, rocket, petals & touch bursts
+                            // Interactive tap-to-sparkle bursts layered on top of each moving scene
                             StorySceneOverlay(
                                 storyId = story.id,
                                 pageIndex = currentPage,
@@ -566,9 +556,9 @@ private fun AnimatedStoryTheater(
                                 modifier = Modifier.fillMaxSize()
                             )
 
-                            // Top subtle "LIVE SCENE" + Touch hint badge
+                            // Scene counter badge
                             Surface(
-                                color = Color.Black.copy(alpha = 0.45f),
+                                color = Color.Black.copy(alpha = 0.50f),
                                 shape = CircleShape,
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
@@ -580,13 +570,16 @@ private fun AnimatedStoryTheater(
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.TouchApp,
+                                        imageVector = Icons.Rounded.AutoAwesome,
                                         contentDescription = null,
                                         tint = NoorGold,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = language.pick("المس المشهد للنجوم", "Tap scene for magic"),
+                                        text = language.pick(
+                                            "مشهد ${currentPage + 1}/${story.pages.size} • المس للنجوم",
+                                            "Scene ${currentPage + 1}/${story.pages.size} • Tap for magic"
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White
                                     )
