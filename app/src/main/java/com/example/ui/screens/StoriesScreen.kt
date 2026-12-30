@@ -110,6 +110,8 @@ fun StoriesScreen(
         }
     }
 
+    val isBedtime = LocalBedtimeMode.current
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -180,6 +182,43 @@ fun StoriesScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isBedtime) {
+            item {
+                Surface(
+                    color = Color(0xFF1F2937),
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, NoorGold.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                        .testTag("stories_bedtime_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = NoorGold, modifier = Modifier.size(26.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = language.pick("وضع السكينة قبل النوم مفعّل", "Bedtime Calm Mode Active"),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = Color(0xFFFFF8DC),
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = language.pick(
+                                    "إضاءة هادئة ونطق دافئ بطيء بدون موسيقى",
+                                    "Soft warm colors & gentle narration with zero music"
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFFCBD5E1)
                             )
                         }
                     }
@@ -572,6 +611,50 @@ internal fun VideoStoryDetailScreen(
                                     .padding(horizontal = 12.dp, vertical = 12.dp)
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        if (allSolved) {
+            BouncyCard(
+                containerColor = NoorSoftLemon,
+                lipColor = NoorGoldDark.copy(alpha = 0.55f),
+                cornerRadius = 24.dp,
+                lipHeight = 5.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("story_wisdom_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(NoorGold.copy(alpha = 0.25f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NoorGoldDark, modifier = Modifier.size(28.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = language.pick("بطاقة حكمة القصة", "Story Wisdom Card"),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color(0xFF7C2D12),
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = language.pick(story.lessonAr, story.lessonEn),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NoorInk,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }

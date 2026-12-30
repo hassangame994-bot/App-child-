@@ -30,21 +30,33 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Resolves any semantic sceneKey to our unified collection of 9 cohesive,
+ * Resolves any semantic sceneKey to our unified collection of 17+ cohesive,
  * studio-quality hand-painted gouache & watercolor storybook illustrations.
  * (No borders, no open-book mockups, zero mismatched styles!)
  */
 @DrawableRes
 fun storybookDrawableForKey(sceneKey: String): Int = when (sceneKey.lowercase().trim()) {
-    "home", "kitchen", "morning", "mom", "family" -> R.drawable.img_story_home_bismillah_1798534666162
-    "lantern", "park", "honesty", "forest", "dusk", "path" -> R.drawable.img_story_lantern_honesty_1798534666887
+    "home", "kitchen", "morning", "mom" -> R.drawable.img_story_home_bismillah_1798534666162
+    "family", "parents", "sharing", "hospitality", "generosity", "teamwork", "respect" -> R.drawable.img_story_kind_family_1798621924695
+    "lantern", "park", "honesty", "forest", "dusk", "path", "patience" -> R.drawable.img_story_lantern_honesty_1798534666887
     "masjid", "courtyard", "bird", "kindness", "kitten", "mercy" -> R.drawable.img_story_kind_bird_masjid_1798534666973
     "moon", "night", "bedtime", "sleep", "village" -> R.drawable.img_story_bedtime_moon_1798534667656
     "ark", "noah", "ship", "boat", "rainbow", "animals" -> R.drawable.img_story_noah_ark_1798535141809
-    "sky", "space", "stars", "ibrahim", "rooftop", "planet", "rocket" -> R.drawable.img_story_starry_sky_1798535142159
-    "ocean", "whale", "yunus", "sea", "fish", "water", "underwater" -> R.drawable.img_story_whale_ocean_1798535143952
-    "olive", "garden", "seed", "rabbit", "apple", "adam", "orchard", "nature", "sharing", "flower" -> R.drawable.img_story_olive_garden_1798535143138
-    "oasis", "desert", "muhammad", "lamb", "dates", "fountain", "palm", "peace" -> R.drawable.img_story_desert_oasis_1798535143993
+    "sky", "stars", "ibrahim", "rooftop" -> R.drawable.img_story_starry_sky_1798535142159
+    "space", "planet", "rocket", "galaxy" -> R.drawable.img_story_space_1798530606475
+    "ocean", "whale", "yunus", "sea", "fish", "underwater" -> R.drawable.img_story_whale_ocean_1798535143952
+    "water", "spring", "stream", "rain", "wudu" -> R.drawable.img_word_clear_water_1798620981159
+    "zamzam", "well", "dates", "fountain", "sunrise", "dawn" -> R.drawable.img_story_zamzam_oasis_1798621924037
+    "ant", "hoopoe", "sulayman", "dawud", "meadow", "flock" -> R.drawable.img_story_ant_hoopoe_1798621922605
+    "orchard", "fruit", "pomegranate", "harvest", "grapes", "apple" -> R.drawable.img_story_pomegranate_orchard_1798621925848
+    "science", "discovery", "compass", "prism", "experiment", "learning", "school", "pen" -> R.drawable.img_story_science_discovery_1798621924780
+    "kaaba", "makkah", "hajj", "umrah", "ismail", "pilgrimage" -> R.drawable.img_word_kaaba_makkah_1798620981327
+    "quran", "book", "reading", "dhikr" -> R.drawable.img_word_quran_book_1798620981484
+    "earth", "nature", "world", "recycling", "ecology" -> R.drawable.img_word_earth_nature_1798620981922
+    "trophy", "graduation", "achievement", "winner", "celebration" -> R.drawable.img_word_graduation_trophy_1798620981763
+    "seed", "sprout", "plant", "growth" -> R.drawable.img_story_seed_1798530606404
+    "olive", "garden", "rabbit", "adam", "flower" -> R.drawable.img_story_olive_garden_1798535143138
+    "oasis", "desert", "muhammad", "lamb", "palm", "peace" -> R.drawable.img_story_desert_oasis_1798535143993
     else -> R.drawable.img_story_desert_oasis_1798535143993
 }
 
@@ -55,16 +67,16 @@ fun storybookDrawableForKey(sceneKey: String): Int = when (sceneKey.lowercase().
 @DrawableRes
 fun storybookDrawableForPage(storyId: String, pageIndex: Int): Int {
     val sequence = when (storyId) {
-        "story_mama_bismillah" -> listOf("home", "olive", "oasis", "masjid", "sky", "moon")
-        "story_truth_lamp" -> listOf("lantern", "home", "oasis", "masjid", "olive", "moon")
-        "story_kind_stars" -> listOf("masjid", "olive", "oasis", "home", "lantern", "moon")
-        "story_seed" -> listOf("olive", "ocean", "masjid", "oasis", "sky", "home")
-        "story_space" -> listOf("sky", "moon", "ocean", "ark", "oasis", "home")
-        "story_rabbit" -> listOf("olive", "oasis", "lantern", "home", "masjid", "moon")
-        "story_prophet_adam" -> listOf("olive", "oasis", "ark", "masjid", "sky", "moon")
-        "story_prophet_nuh" -> listOf("ark", "ocean", "olive", "oasis", "masjid", "moon")
-        "story_prophet_ibrahim" -> listOf("sky", "moon", "oasis", "lantern", "olive", "masjid")
-        else -> listOf("home", "olive", "lantern", "oasis", "sky", "moon")
+        "story_mama_bismillah" -> listOf("home", "family", "orchard", "masjid", "science", "moon")
+        "story_truth_lamp" -> listOf("lantern", "family", "zamzam", "masjid", "olive", "moon")
+        "story_kind_stars" -> listOf("masjid", "family", "ant", "home", "lantern", "moon")
+        "story_seed" -> listOf("seed", "water", "orchard", "earth", "sky", "family")
+        "story_space" -> listOf("space", "sky", "earth", "science", "moon", "home")
+        "story_rabbit" -> listOf("olive", "orchard", "ant", "zamzam", "family", "moon")
+        "story_prophet_adam" -> listOf("olive", "earth", "orchard", "masjid", "sky", "moon")
+        "story_prophet_nuh" -> listOf("ark", "ocean", "water", "earth", "masjid", "moon")
+        "story_prophet_ibrahim" -> listOf("sky", "zamzam", "kaaba", "lantern", "family", "masjid")
+        else -> listOf("home", "family", "ant", "zamzam", "science", "moon")
     }
     val key = sequence[pageIndex.coerceAtLeast(0) % sequence.size]
     return storybookDrawableForKey(key)

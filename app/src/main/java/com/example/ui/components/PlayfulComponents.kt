@@ -46,14 +46,20 @@ fun PlayfulBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val isBedtime = LocalBedtimeMode.current
+    val baseColor = if (isBedtime) Color(0xFF121826) else NoorCreamBg
+    val glowA = if (isBedtime) Color(0x307C5CFC) else Color(0x55FFD6A5)
+    val glowB = if (isBedtime) Color(0x28FBBF24) else Color(0x40A7F3D0)
+    val glowC = if (isBedtime) Color(0x2414B8A6) else Color(0x38DDD6FE)
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(NoorCreamBg)
+            .background(baseColor)
             .drawBehind {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0x55FFD6A5), Color.Transparent),
+                        colors = listOf(glowA, Color.Transparent),
                         center = Offset(size.width * 0.12f, size.height * 0.08f),
                         radius = size.width * 0.65f
                     ),
@@ -62,7 +68,7 @@ fun PlayfulBackground(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0x40A7F3D0), Color.Transparent),
+                        colors = listOf(glowB, Color.Transparent),
                         center = Offset(size.width * 0.9f, size.height * 0.35f),
                         radius = size.width * 0.55f
                     ),
@@ -71,7 +77,7 @@ fun PlayfulBackground(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0x38DDD6FE), Color.Transparent),
+                        colors = listOf(glowC, Color.Transparent),
                         center = Offset(size.width * 0.25f, size.height * 0.85f),
                         radius = size.width * 0.6f
                     ),
@@ -175,6 +181,8 @@ fun TopKidHeader(
     onToggleLanguage: () -> Unit,
     onToggleSound: () -> Unit,
     onParentGateClick: () -> Unit,
+    bedtimeMode: Boolean = false,
+    onToggleBedtime: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -261,6 +269,20 @@ fun TopKidHeader(
                         style = MaterialTheme.typography.labelLarge,
                         color = NoorTealDark,
                         fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+
+            if (onToggleBedtime != null) {
+                IconButton(
+                    onClick = onToggleBedtime,
+                    modifier = Modifier.testTag("toggle_bedtime_button")
+                ) {
+                    Icon(
+                        imageVector = if (bedtimeMode) Icons.Rounded.WbSunny else Icons.Rounded.Bedtime,
+                        contentDescription = language.pick("وضع السكينة قبل النوم", "Bedtime Calm Mode"),
+                        tint = if (bedtimeMode) NoorGold else NoorLavender,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }

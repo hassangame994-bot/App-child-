@@ -32,9 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.CurriculumContent
+import com.example.data.ParentInsightsHelper
 import com.example.data.local.ChildProfileEntity
 import com.example.data.local.OfflinePackEntity
 import com.example.data.local.ParentSettingsEntity
+import com.example.data.local.QuizMistakeEntity
+import com.example.data.local.SpacedReviewItemEntity
 import com.example.model.AppLanguage
 import com.example.model.SubjectId
 import com.example.model.pick
@@ -192,6 +195,8 @@ fun ParentDashboardScreen(
     onDeleteAllPacks: () -> Unit,
     onSyncNow: () -> Unit,
     onBack: () -> Unit,
+    recentMistakes: List<QuizMistakeEntity> = emptyList(),
+    dueReviews: List<SpacedReviewItemEntity> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
@@ -317,6 +322,8 @@ fun ParentDashboardScreen(
                         ParentProgressOverview(
                             uiState = uiState,
                             language = lang,
+                            recentMistakes = recentMistakes,
+                            dueReviews = dueReviews,
                             onUpdateScreenTime = onUpdateScreenTime
                         )
                     }
@@ -399,10 +406,15 @@ fun ParentDashboardScreen(
 private fun ParentProgressOverview(
     uiState: NoorUiState,
     language: AppLanguage,
+    recentMistakes: List<QuizMistakeEntity>,
+    dueReviews: List<SpacedReviewItemEntity>,
     onUpdateScreenTime: (childId: Int, minutes: Int) -> Unit
 ) {
     val child = uiState.activeChild ?: return
     val childEvents = uiState.events.filter { it.childId == child.id }
+    val insights = remember(child, recentMistakes, dueReviews) {
+        ParentInsightsHelper.buildSnapshot(child, recentMistakes, dueReviews)
+    }
 
     val bars = listOf(
         Triple(language.pick("حروف", "ABC"), childEvents.count { it.subjectId == SubjectId.LETTERS.id }, NoorCoral),
@@ -582,6 +594,153 @@ private fun ParentProgressOverview(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Weekly Mastery + Weak-Area Insights (Khan Academy Kids style)
+        BouncyCard(
+            containerColor = NoorWarmSurface,
+            lipColor = NoorLavender.copy(alpha = 0.45f),
+            cornerRadius = 24.dp,
+            lipHeight = 4.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("parent_insights_card")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Insights, contentDescription = null, tint = NoorLavender)
+                        Text(
+                            text = language.pick("خريطة الإتقان ونقاط الضعف", "Mastery & Focus Areas"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NoorInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Surface(color = NoorSoftLavender, shape = CircleShape) {
+                        Text(
+                            text = "${insights.masteredPercent}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NoorLavenderDark,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = language.pick(insights.encouragementAr, insights.encouragementEn),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NoorInkMuted
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(color = NoorSoftMint, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${insights.dueReviewCount}", style = MaterialTheme.typography.titleLarge, color = NoorTealDark, fontWeight = FontWeight.ExtraBold)
+                            Text(language.pick("مراجعة ٣/٧/٢١ يوم", "Due Reviews"), style = MaterialTheme.typography.labelSmall, color = NoorInkMuted)
+                        }
+                    }
+                    Surface(color = NoorSoftLemon, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${insights.weakAreas.size}", style = MaterialTheme.typography.titleLarge, color = NoorGoldDark, fontWeight = FontWeight.ExtraBold)
+                            Text(language.pick("نقاط للتقوية", "Focus Topics"), style = MaterialTheme.typography.labelSmall, color = NoorInkMuted)
+                        }
+                    }
+                }
+                if (insights.weakAreas.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        insights.weakAreas.forEach { area ->
+                            Surface(color = NoorSoftPeach, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = language.pick(area.labelAr, area.labelEn),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = NoorCoralDark,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = language.pick(area.tipAr, area.tipEn),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NoorInkMuted
+                                        )
+                                    }
+                                    Surface(color = NoorCoral, shape = CircleShape) {
+                                        Text(
+                                            text = "${area.mistakeCount}x",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Offline Real-World Family Activity Suggestion (Lingokids style)
+        BouncyCard(
+            containerColor = NoorSoftMint,
+            lipColor = NoorTeal.copy(alpha = 0.45f),
+            cornerRadius = 24.dp,
+            lipHeight = 4.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("parent_offline_activity_card")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                IconBadge(Icons.Rounded.Diversity3, NoorTeal, size = 48.dp, iconSize = 26.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = language.pick(
+                            "نشاط اليوم مع بابا وماما (${insights.offlineActivity.durationMinutes} دقائق بدون شاشة)",
+                            "Today's Offline Family Activity (${insights.offlineActivity.durationMinutes} min)"
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NoorTealDark,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = language.pick(insights.offlineActivity.titleAr, insights.offlineActivity.titleEn),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = NoorInk,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = language.pick(insights.offlineActivity.instructionAr, insights.offlineActivity.instructionEn),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoorInkMuted
+                    )
                 }
             }
         }

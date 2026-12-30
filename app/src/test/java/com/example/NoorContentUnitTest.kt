@@ -164,8 +164,8 @@ class NoorContentUnitTest {
         val ytRegex = Regex("^[A-Za-z0-9_-]{11}$")
         com.example.data.VideoStoriesCatalog.allStories.forEach { story ->
             assertTrue("Missing verified YouTube ID in ${story.id}", story.youtubeVideoId != null && story.hasDirectVideoId)
-            assertTrue("Invalid YouTube ID ${story.youtubeVideoId} in ${story.id}", ytRegex.matches(story.youtubeVideoId!!))
-            assertTrue(story.thumbnailUrl!!.contains(story.youtubeVideoId!!))
+            assertTrue("Invalid YouTube ID ${story.youtubeVideoId} in ${story.id}", ytRegex.matches(story.youtubeVideoId.orEmpty()))
+            assertTrue(story.thumbnailUrl!!.contains(story.youtubeVideoId.orEmpty()))
             assertTrue("Missing search query for ${story.id}", story.youtubeSearchQuery.isNotBlank())
             assertTrue("Summary too short for ${story.id}", story.summaryAr.length >= 40)
             assertEquals("Story ${story.id} must have 3 tiered quizzes", 3, story.quizzes.size)
@@ -196,8 +196,11 @@ class NoorContentUnitTest {
             }
         }
 
-        // Confirm every single one of the 180 unique words has an exact matching visual (never silent lion fallback!)
+        // Confirm every single one of the 180 unique words has a STRICTLY UNIQUE artCode & matching visual
         val all180 = com.example.data.DailyWordCatalog90.all180NewWords
+        assertEquals("Expected exact 180 words", 180, all180.size)
+        val duplicateCodes = all180.groupBy { it.artCode }.filter { it.value.size > 1 }.keys
+        assertTrue("Duplicate artCodes found across 180 words: $duplicateCodes", duplicateCodes.isEmpty())
         all180.forEach { word ->
             assertTrue(
                 "Word '${word.wordAr}' (${word.wordEn}) with artCode='${word.artCode}' has NO matching visual!",

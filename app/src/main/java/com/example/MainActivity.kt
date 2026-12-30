@@ -45,9 +45,7 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            NoorKidsTheme {
-                NoorKidsApp()
-            }
+            NoorKidsApp()
         }
     }
 }
@@ -74,6 +72,7 @@ private fun NoorKidsApp(
     val letterSequenceState by viewModel.letterSequenceState.collectAsStateWithLifecycle()
     val recentMistakes by viewModel.recentMistakesForChild.collectAsStateWithLifecycle()
     val dueReviews by viewModel.dueReviewsForChild.collectAsStateWithLifecycle()
+    val bedtimeMode by viewModel.bedtimeMode.collectAsStateWithLifecycle()
     val lang = uiState.language
 
     var currentTab by remember { mutableStateOf(AppTab.TODAY) }
@@ -95,8 +94,9 @@ private fun NoorKidsApp(
 
     val layoutDirection = if (lang.isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-        PlayfulBackground {
+    NoorKidsTheme(bedtimeMode = bedtimeMode) {
+        CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+            PlayfulBackground {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useNavRail = maxWidth >= 700.dp
                 val showChrome = !showParentDashboard && activeSubject == null && activeWorldDestination == null
@@ -214,7 +214,9 @@ private fun NoorKidsApp(
                                         onDeletePack = viewModel::deleteOfflinePack,
                                         onDeleteAllPacks = viewModel::deleteAllOfflinePacks,
                                         onSyncNow = viewModel::syncNow,
-                                        onBack = { showParentDashboard = false }
+                                        onBack = { showParentDashboard = false },
+                                        recentMistakes = recentMistakes,
+                                        dueReviews = dueReviews
                                     )
                                 }
 
@@ -468,7 +470,9 @@ private fun NoorKidsApp(
                                         onChildClick = { showChildSwitcher = true },
                                         onToggleLanguage = viewModel::toggleLanguage,
                                         onToggleSound = viewModel::toggleSound,
-                                        onParentGateClick = { showParentGate = true }
+                                        onParentGateClick = { showParentGate = true },
+                                        bedtimeMode = bedtimeMode,
+                                        onToggleBedtime = viewModel::toggleBedtimeMode
                                     )
 
                                     when (currentTab) {
@@ -543,6 +547,7 @@ private fun NoorKidsApp(
             }
         }
     }
+}
 }
 
 @Composable

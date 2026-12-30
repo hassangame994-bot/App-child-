@@ -188,6 +188,9 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     private val _sessionMinutesElapsed = MutableStateFlow(0)
     val sessionMinutesElapsed: StateFlow<Int> = _sessionMinutesElapsed.asStateFlow()
 
+    private val _bedtimeMode = MutableStateFlow(false)
+    val bedtimeMode: StateFlow<Boolean> = _bedtimeMode.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
@@ -220,6 +223,11 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.saveSettings(current.copy(soundEnabled = next))
         }
+    }
+
+    fun toggleBedtimeMode() {
+        _bedtimeMode.value = !_bedtimeMode.value
+        audioEngine.playPop()
     }
 
     fun selectChild(childId: Int) {

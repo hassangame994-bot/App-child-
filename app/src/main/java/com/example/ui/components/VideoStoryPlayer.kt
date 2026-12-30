@@ -488,6 +488,19 @@ private fun buildYouTubeIFrameApiHtml(videoId: String): String {
     """.trimIndent()
 }
 
+/**
+ * Splits a bilingual story summary into clean, readable sentences for Read-Along highlighting.
+ */
+fun splitStorySentences(text: String): List<String> {
+    val cleaned = text.trim()
+    if (cleaned.isEmpty()) return emptyList()
+    val parts = cleaned
+        .split(Regex("(?<=[.!؟،؛?!])\\s+"))
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+    return if (parts.isNotEmpty()) parts else listOf(cleaned)
+}
+
 @Composable
 fun VideoStoryTheaterBox(
     story: VideoStoryItem,
@@ -497,6 +510,21 @@ fun VideoStoryTheaterBox(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val summaryText = language.pick(story.summaryAr, story.summaryEn)
+    val sentences = remember(story.id, language) { splitStorySentences(summaryText) }
+    var activeSentenceIndex by remember(story.id, language) { mutableIntStateOf(-1) }
+    var isReadAlongPlaying by remember(story.id, language) { mutableStateOf(false) }
+
+    LaunchedEffect(isReadAlongPlaying, sentences) {
+        if (!isReadAlongPlaying || sentences.isEmpty()) return@LaunchedEffect
+        for (idx in sentences.indices) {
+            activeSentenceIndex = idx
+            val durationMs = (sentences[idx].length * 72L).coerceIn(2400L, 6200L)
+            kotlinx.coroutines.delay(durationMs)
+        }
+        isReadAlongPlaying = false
+    }
+
     val openExternally: () -> Unit = {
         onVideoInteracted()
         try {
@@ -550,9 +578,15 @@ fun VideoStoryTheaterBox(
                     .testTag("video_open_youtube_button")
             )
             ChunkyButton(
-                text = language.pick("اسمع الملخص", "Listen Summary"),
+                text = if (isReadAlongPlaying) {
+                    language.pick("جارٍ القراءة...", "Reading...")
+                } else {
+                    language.pick("اقرأ معي", "Read Along")
+                },
                 onClick = {
                     onVideoInteracted()
+                    isReadAlongPlaying = true
+                    activeSentenceIndex = 0
                     onSpeak(
                         language.pick(
                             "${story.titleAr}. ${story.summaryAr}. العبرة: ${story.lessonAr}",
@@ -585,23 +619,79 @@ fun VideoStoryTheaterBox(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = story.accent, modifier = Modifier.size(22.dp))
-                    Text(
-                        text = language.pick("ملخص القصة الكامل", "Full Story Summary"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = story.accent,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = story.accent, modifier = Modifier.size(22.dp))
+                        Text(
+                            text = language.pick("اقرأ وتابع باللمس", "Tap Any Line to Listen"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = story.accent,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    Surface(color = NoorSoftLemon, shape = CircleShape) {
+                        Text(
+                            text = language.pick("تفاعلي", "Read-Along"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NoorGoldDark,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
-                Text(
-                    text = language.pick(story.summaryAr, story.summaryEn),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = NoorInk,
-                    lineHeight = 28.sp
-                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sentences.forEachIndexed { idx, line ->
+                        val isActive = idx == activeSentenceIndex
+                        Surface(
+                            onClick = {
+                                onVideoInteracted()
+                                isReadAlongPlaying = false
+                                activeSentenceIndex = idx
+                                onSpeak(line, language.isArabic)
+                            },
+                            color = if (isActive) NoorSoftLemon else Color.Transparent,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .border(
+                                    width = if (isActive) 1.5.dp else 0.dp,
+                                    color = if (isActive) NoorGold else Color.Transparent,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .testTag("story_read_along_line_$idx")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isActive) Icons.Rounded.GraphicEq else Icons.Rounded.VolumeUp,
+                                    contentDescription = language.pick("استمع للجملة", "Listen to line"),
+                                    tint = if (isActive) NoorGoldDark else story.accent.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (isActive) Color(0xFF7C2D12) else NoorInk,
+                                    fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
+                                    lineHeight = 27.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Surface(
                     color = NoorSoftLemon,
                     shape = RoundedCornerShape(16.dp),
