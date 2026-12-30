@@ -185,10 +185,24 @@ class NoorContentUnitTest {
     fun realWordPhotosAudioAndSnakeCatalogAreValid() {
         val catalog = com.example.data.RealWordMediaCatalog
         assertTrue("Expected at least 45 real photo pairs", catalog.photoPairs.size >= 45)
+        val banned = catalog.allBannedUrlSubstrings()
         catalog.photoPairs.forEach { (key, pair) ->
             assertTrue("Primary URL for $key must be https", pair.primaryUrl.startsWith("https://"))
             assertTrue("Alternate URL for $key must be https", pair.alternateUrl.startsWith("https://"))
             assertTrue("Alternate photo for $key must differ from primary", pair.primaryUrl != pair.alternateUrl)
+            banned.forEach { bad ->
+                assertTrue("Banned unrelated URL ($bad) found in primary for $key", !pair.primaryUrl.contains(bad, ignoreCase = true))
+                assertTrue("Banned unrelated URL ($bad) found in alternate for $key", !pair.alternateUrl.contains(bad, ignoreCase = true))
+            }
+        }
+
+        // Confirm every single one of the 180 unique words has an exact matching visual (never silent lion fallback!)
+        val all180 = com.example.data.DailyWordCatalog90.all180NewWords
+        all180.forEach { word ->
+            assertTrue(
+                "Word '${word.wordAr}' (${word.wordEn}) with artCode='${word.artCode}' has NO matching visual!",
+                catalog.hasVisualMatch(word.artCode)
+            )
         }
 
         val ytRegex = Regex("^[A-Za-z0-9_-]{11}$")

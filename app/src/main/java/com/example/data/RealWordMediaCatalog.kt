@@ -1,5 +1,7 @@
 package com.example.data
 
+import androidx.annotation.DrawableRes
+import com.example.R
 import com.example.core.NasheedTrack
 
 data class WordPhotoPair(
@@ -139,8 +141,8 @@ object RealWordMediaCatalog {
             "https://inaturalist-open-data.s3.amazonaws.com/photos/314919273/medium.jpeg"
         ),
         "water" to WordPhotoPair(
-            "https://images-assets.nasa.gov/image/PIA24536/PIA24536~medium.jpg",
-            "https://images-assets.nasa.gov/image/PIA24531/PIA24531~medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Spring_Lake%2C_New_Jersey_Beach_at_Sunrise.jpg/330px-Spring_Lake%2C_New_Jersey_Beach_at_Sunrise.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://inaturalist-open-data.s3.amazonaws.com/photos/10288037/medium.jpeg"
         ),
         "masjid" to WordPhotoPair(
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg/330px-Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
@@ -151,8 +153,8 @@ object RealWordMediaCatalog {
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Edited_Great_Mosque_of_Mecca1_5-2019-ccsa4.0_%28cropped%29.jpg/330px-Edited_Great_Mosque_of_Mecca1_5-2019-ccsa4.0_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "book" to WordPhotoPair(
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Gutenberg_Bible%2C_Lenox_Copy%2C_New_York_Public_Library%2C_2009._Pic_01.jpg/330px-Gutenberg_Bible%2C_Lenox_Copy%2C_New_York_Public_Library%2C_2009._Pic_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/SanDiegoCityCollegeLearningResource_-_bookshelf.jpg/330px-SanDiegoCityCollegeLearningResource_-_bookshelf.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/SanDiegoCityCollegeLearningResource_-_bookshelf.jpg/330px-SanDiegoCityCollegeLearningResource_-_bookshelf.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg/330px-Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "date_palm" to WordPhotoPair(
             "https://inaturalist-open-data.s3.amazonaws.com/photos/519477286/medium.jpg",
@@ -254,22 +256,110 @@ object RealWordMediaCatalog {
         "🏡" to "house", "منزل" to "house", "بيت" to "house",
         "🦉" to "owl", "بومة" to "owl", "بُومَةٌ" to "owl",
         "🐰" to "rabbit", "أرنب" to "rabbit", "أَرْنَبٌ" to "rabbit",
-        "⭐" to "star", "نجمة" to "star", "نَجْمَةٌ" to "star", "فَانُوسٌ" to "masjid",
-        "🌳" to "tree", "leaf" to "tree", "شجرة" to "tree", "وَرَقَةُ شَجَرٍ" to "tree", "حَدِيقَةٌ" to "tree",
+        "⭐" to "star", "نجمة" to "star", "نَجْمَةٌ" to "star", "فَانُوسٌ" to "lantern",
+        "🌳" to "tree", "leaf" to "tree", "شجرة" to "tree", "وَرَقَةُ شَجَرٍ" to "tree", "حَدِيقَةٌ" to "garden",
         "🐋" to "whale", "حوت" to "whale", "حُوتٌ" to "whale",
         "🐼" to "panda", "باندا" to "panda", "بَانْدَا" to "panda",
-        "💧" to "water", "droplet" to "water", "ماء" to "water", "مَاءٌ" to "water", "قَطْرَةُ مَاءٍ" to "water", "بَحْرٌ" to "water",
-        "planet" to "star", "🚀" to "star", "rocket" to "star", "كَوْكَبٌ" to "star", "سَحَابَةٌ" to "water",
-        "heart" to "rose", "مَامَا" to "house", "بَابَا" to "house", "قَلْبٌ رَحِيمٌ" to "rose",
-        "تَمْرٌ" to "date_palm", "الْأَمَانَةُ" to "kaaba", "الصَّبْرُ" to "camel", "الشَّجَاعَةُ" to "lion", "التَّعَاوُنُ" to "bee"
+        "💧" to "water", "droplet" to "water", "ماء" to "water", "مَاءٌ" to "water", "قَطْرَةُ مَاءٍ" to "water", "بَحْرٌ" to "ocean",
+        "planet" to "space", "🚀" to "velocity", "rocket" to "velocity", "كَوْكَبٌ" to "space", "سَحَابَةٌ" to "rain",
+        "heart" to "mercy", "مَامَا" to "family", "بَابَا" to "family", "قَلْبٌ رَحِيمٌ" to "mercy",
+        "تَمْرٌ" to "date_palm", "الْأَمَانَةُ" to "trustworthiness", "الصَّبْرُ" to "patience", "الشَّجَاعَةُ" to "courage", "التَّعَاوُنُ" to "teamwork"
     )
+
+    private val bundledDrawables: Map<String, Int> = mapOf(
+        // 5 dedicated newly generated storybook assets
+        "book" to R.drawable.img_word_quran_book_1798620981484,
+        "knowledge" to R.drawable.img_word_quran_book_1798620981484,
+        "reflection" to R.drawable.img_word_quran_book_1798620981484,
+        "library" to R.drawable.img_word_quran_book_1798620981484,
+        "mastery" to R.drawable.img_word_quran_book_1798620981484,
+        "water" to R.drawable.img_word_clear_water_1798620981159,
+        "zamzam" to R.drawable.img_word_clear_water_1798620981159,
+        "rain" to R.drawable.img_word_clear_water_1798620981159,
+        "vapor" to R.drawable.img_word_clear_water_1798620981159,
+        "wudu" to R.drawable.img_word_clear_water_1798620981159,
+        "conservation" to R.drawable.img_word_clear_water_1798620981159,
+        "kaaba" to R.drawable.img_word_kaaba_makkah_1798620981327,
+        "sanctuary" to R.drawable.img_word_kaaba_makkah_1798620981327,
+        "pilgrimage" to R.drawable.img_word_kaaba_makkah_1798620981327,
+        "unity" to R.drawable.img_word_kaaba_makkah_1798620981327,
+        "earth" to R.drawable.img_word_earth_nature_1798620981922,
+        "ecosystem" to R.drawable.img_word_earth_nature_1798620981922,
+        "habitat" to R.drawable.img_word_earth_nature_1798620981922,
+        "graduation" to R.drawable.img_word_graduation_trophy_1798620981763,
+        "achievement" to R.drawable.img_word_graduation_trophy_1798620981763,
+        // Cohesive pre-bundled storybook artwork for offline-guaranteed core words & scenes
+        "masjid" to R.drawable.img_story_kind_bird_masjid_1798534666973,
+        "mihrab" to R.drawable.img_story_kind_bird_masjid_1798534666973,
+        "moon" to R.drawable.img_story_bedtime_moon_1798534667656,
+        "crescent" to R.drawable.img_story_bedtime_moon_1798534667656,
+        "night" to R.drawable.img_story_bedtime_moon_1798534667656,
+        "calendar" to R.drawable.img_story_bedtime_moon_1798534667656,
+        "hibernation" to R.drawable.img_story_bedtime_moon_1798534667656,
+        "house" to R.drawable.img_story_home_bismillah_1798534666162,
+        "family" to R.drawable.img_story_home_bismillah_1798534666162,
+        "neighbor" to R.drawable.img_story_home_bismillah_1798534666162,
+        "pillar" to R.drawable.img_story_home_bismillah_1798534666162,
+        "ark" to R.drawable.img_story_noah_ark_1798535141809,
+        "garden" to R.drawable.img_story_olive_garden_1798535143138,
+        "forest" to R.drawable.img_story_olive_garden_1798535143138,
+        "fresh_air" to R.drawable.img_story_olive_garden_1798535143138,
+        "botany" to R.drawable.img_story_olive_garden_1798535143138,
+        "harvest" to R.drawable.img_story_olive_garden_1798535143138,
+        "bamboo" to R.drawable.img_story_olive_garden_1798535143138,
+        "desert" to R.drawable.img_story_desert_oasis_1798535143993,
+        "dawn" to R.drawable.img_story_desert_oasis_1798535143993,
+        "light" to R.drawable.img_story_lantern_honesty_1798534666887,
+        "radiance" to R.drawable.img_story_lantern_honesty_1798534666887,
+        "seed" to R.drawable.img_story_seed_1798530606404,
+        "shade_plant" to R.drawable.img_story_seed_1798530606404,
+        "nectar" to R.drawable.img_story_seed_1798530606404,
+        "space" to R.drawable.img_story_space_1798530606475,
+        "planet" to R.drawable.img_story_space_1798530606475,
+        "galaxy" to R.drawable.img_story_space_1798530606475,
+        "star" to R.drawable.img_story_starry_sky_1798535142159,
+        "vision" to R.drawable.img_story_starry_sky_1798535142159,
+        "ocean" to R.drawable.img_story_whale_ocean_1798535143952,
+        "sea" to R.drawable.img_story_whale_ocean_1798535143952,
+        "deep_sea" to R.drawable.img_story_whale_ocean_1798535143952,
+        "flood" to R.drawable.img_story_whale_ocean_1798535143952,
+        "coral_reef" to R.drawable.img_story_whale_ocean_1798535143952
+    )
+
+    @DrawableRes
+    fun bundledDrawableRes(keyOrCode: String): Int? {
+        val trimmed = keyOrCode.trim()
+        val lower = trimmed.lowercase()
+        bundledDrawables[lower]?.let { return it }
+        val alias = aliasMap[trimmed] ?: aliasMap[lower]
+        return if (alias != null) bundledDrawables[alias] else null
+    }
 
     fun canonicalKeyOrNull(keyOrCode: String): String? {
         val trimmed = keyOrCode.trim()
         if (trimmed in photoPairs) return trimmed
         val lower = trimmed.lowercase()
         if (lower in photoPairs) return lower
-        return aliasMap[trimmed] ?: aliasMap[lower]
+        val aliased = aliasMap[trimmed] ?: aliasMap[lower]
+        if (aliased != null && aliased in photoPairs) return aliased
+        return null
+    }
+
+    fun hasVisualMatch(keyOrCode: String): Boolean {
+        val trimmed = keyOrCode.trim()
+        val lower = trimmed.lowercase()
+        if (bundledDrawableRes(trimmed) != null) return true
+        if (canonicalKeyOrNull(trimmed) != null) return true
+        if (com.example.ui.components.ConceptArtLibrary.specOrNull(lower) != null) return true
+        val aliased = aliasMap[trimmed] ?: aliasMap[lower]
+        if (aliased != null && com.example.ui.components.ConceptArtLibrary.specOrNull(aliased) != null) return true
+        return false
+    }
+
+    fun canonicalAlias(keyOrCode: String): String {
+        val trimmed = keyOrCode.trim()
+        val lower = trimmed.lowercase()
+        return aliasMap[trimmed] ?: aliasMap[lower] ?: lower
     }
 
     fun canonicalKey(keyOrCode: String): String =
@@ -279,6 +369,12 @@ object RealWordMediaCatalog {
         val key = canonicalKeyOrNull(keyOrCode) ?: canonicalKeyOrNull(fallbackCode) ?: "lion"
         return photoPairs[key] ?: photoPairs.getValue("lion")
     }
+
+    fun allBannedUrlSubstrings(): List<String> = listOf(
+        "Gutenberg_Bible",
+        "PIA24536",
+        "PIA24531"
+    )
 
     fun soundCueAr(symbolOrId: String): String = when (symbolOrId) {
         "أ", "ar_alif" -> "أَ"

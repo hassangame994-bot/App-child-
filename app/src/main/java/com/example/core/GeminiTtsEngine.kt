@@ -82,10 +82,14 @@ class GeminiTtsEngine(context: Context) {
         isArabic: Boolean,
         emotionStyle: String = "warm, joyful, expressive children's storyteller",
         persona: StoryVoicePersona = _selectedPersona.value,
-        onComplete: (() -> Unit)? = null
+        onComplete: (() -> Unit)? = null,
+        onFallback: ((String) -> Unit)? = null
     ) {
         stop()
-        if (text.isBlank()) return
+        if (text.isBlank()) {
+            onComplete?.invoke()
+            return
+        }
 
         activeJob = scope.launch {
             try {
@@ -98,13 +102,17 @@ class GeminiTtsEngine(context: Context) {
                     cachedFile
                 } else {
                     if (!isFirebaseReady(appContext)) {
-                        _state.value = GeminiTtsState.Error(
-                            if (isArabic) {
-                                "صوت الذكاء الاصطناعي غير مفعّل في هذه النسخة (ينقصها ملف google-services.json). يمكنك استخدام صوت الجهاز الآن."
-                            } else {
-                                "Cloud AI voice is not configured in this APK build (missing google-services.json). You can use the device voice instead."
-                            }
-                        )
+                        val msg = if (isArabic) {
+                            "صوت الذكاء الاصطناعي غير مفعّل في هذه النسخة (ينقصها ملف google-services.json). يمكنك استخدام صوت الجهاز الآن."
+                        } else {
+                            "Cloud AI voice is not configured in this APK build (missing google-services.json). You can use the device voice instead."
+                        }
+                        if (onFallback != null) {
+                            _state.value = GeminiTtsState.Idle
+                            onFallback(msg)
+                        } else {
+                            _state.value = GeminiTtsState.Error(msg)
+                        }
                         return@launch
                     }
                     _isUsingCachedAudio.value = false
@@ -115,34 +123,50 @@ class GeminiTtsEngine(context: Context) {
                     synthesized
                 }
 
-                playAudioFile(fileToPlay, onComplete)
+                playAudioFile(fileToPlay, onComplete, onFallback)
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Gemini TTS timed out", e)
-                _state.value = GeminiTtsState.Error(
-                    if (isArabic) "انتهت مهلة توليد الصوت. تأكد من الإنترنت أو جرّب صوت الجهاز."
-                    else "Voice generation timed out. Check internet or try device voice."
-                )
+                val msg = if (isArabic) "انتهت مهلة توليد الصوت. تأكد من الإنترنت أو جرّب صوت الجهاز."
+                else "Voice generation timed out. Check internet or try device voice."
+                if (onFallback != null) {
+                    _state.value = GeminiTtsState.Idle
+                    onFallback(msg)
+                } else {
+                    _state.value = GeminiTtsState.Error(msg)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: QuotaExceededException) {
                 Log.e(TAG, "Gemini TTS quota exceeded", e)
-                _state.value = GeminiTtsState.Error(
-                    if (isArabic) "تم الوصول لحد الاستخدام المجاني للصوت الآن، حاول بعد لحظات."
-                    else "Free voice quota reached right now. Please try again shortly."
-                )
+                val msg = if (isArabic) "تم الوصول لحد الاستخدام المجاني للصوت الآن، حاول بعد لحظات."
+                else "Free voice quota reached right now. Please try again shortly."
+                if (onFallback != null) {
+                    _state.value = GeminiTtsState.Idle
+                    onFallback(msg)
+                } else {
+                    _state.value = GeminiTtsState.Error(msg)
+                }
             } catch (e: RequestTimeoutException) {
                 Log.e(TAG, "Gemini TTS request timeout", e)
-                _state.value = GeminiTtsState.Error(
-                    if (isArabic) "الاتصال بطيء جداً الآن، حاول مرة أخرى."
-                    else "Network was too slow. Please try again."
-                )
+                val msg = if (isArabic) "الاتصال بطيء جداً الآن، حاول مرة أخرى."
+                else "Network was too slow. Please try again."
+                if (onFallback != null) {
+                    _state.value = GeminiTtsState.Idle
+                    onFallback(msg)
+                } else {
+                    _state.value = GeminiTtsState.Error(msg)
+                }
             } catch (e: ServerException) {
                 Log.e(TAG, "Gemini TTS server error", e)
                 val detail = e.localizedMessage?.take(100).orEmpty()
-                _state.value = GeminiTtsState.Error(
-                    if (isArabic) "تعذر تشغيل صوت Gemini حالياً: $detail"
-                    else "Gemini TTS error: $detail"
-                )
+                val msg = if (isArabic) "تعذر تشغيل صوت Gemini حالياً: $detail"
+                else "Gemini TTS error: $detail"
+                if (onFallback != null) {
+                    _state.value = GeminiTtsState.Idle
+                    onFallback(msg)
+                } else {
+                    _state.value = GeminiTtsState.Error(msg)
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Gemini TTS failed", e)
                 val raw = e.localizedMessage.orEmpty()
@@ -157,7 +181,12 @@ class GeminiTtsEngine(context: Context) {
                         if (isArabic) "تعذر توليد الصوت الآن." else "Could not generate expressive voice."
                     }
                 }
-                _state.value = GeminiTtsState.Error(msg)
+                if (onFallback != null) {
+                    _state.value = GeminiTtsState.Idle
+                    onFallback(msg)
+                } else {
+                    _state.value = GeminiTtsState.Error(msg)
+                }
             }
         }
     }
@@ -221,34 +250,55 @@ class GeminiTtsEngine(context: Context) {
         return outFile
     }
 
-    private fun playAudioFile(file: File, onComplete: (() -> Unit)?) {
+    private fun playAudioFile(
+        file: File,
+        onComplete: (() -> Unit)?,
+        onFallback: ((String) -> Unit)? = null
+    ) {
         releasePlayer()
-        val player = MediaPlayer().apply {
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build()
-            )
-            setDataSource(file.absolutePath)
-            setOnPreparedListener { mp ->
-                _state.value = GeminiTtsState.Playing
-                mp.start()
+        try {
+            val player = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                setDataSource(file.absolutePath)
+                setOnPreparedListener { mp ->
+                    _state.value = GeminiTtsState.Playing
+                    mp.start()
+                }
+                setOnCompletionListener {
+                    _state.value = GeminiTtsState.Idle
+                    releasePlayer()
+                    onComplete?.invoke()
+                }
+                setOnErrorListener { _, what, extra ->
+                    Log.e(TAG, "MediaPlayer playback error what=$what extra=$extra")
+                    runCatching { file.delete() }
+                    releasePlayer()
+                    if (onFallback != null) {
+                        _state.value = GeminiTtsState.Idle
+                        onFallback("Audio playback error ($what/$extra)")
+                    } else {
+                        _state.value = GeminiTtsState.Error("Audio playback error ($what/$extra)")
+                    }
+                    true
+                }
+                prepareAsync()
             }
-            setOnCompletionListener {
+            mediaPlayer = player
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed preparing MediaPlayer", e)
+            runCatching { file.delete() }
+            if (onFallback != null) {
                 _state.value = GeminiTtsState.Idle
-                releasePlayer()
-                onComplete?.invoke()
+                onFallback(e.message ?: "MediaPlayer failed")
+            } else {
+                _state.value = GeminiTtsState.Error(e.message ?: "MediaPlayer failed")
             }
-            setOnErrorListener { _, what, extra ->
-                Log.e(TAG, "MediaPlayer playback error what=$what extra=$extra")
-                _state.value = GeminiTtsState.Error("Audio playback error ($what/$extra)")
-                releasePlayer()
-                true
-            }
-            prepareAsync()
         }
-        mediaPlayer = player
     }
 
     fun stop() {

@@ -156,22 +156,56 @@ class KidsAudioEngine(context: Context) {
             .filter { it.locale.language.equals(langPrefix, ignoreCase = true) }
             .maxByOrNull { voice ->
                 val name = voice.name.lowercase(Locale.ROOT)
-                var score = voice.quality * 10
-                if (name.contains("neural") || name.contains("natural") || name.contains("wavenet")) score += 600
-                if (name.contains("sfg") || name.contains("ard") || name.contains("arc") || name.contains("female") || name.contains("woman")) score += 250
-                if (name.contains("local")) score += 40
-                if (name.contains("legacy")) score -= 200
-                if (langPrefix == "ar" && (voice.locale.country.equals("EG", true) || voice.locale.country.equals("SA", true) || voice.locale.country.equals("XA", true))) {
-                    score += 80
+                var score = voice.quality * 25
+                if (name.contains("neural") || name.contains("natural") || name.contains("wavenet") || name.contains("studio")) score += 800
+                if (name.contains("enhanced") || name.contains("premium") || name.contains("hq")) score += 320
+                if (name.contains("arz") || name.contains("ard") || name.contains("arc") || name.contains("are") || name.contains("sfg") || name.contains("female") || name.contains("woman")) score += 260
+                if (!voice.isNetworkConnectionRequired) score += 90
+                if (name.contains("espeak") || name.contains("pico") || name.contains("svox") || name.contains("compact") || name.contains("legacy")) score -= 600
+                if (langPrefix == "ar") {
+                    when {
+                        voice.locale.country.equals("EG", true) -> score += 160
+                        voice.locale.country.equals("SA", true) -> score += 120
+                        voice.locale.country.equals("XA", true) -> score += 110
+                        voice.locale.country.equals("AE", true) -> score += 90
+                    }
                 }
                 if (langPrefix == "en" && voice.locale.country.equals("US", true)) {
-                    score += 40
+                    score += 60
                 }
                 if (voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true) {
-                    score -= 1000
+                    score -= 1200
                 }
                 score
             }
+    }
+
+    /**
+     * Makes short Arabic phonics cues sound warm and natural instead of robotic "فتحة" readings.
+     */
+    internal fun normalizeSpeechText(text: String, isArabic: Boolean): String {
+        if (!isArabic) return text
+        return when (text.trim()) {
+            "أَ" -> "أَـه"
+            "بَ" -> "بَا"
+            "تَ" -> "تَا"
+            "ثَ" -> "ثَا"
+            "جَ" -> "جَا"
+            "حَ" -> "حَا"
+            "خَ" -> "خَا"
+            "دَ" -> "دَا"
+            "رَ" -> "رَا"
+            "سَ" -> "سَا"
+            "شَ" -> "شَا"
+            "عَ" -> "عَا"
+            "فَ" -> "فَا"
+            "قَ" -> "قَا"
+            "لَ" -> "لَا"
+            "مَ" -> "مَا"
+            "نَ" -> "نَا"
+            "وَ" -> "وَا"
+            else -> text
+        }
     }
 
     fun speak(
@@ -197,14 +231,15 @@ class KidsAudioEngine(context: Context) {
             } else {
                 engine.language = if (isArabic) Locale.forLanguageTag("ar") else Locale.US
             }
-            val effectiveRate = speechRate ?: if (slowNarration) 0.72f else 0.88f
+            val effectiveRate = speechRate ?: if (slowNarration) 0.78f else 0.94f
             engine.setSpeechRate(effectiveRate)
-            engine.setPitch(pitch)
+            engine.setPitch(pitch.coerceIn(0.95f, 1.18f))
+            val spokenText = normalizeSpeechText(text, isArabic)
             val utteranceId = UUID.randomUUID().toString()
             if (onComplete != null) {
                 utteranceCallbacks[utteranceId] = onComplete
             }
-            val res = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            val res = engine.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             if (res == TextToSpeech.ERROR) {
                 utteranceCallbacks.remove(utteranceId)?.invoke()
             }

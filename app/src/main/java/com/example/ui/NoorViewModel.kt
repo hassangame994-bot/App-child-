@@ -4,11 +4,14 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.ExpressiveVoiceRouter
 import com.example.core.GeminiTtsEngine
 import com.example.core.GeminiTtsState
 import com.example.core.KidsAudioEngine
 import com.example.core.LetterSequenceUiState
 import com.example.core.NasheedAudioPlayer
+import com.example.core.VoiceSource
+import com.example.core.VoiceTone
 import com.example.core.NasheedPlaybackState
 import com.example.core.NasheedTrack
 import com.example.core.QuranAudioPlayer
@@ -54,6 +57,7 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = NoorRepository(application)
     val audioEngine = KidsAudioEngine(application)
     val geminiTts = GeminiTtsEngine(application)
+    val voiceRouter = ExpressiveVoiceRouter(application, geminiTts, audioEngine)
     val quranPlayer = QuranAudioPlayer(application)
     val nasheedPlayer = NasheedAudioPlayer(application)
     private val aiQuizRepo = AiQuizRepository()
@@ -72,6 +76,7 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     val letterSequenceState: StateFlow<LetterSequenceUiState> = audioEngine.letterSequenceState
     val geminiTtsState: StateFlow<GeminiTtsState> = geminiTts.state
     val storyVoicePersona: StateFlow<StoryVoicePersona> = geminiTts.selectedPersona
+    val activeVoiceSource: StateFlow<VoiceSource> = voiceRouter.activeSource
 
     val aiStories: StateFlow<List<AiStoryEntity>> = repository.aiStories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -355,12 +360,13 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     fun playNote(freqHz: Double) = audioEngine.playNote(freqHz)
 
     fun speak(text: String, isArabic: Boolean = uiState.value.language.isArabic) {
-        audioEngine.speak(text, isArabic)
+        quranPlayer.stop()
+        nasheedPlayer.stop()
+        voiceRouter.speak(text, isArabic, tone = VoiceTone.LESSON)
     }
 
     fun stopSpeaking() {
-        audioEngine.stopSpeaking()
-        geminiTts.stop()
+        voiceRouter.stop()
     }
 
     fun speakLetterSequence3x(
@@ -383,13 +389,14 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
     fun stopLetterSequence() = audioEngine.stopLetterSequence()
 
     fun speakCelebrationPraise(isArabic: Boolean = uiState.value.language.isArabic) {
-        audioEngine.speakCelebrationPraise(isArabic)
+        quranPlayer.stop()
+        nasheedPlayer.stop()
+        voiceRouter.speakCelebrationPraise(isArabic)
     }
 
     fun playNasheedTrack(track: NasheedTrack, onCompleted: (() -> Unit)? = null) {
         quranPlayer.stop()
-        audioEngine.stopSpeaking()
-        geminiTts.stop()
+        voiceRouter.stop()
         nasheedPlayer.playOrToggle(track, onCompleted)
     }
 
@@ -412,7 +419,15 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
         }
         quranPlayer.stop()
         audioEngine.stopSpeaking()
-        geminiTts.speakExpressive(text, isArabic, emotionStyle, onComplete = onComplete)
+        geminiTts.speakExpressive(
+            text = text,
+            isArabic = isArabic,
+            emotionStyle = emotionStyle,
+            onComplete = onComplete,
+            onFallback = {
+                audioEngine.speak(text, isArabic, pitch = 1.06f, onComplete = onComplete)
+            }
+        )
     }
 
     fun generateNewAiStory(
