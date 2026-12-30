@@ -840,6 +840,196 @@ private fun WordsAndSrsStationBody(
     var matchedRight by remember(plan.dayNumber) { mutableStateOf(false) }
     var wrongHint by remember(plan.dayNumber, quizStep) { mutableStateOf("") }
 
+    val seqPlan = remember(plan.dayNumber) { SequentialAlphabetSyllabus.planForDay(plan.dayNumber) }
+    var selectedSeqVideoIdx by remember(plan.dayNumber) { mutableIntStateOf(0) }
+    val activeSeqLetter = seqPlan.letters[selectedSeqVideoIdx.coerceIn(0, 1)]
+
+    // Prominent Sequential 28-Letter Arabic Alphabet Module (2 letters/day in exact order!)
+    BouncyCard(
+        containerColor = NoorSoftPeach.copy(alpha = 0.65f),
+        lipColor = NoorCoral.copy(alpha = 0.50f),
+        cornerRadius = 26.dp,
+        lipHeight = 5.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("sequential_letters_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(color = NoorCoralDark, shape = CircleShape) {
+                Text(
+                    text = language.pick(seqPlan.stageBadgeAr, seqPlan.stageBadgeEn),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                )
+            }
+            Text(
+                text = language.pick(
+                    "تسلسل الحروف العربية الكامل (٢٨ حرفاً) — ${seqPlan.stageProgressLabelAr}",
+                    "Complete 28-Letter Order — ${seqPlan.stageProgressLabelEn}"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = NoorInkMuted,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                seqPlan.letters.forEachIndexed { lIdx, letterLesson ->
+                    val isVideoSelected = selectedSeqVideoIdx == lIdx
+                    BouncyCard(
+                        containerColor = if (isVideoSelected) Color.White else NoorWarmSurface,
+                        lipColor = if (isVideoSelected) NoorTeal else NoorOutline,
+                        cornerRadius = 20.dp,
+                        lipHeight = 4.dp,
+                        onClick = {
+                            selectedSeqVideoIdx = lIdx
+                            onPlaySparkle()
+                            onSpeakLetterSequence3x(
+                                letterLesson.letter,
+                                letterLesson.fathaSound,
+                                letterLesson.exampleWordAr,
+                                true
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("sequential_letter_tile_$lIdx")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(color = NoorSoftSky, shape = CircleShape) {
+                                    Text(
+                                        text = "${letterLesson.orderIndex}/28",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NoorOceanDark,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (isVideoSelected) Icons.Rounded.GraphicEq else Icons.Rounded.VolumeUp,
+                                    contentDescription = letterLesson.letterNameAr,
+                                    tint = NoorTealDark,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            RealWordPhoto(
+                                keyOrCode = letterLesson.photoKey,
+                                contentDescription = language.pick(letterLesson.exampleWordAr, letterLesson.exampleWordEn),
+                                fallbackCode = letterLesson.photoKey,
+                                cornerRadius = 14.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(92.dp)
+                            )
+                            Text(
+                                text = letterLesson.letter,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Black,
+                                color = NoorCoralDark
+                            )
+                            Text(
+                                text = language.pick(
+                                    "${letterLesson.exampleWordAr} (${letterLesson.fathaSound})",
+                                    "${letterLesson.letterNameEn} • ${letterLesson.exampleWordEn}"
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NoorInk,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Switchable Zero-Music Video for Today's Sequential Letter Pair!
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                seqPlan.letters.forEachIndexed { lIdx, letterLesson ->
+                    val active = selectedSeqVideoIdx == lIdx
+                    Surface(
+                        onClick = { selectedSeqVideoIdx = lIdx },
+                        color = if (active) NoorTeal else Color.White,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .border(
+                                width = if (active) 0.dp else 1.dp,
+                                color = if (active) Color.Transparent else NoorOutline,
+                                shape = CircleShape
+                            )
+                            .testTag("seq_letter_video_tab_$lIdx")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MusicOff,
+                                contentDescription = null,
+                                tint = if (active) Color.White else NoorTealDark,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = language.pick(
+                                    "فيديو حرف ${letterLesson.letter}",
+                                    "Video: ${letterLesson.letterNameEn}"
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) Color.White else NoorInk,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            YouTubeVideoEmbedBox(
+                videoId = activeSeqLetter.youtubeVideoId,
+                title = language.pick(activeSeqLetter.videoTitleAr, activeSeqLetter.videoTitleEn),
+                subtitle = activeSeqLetter.channelName,
+                watchUrl = "https://www.youtube.com/watch?v=${activeSeqLetter.youtubeVideoId}",
+                thumbnailUrl = "https://img.youtube.com/vi/${activeSeqLetter.youtubeVideoId}/hqdefault.jpg",
+                accent = NoorTeal,
+                language = language,
+                sceneKey = activeSeqLetter.photoKey,
+                storyId = "seq_letter_${activeSeqLetter.orderIndex}",
+                onVideoInteracted = {},
+                onSpeak = onSpeak,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
     Text(
         text = language.pick("١) كلمتا اليوم الجديدتان (المس كل بطاقة للنطق ٣ مرات)", "1) Today's 2 New Words (Tap each card for 3x drill)"),
         style = MaterialTheme.typography.titleLarge,
@@ -1491,59 +1681,160 @@ private fun LifeSituationStationBody(
     }
 
     var solved by remember(plan.dayNumber, plan.childAge) { mutableStateOf(false) }
+    var wrongChoiceIndex by remember(plan.dayNumber, plan.childAge) { mutableStateOf<Int?>(null) }
     var feedbackText by remember(plan.dayNumber, plan.childAge) { mutableStateOf("") }
     var transferDone by remember(plan.dayNumber) { mutableStateOf(transfer == null) }
+
+    val situationText = language.pick(sit.situationAr, sit.situationEn)
+    val reasonText = language.pick(sit.reasonAr, sit.reasonEn)
+    val transferText = language.pick(sit.transferAr, sit.transferEn)
 
     BouncyCard(
         containerColor = NoorSoftSky,
         lipColor = NoorOcean.copy(alpha = 0.45f),
-        cornerRadius = 26.dp,
+        cornerRadius = 28.dp,
         lipHeight = 5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(color = NoorOcean, shape = CircleShape) {
-                Text(
-                    text = language.pick("موقف حياتي فريد • ${plan.dayNumber}/90", "Unique Dilemma • ${plan.dayNumber}/90"),
-                    style = MaterialTheme.typography.labelLarge,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(color = NoorOcean, shape = CircleShape) {
+                    Text(
+                        text = language.pick("موقف حياتي فريد • ${plan.dayNumber}/90", "Unique Dilemma • ${plan.dayNumber}/90"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                // Read-aloud speaker button for young pre-readers
+                Surface(
+                    onClick = {
+                        onPlaySparkle()
+                        onSpeak(situationText, language.isArabic)
+                    },
                     color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    shape = CircleShape,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .border(1.5.dp, NoorOcean.copy(alpha = 0.35f), CircleShape)
+                        .testTag("situation_read_aloud_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VolumeUp,
+                            contentDescription = language.pick("استمع للموقف", "Listen to situation"),
+                            tint = NoorOceanDark,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = language.pick("استمع", "Listen"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NoorOceanDark,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+            }
+
+            // Rich storybook / real single-subject artwork instead of tiny generic sparkle icon
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(178.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .border(2.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(22.dp))
+            ) {
+                RealWordPhoto(
+                    keyOrCode = sit.artCode,
+                    contentDescription = situationText,
+                    fallbackCode = "house",
+                    cornerRadius = 22.dp,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("situation_artwork_image")
                 )
             }
-            VectorPictogram(code = sit.artCode, size = 76.dp)
+
             Text(
-                text = language.pick(sit.situationAr, sit.situationEn),
+                text = situationText,
                 style = MaterialTheme.typography.titleLarge,
                 color = NoorInk,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
-                lineHeight = 30.sp
+                lineHeight = 31.sp,
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
 
             choices.forEachIndexed { idx, optText ->
                 val isCorrectChoice = solved && idx == correctIndex
+                val isTriedWrong = !solved && wrongChoiceIndex == idx
+                val badgeBg = when {
+                    isCorrectChoice -> Color.White.copy(alpha = 0.28f)
+                    isTriedWrong -> NoorCoral.copy(alpha = 0.16f)
+                    idx == 0 -> NoorSoftMint
+                    idx == 1 -> NoorSoftPeach
+                    else -> NoorSoftLavender
+                }
+                val badgeTint = when {
+                    isCorrectChoice -> Color.White
+                    isTriedWrong -> NoorCoralDark
+                    idx == 0 -> NoorMeadowDark
+                    idx == 1 -> NoorCoralDark
+                    else -> NoorLavenderDark
+                }
+                val choiceIcon = when {
+                    isCorrectChoice -> Icons.Rounded.CheckCircle
+                    isTriedWrong -> Icons.Rounded.Lightbulb
+                    idx == 0 -> Icons.Rounded.Favorite
+                    idx == 1 -> Icons.Rounded.EmojiObjects
+                    else -> Icons.Rounded.Explore
+                }
+
                 BouncyCard(
-                    containerColor = if (isCorrectChoice) NoorMeadow else Color.White,
-                    lipColor = if (isCorrectChoice) NoorMeadowDark else NoorOutline,
+                    containerColor = when {
+                        isCorrectChoice -> NoorMeadow
+                        isTriedWrong -> NoorSoftLemon
+                        else -> Color.White
+                    },
+                    lipColor = when {
+                        isCorrectChoice -> NoorMeadowDark
+                        isTriedWrong -> NoorGoldDark.copy(alpha = 0.55f)
+                        else -> NoorOcean.copy(alpha = 0.24f)
+                    },
                     cornerRadius = 20.dp,
                     lipHeight = 4.dp,
                     onClick = {
                         if (idx == correctIndex) {
                             solved = true
-                            feedbackText = language.pick(sit.reasonAr, sit.reasonEn)
+                            wrongChoiceIndex = null
+                            feedbackText = reasonText
                             onPlaySparkle()
                             if (transferDone) onSpeakPraise()
-                            else onSpeak(feedbackText, language.isArabic)
+                            else onSpeak(reasonText, language.isArabic)
                         } else {
+                            wrongChoiceIndex = idx
                             onRecordMistake("life_situation", sit.situationAr)
-                            feedbackText = language.pick("فكّر في الأثر الطيب وجرّب خياراً أجمل!", "Think kindly and pick a better response!")
+                            feedbackText = language.pick(
+                                "محاولة طيبة! فكّر ما التصرف الذي يسعد ماما ويرضي الله؟",
+                                "Good try! Think which choice brings smiles and pleases Allah?"
+                            )
                             onSpeak(feedbackText, language.isArabic)
                         }
                     },
@@ -1551,33 +1842,137 @@ private fun LifeSituationStationBody(
                         .fillMaxWidth()
                         .testTag("station_situation_choice_$idx")
                 ) {
-                    Text(
-                        text = optText,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (isCorrectChoice) Color.White else NoorInk,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp)
-                    )
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(badgeBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = choiceIcon,
+                                contentDescription = null,
+                                tint = badgeTint,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Text(
+                            text = optText,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (isCorrectChoice) Color.White else NoorInk,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { onSpeak(optText, language.isArabic) },
+                            modifier = Modifier.testTag("situation_choice_speak_$idx")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VolumeUp,
+                                contentDescription = language.pick("اقرأ الخيار", "Read option"),
+                                tint = if (isCorrectChoice) Color.White else NoorOceanDark,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                 }
             }
 
             if (feedbackText.isNotBlank()) {
                 Surface(
-                    color = if (solved) NoorSoftMint else NoorSoftPeach,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    color = if (solved) NoorSoftMint else NoorSoftLemon,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            1.5.dp,
+                            if (solved) NoorMeadow.copy(alpha = 0.5f) else NoorGoldDark.copy(alpha = 0.4f),
+                            RoundedCornerShape(18.dp)
+                        )
                 ) {
-                    Text(
-                        text = if (solved) language.pick("لماذا؟ $feedbackText", "Why? $feedbackText") else feedbackText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (solved) NoorMeadowDark else NoorCoralDark,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (solved) Icons.Rounded.Verified else Icons.Rounded.Lightbulb,
+                            contentDescription = null,
+                            tint = if (solved) NoorMeadowDark else Color(0xFFB45309),
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = if (solved) {
+                                    language.pick("لماذا هذا التصرف حكيم؟", "Why is this choice wise?")
+                                } else {
+                                    language.pick("تلميح لطيف", "Gentle Hint")
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (solved) NoorMeadowDark else Color(0xFF92400E),
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = feedbackText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (solved) NoorInk else Color(0xFF78350F),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Show real-life transfer reflection immediately after solving so every day builds habit transfer!
+            if (solved) {
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.5.dp, NoorLavender.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                        .testTag("situation_transfer_card")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Home,
+                            contentDescription = null,
+                            tint = NoorLavenderDark,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = language.pick("جرّبه في بيتك اليوم", "Try it at home today"),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NoorLavenderDark,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = transferText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NoorInk,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        IconButton(onClick = { onSpeak(transferText, language.isArabic) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.VolumeUp,
+                                contentDescription = language.pick("استمع للسؤال التطبيقي", "Listen to home reflection"),
+                                tint = NoorLavenderDark
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2210,8 +2605,8 @@ internal fun GatedNextButton(
     ChunkyButton(
         text = if (unlocked) readyLabel else lockedLabel,
         onClick = onClick,
-        containerColor = if (unlocked) NoorMeadow else Color(0xFFD6CCC2),
-        lipColor = if (unlocked) NoorMeadowDark else Color(0xFFB5A99C),
+        containerColor = if (unlocked) NoorMeadow else Color(0xFF94A3B8),
+        lipColor = if (unlocked) NoorMeadowDark else Color(0xFF64748B),
         leadingIcon = {
             Icon(
                 imageVector = if (unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,

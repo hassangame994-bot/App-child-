@@ -25,92 +25,92 @@ object RealWordMediaCatalog {
 
     val photoPairs: Map<String, WordPhotoPair> = mapOf(
         "lion" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/378931921/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/62738921/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg/330px-020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Lions.Gir5_%28cropped%29.jpg/330px-Lions.Gir5_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "duck" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/10826265/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/19738755/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Gfp-swimming-mallard-duck.jpg/500px-Gfp-swimming-mallard-duck.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Anas_platyrhynchos_male_female_quadrat.jpg/330px-Anas_platyrhynchos_male_female_quadrat.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "apple" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/92189849/medium.jpg",
-            "https://static.inaturalist.org/photos/700021422/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Pink_lady_and_cross_section.jpg/330px-Pink_lady_and_cross_section.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Red_delicious_and_cross_section.jpg/330px-Red_delicious_and_cross_section.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "fox" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/153063583/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/349051405/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_%284%C3%973%29.jpg/330px-Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_%284%C3%973%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Fennec_Fox_Vulpes_zerda.jpg/330px-Fennec_Fox_Vulpes_zerda.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "camel" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/254331474/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/105974064/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Camelus_dromedarius_in_Nuweiba.jpg/330px-Camelus_dromedarius_in_Nuweiba.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Camelus_bactrianus_%2855026866188%29.jpg/330px-Camelus_bactrianus_%2855026866188%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "horse" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/21941466/medium.jpg",
-            "https://static.inaturalist.org/photos/235119773/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Halterstandingshotarabianone.jpg/330px-Halterstandingshotarabianone.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Lipizzaner_Conversano_Traviata.jpg/330px-Lipizzaner_Conversano_Traviata.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "sheep" to WordPhotoPair(
             "https://inaturalist-open-data.s3.amazonaws.com/photos/632127409/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/586324817/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/251017_Rokkosan_Pasture_Kobe_Japan07s3.jpg/330px-251017_Rokkosan_Pasture_Kobe_Japan07s3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "bear" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/230358710/medium.jpeg",
-            "https://static.inaturalist.org/photos/194011319/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/2010-kodiak-bear-1.jpg/330px-2010-kodiak-bear-1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/01_Schwarzb%C3%A4r.jpg/330px-01_Schwarzb%C3%A4r.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "pomegranate" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/303553648/medium.jpg",
-            "https://static.inaturalist.org/photos/75724412/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Pomegranate_fruit_-_whole_and_piece_with_arils.jpg/250px-Pomegranate_fruit_-_whole_and_piece_with_arils.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Pomegranate_Juice_%282019%29.jpg/330px-Pomegranate_Juice_%282019%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "fish" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/10288037/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/6466409/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Clown_fish_in_the_Andaman_Coral_Reef.jpg/330px-Clown_fish_in_the_Andaman_Coral_Reef.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Gold_fish1.jpg/330px-Gold_fish1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "sun" to WordPhotoPair(
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/The_Sun_in_white_light.jpg/330px-The_Sun_in_white_light.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/SunflowerSunset2.jpg/500px-SunflowerSunset2.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Spring_Lake%2C_New_Jersey_Beach_at_Sunrise.jpg/330px-Spring_Lake%2C_New_Jersey_Beach_at_Sunrise.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "bird" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/212832926/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/116497227/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Erithacus_rubecula_with_cocked_head.jpg/330px-Erithacus_rubecula_with_cocked_head.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Alcedo_atthis_-England-8_%28cropped%29.jpg/330px-Alcedo_atthis_-England-8_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "butterfly" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/345693191/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/25328482/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Monarch_Butterfly_Danaus_plexippus_Male_2664px.jpg/330px-Monarch_Butterfly_Danaus_plexippus_Male_2664px.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/PapilioMachaon2016_001.JPG/330px-PapilioMachaon2016_001.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "moon" to WordPhotoPair(
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/330px-FullMoon2010.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/FullMoon2020.jpg/330px-FullMoon2020.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/FullMoon2020.jpg/330px-FullMoon2020.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Crescent_Moon_%28cropped%29.JPG/330px-Crescent_Moon_%28cropped%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "lemon" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/460777736/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/648262116/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/P1030323.JPG/330px-P1030323.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Lime_Blossom.jpg/330px-Lime_Blossom.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "banana" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/9171603/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/139530677/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Cavendish_Banana_DS.jpg/330px-Cavendish_Banana_DS.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Bananavarieties.jpg/330px-Bananavarieties.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "bee" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/51893828/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/883733/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/The_Lone_Pollinator.jpg/330px-The_Lone_Pollinator.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Bombus_lapidarius_-_Melilotus_officinalis_-_Tallinn.jpg/330px-Bombus_lapidarius_-_Melilotus_officinalis_-_Tallinn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "rose" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/12008956/medium.jpg",
-            "https://static.inaturalist.org/photos/282911149/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Rosa_Peace_1945.jpg/330px-Rosa_Peace_1945.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Rosa_rubiginosa_1.jpg/330px-Rosa_rubiginosa_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "cat" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/28155883/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/79420032/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Cat_November_2010-1a.jpg/330px-Cat_November_2010-1a.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Siam_lilacpoint.jpg/330px-Siam_lilacpoint.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "dog" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/86628364/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/361230562/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Golden_Retriever_Dukedestiny01_drvd.jpg/330px-Golden_Retriever_Dukedestiny01_drvd.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Beagle_600.jpg/330px-Beagle_600.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "elephant" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/172043765/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/12833226/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg/330px-178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Elephas_maximus_%28Bandipur%29.jpg/330px-Elephas_maximus_%28Bandipur%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "giraffe" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/357193977/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/577657323/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Giraffe_Mikumi_National_Park.jpg/330px-Giraffe_Mikumi_National_Park.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Masai_giraffes_%28Giraffa_tippelskirchi%29_Arusha.jpg/330px-Masai_giraffes_%28Giraffa_tippelskirchi%29_Arusha.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "house" to WordPhotoPair(
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Country_cottage%2C_Inch_Island_-_geograph.org.uk_-_3951065_%28cropped%29.jpg/330px-Country_cottage%2C_Inch_Island_-_geograph.org.uk_-_3951065_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
@@ -118,31 +118,31 @@ object RealWordMediaCatalog {
         ),
         "owl" to WordPhotoPair(
             "https://inaturalist-open-data.s3.amazonaws.com/photos/35240981/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/620604941/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/American_Barn_Owl_%28Tyto_furcata_guatemalae%29%2C_Orange_Walk.jpg/330px-American_Barn_Owl_%28Tyto_furcata_guatemalae%29%2C_Orange_Walk.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "rabbit" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/137362674/medium.jpg",
-            "https://static.inaturalist.org/photos/120207186/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Oryctolagus_cuniculus_Rcdo.jpg/330px-Oryctolagus_cuniculus_Rcdo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Heimtier_004_2023_08_26.jpg/330px-Heimtier_004_2023_08_26.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "star" to WordPhotoPair(
             "https://images-assets.nasa.gov/image/PIA14102/PIA14102~medium.jpg",
             "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000191/GSFC_20171208_Archive_e000191~medium.jpg"
         ),
         "tree" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/244362179/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/191501549/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Usamljeni_jasen_-_panoramio_%28cropped%29.jpg/500px-Usamljeni_jasen_-_panoramio_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Larix_decidua_Aletschwald.jpg/500px-Larix_decidua_Aletschwald.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail"
         ),
         "whale" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/9546223/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/248411212/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Humpback_whale_breaching_off_Cabo_San_Lucas.jpg/330px-Humpback_whale_breaching_off_Cabo_San_Lucas.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Anim1754_-_Flickr_-_NOAA_Photo_Library.jpg/330px-Anim1754_-_Flickr_-_NOAA_Photo_Library.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "panda" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/41712282/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/314919273/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/330px-Grosser_Panda.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/330px-Red_Panda_%2824986761703%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "water" to WordPhotoPair(
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Spring_Lake%2C_New_Jersey_Beach_at_Sunrise.jpg/330px-Spring_Lake%2C_New_Jersey_Beach_at_Sunrise.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/10288037/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Water_drop_light_art_vijayanrajapuram_01.jpg/330px-Water_drop_light_art_vijayanrajapuram_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Cascada_Dynjandi%2C_Vestfir%C3%B0ir%2C_Islandia%2C_2014-08-14%2C_DD_136-138_HDR.JPG/330px-Cascada_Dynjandi%2C_Vestfir%C3%B0ir%2C_Islandia%2C_2014-08-14%2C_DD_136-138_HDR.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "masjid" to WordPhotoPair(
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg/330px-Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
@@ -154,67 +154,83 @@ object RealWordMediaCatalog {
         ),
         "book" to WordPhotoPair(
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/SanDiegoCityCollegeLearningResource_-_bookshelf.jpg/330px-SanDiegoCityCollegeLearningResource_-_bookshelf.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg/330px-Masjid_Nabawi_The_Prophet%27s_Mosque%2C_Madina.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Books_HD_%288314929977%29.jpg/330px-Books_HD_%288314929977%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "date_palm" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/519477286/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/707125534/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Dates005.jpg/330px-Dates005.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://inaturalist-open-data.s3.amazonaws.com/photos/519477286/medium.jpg"
         ),
         "rooster" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/339115169/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/277353770/medium.jpeg"
+            "https://inaturalist-open-data.s3.amazonaws.com/photos/277353770/medium.jpeg",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Male_and_female_chicken_sitting_together.jpg/330px-Male_and_female_chicken_sitting_together.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "gazelle" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/622341845/medium.jpg",
-            "https://static.inaturalist.org/photos/10599726/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gacela_de_Thomson_%28Eudorcas_thomsonii%29%2C_parque_nacional_de_Amboseli%2C_Kenia%2C_2024-05-23%2C_DD_11.jpg/330px-Gacela_de_Thomson_%28Eudorcas_thomsonii%29%2C_parque_nacional_de_Amboseli%2C_Kenia%2C_2024-05-23%2C_DD_11.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Dorcasgazellemarwell.jpg/330px-Dorcasgazellemarwell.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "wolf" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/3272959/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/29518371/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Eurasian_wolf_2.jpg/330px-Eurasian_wolf_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Arctic_Wolf_in_Aulavik_National_Park_04_%28cropped%29.jpg/330px-Arctic_Wolf_in_Aulavik_National_Park_04_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "falcon" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/32684307/medium.jpg",
-            "https://static.inaturalist.org/photos/11180310/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Falco_peregrinus_m_Humber_Bay_Park_Toronto.jpg/330px-Falco_peregrinus_m_Humber_Bay_Park_Toronto.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Falco_cherrug_%28Marek_Szczepanek%29.jpg/330px-Falco_cherrug_%28Marek_Szczepanek%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "peacock" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/28617120/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/17606614/medium.png"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Peacock_on_tree_%2852077240794%29.jpg/330px-Peacock_on_tree_%2852077240794%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Javan_Green_Peafowl_in_Baluran_National_Park.jpg/330px-Javan_Green_Peafowl_in_Baluran_National_Park.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "watermelon" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/743392580/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/156132462/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Watermelon_cross_BNC.jpg/500px-Watermelon_cross_BNC.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg/330px-Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "strawberry" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/259274948/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/27521590/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg/330px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_close-up.jpg/330px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_close-up.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail"
         ),
         "frog" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/400210845/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/483785185/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Australia_green_tree_frog_%28Litoria_caerulea%29_crop.jpg/330px-Australia_green_tree_frog_%28Litoria_caerulea%29_crop.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/European_tree_frog_%28Hyla_arborea%29_on_hemp-agrimony_%28Eupatorium_cannabinum%29.jpg/330px-European_tree_frog_%28Hyla_arborea%29_on_hemp-agrimony_%28Eupatorium_cannabinum%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "turtle" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/29004271/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/17789127/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg/330px-Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Eretmochelys-imbricata-K%C3%A9lonia-2.JPG/330px-Eretmochelys-imbricata-K%C3%A9lonia-2.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "grape" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/199384152/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/687408148/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Grapes%2C_Rostov-on-Don%2C_Russia.jpg/330px-Grapes%2C_Rostov-on-Don%2C_Russia.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Red_Globe.jpg/330px-Red_Globe.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "orange" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/113251835/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/105995328/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Oranges_-_whole-halved-segment.jpg/330px-Oranges_-_whole-halved-segment.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Citrus_reticulata_April_2013_Nordbaden.JPG/330px-Citrus_reticulata_April_2013_Nordbaden.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "dolphin" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/67380747/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/9280144/medium.jpeg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Tursiops_truncatus_01.jpg/330px-Tursiops_truncatus_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Common_dolphin_noaa.jpg/330px-Common_dolphin_noaa.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "penguin" to WordPhotoPair(
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/454470872/medium.jpeg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/6000054/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Hope_Bay-2016-Trinity_Peninsula%E2%80%93Ad%C3%A9lie_penguin_%28Pygoscelis_adeliae%29_04.jpg/330px-Hope_Bay-2016-Trinity_Peninsula%E2%80%93Ad%C3%A9lie_penguin_%28Pygoscelis_adeliae%29_04.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/SGI-2016-South_Georgia_%28Fortuna_Bay%29%E2%80%93King_penguin_%28Aptenodytes_patagonicus%29_04.jpg/330px-SGI-2016-South_Georgia_%28Fortuna_Bay%29%E2%80%93King_penguin_%28Aptenodytes_patagonicus%29_04.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "swan" to WordPhotoPair(
-            "https://static.inaturalist.org/photos/631863687/medium.jpg",
-            "https://inaturalist-open-data.s3.amazonaws.com/photos/253529360/medium.jpg"
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/CygneVaires.jpg/330px-CygneVaires.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Trumpeter_swans_in_winter.jpg/330px-Trumpeter_swans_in_winter.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+        ),
+        "hoopoe" to WordPhotoPair(
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Upupa_epops_Madrid_01.jpg/330px-Upupa_epops_Madrid_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Israel._Eurasian_Hoopoe_%286497645007%29.jpg/330px-Israel._Eurasian_Hoopoe_%286497645007%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+        ),
+        "dove" to WordPhotoPair(
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Mourning_dove_perched_%2861179%29.jpg/330px-Mourning_dove_perched_%2861179%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Columba_livia_%28Rock_Dove%2C_wild%29%2C_Duncansby_Head%2C_Caithness%2C_Scotland_1.jpg/330px-Columba_livia_%28Rock_Dove%2C_wild%29%2C_Duncansby_Head%2C_Caithness%2C_Scotland_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+        ),
+        "cloud" to WordPhotoPair(
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/GoldenMedows.jpg/330px-GoldenMedows.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/ISS-40_Thunderheads_near_Borneo.jpg/330px-ISS-40_Thunderheads_near_Borneo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+        ),
+        "tiger" to WordPhotoPair(
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Bengal_tiger_%28Panthera_tigris_tigris%29_female_3_crop.jpg/330px-Bengal_tiger_%28Panthera_tigris_tigris%29_female_3_crop.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Bengal_tiger_in_Sanjay_Dubri_Tiger_Reserve_December_2024_by_Tisha_Mukherjee_11.jpg/330px-Bengal_tiger_in_Sanjay_Dubri_Tiger_Reserve_December_2024_by_Tisha_Mukherjee_11.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
         ),
         "train" to WordPhotoPair(
             "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/%D0%9F%D0%BE%D0%B5%D0%B7%D0%B4_%D0%BD%D0%B0_%D1%84%D0%BE%D0%BD%D0%B5_%D0%B3%D0%BE%D1%80%D1%8B_%D0%A8%D0%B0%D1%82%D1%80%D0%B8%D1%89%D0%B5._%D0%92%D0%BE%D1%80%D0%BE%D0%BD%D0%B5%D0%B6%D1%81%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C.jpg/330px-%D0%9F%D0%BE%D0%B5%D0%B7%D0%B4_%D0%BD%D0%B0_%D1%84%D0%BE%D0%BD%D0%B5_%D0%B3%D0%BE%D1%80%D1%8B_%D0%A8%D0%B0%D1%82%D1%80%D0%B8%D1%89%D0%B5._%D0%92%D0%BE%D1%80%D0%BE%D0%BD%D0%B5%D0%B6%D1%81%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
@@ -263,7 +279,20 @@ object RealWordMediaCatalog {
         "💧" to "water", "droplet" to "water", "ماء" to "water", "مَاءٌ" to "water", "قَطْرَةُ مَاءٍ" to "water", "بَحْرٌ" to "ocean",
         "planet" to "space", "🚀" to "velocity", "rocket" to "velocity", "كَوْكَبٌ" to "space", "سَحَابَةٌ" to "rain",
         "heart" to "mercy", "مَامَا" to "family", "بَابَا" to "family", "قَلْبٌ رَحِيمٌ" to "mercy",
-        "تَمْرٌ" to "date_palm", "الْأَمَانَةُ" to "trustworthiness", "الصَّبْرُ" to "patience", "الشَّجَاعَةُ" to "courage", "التَّعَاوُنُ" to "teamwork"
+        "تَمْرٌ" to "date_palm", "الْأَمَانَةُ" to "trustworthiness", "الصَّبْرُ" to "patience", "الشَّجَاعَةُ" to "courage", "التَّعَاوُنُ" to "teamwork",
+        "هُدْهُدٌ" to "hoopoe", "هدهد" to "hoopoe", "يَمَامَةٌ" to "dove", "يمامة" to "dove", "حَمَامَةٌ" to "dove",
+        "غَيْمَةٌ" to "cloud", "غيمة" to "cloud", "نَمِرٌ" to "tiger", "نمر" to "tiger",
+        "غَزَالٌ" to "gazelle", "غزال" to "gazelle", "ظَبْيٌ" to "gazelle", "ظبي" to "gazelle",
+        "صَقْرٌ" to "falcon", "صقر" to "falcon", "طَاوُوسٌ" to "peacock", "طاووس" to "peacock",
+        "ضِفْدَعٌ" to "frog", "ضفدع" to "frog", "دِيكٌ" to "rooster", "ديك" to "rooster",
+        "ذِئْبٌ" to "wolf", "ذئب" to "wolf", "بِطِّيخٌ" to "watermelon", "بطيخ" to "watermelon",
+        "فَرَاوْلَةٌ" to "strawberry", "فراولة" to "strawberry", "عِنَبٌ" to "grape", "عنب" to "grape",
+        "بُرْتُقَالَةٌ" to "orange", "برتقال" to "orange", "دُلْفِينٌ" to "dolphin", "دلفين" to "dolphin",
+        "بِطْرِيقٌ" to "penguin", "بطريق" to "penguin", "بَجَعَةٌ" to "swan", "بجعة" to "swan",
+        "رُمَّانٌ" to "pomegranate", "خَرُوفٌ" to "sheep", "دُبٌّ" to "bear", "ثَعْلَبٌ" to "fox",
+        "بَطَّةٌ" to "duck", "جَمَلٌ" to "camel", "حِصَانٌ" to "horse", "قِطَّةٌ" to "cat",
+        "كَلْبٌ" to "dog", "فِيلٌ" to "elephant", "زَرَافَةٌ" to "giraffe", "لَيْمُونٌ" to "lemon",
+        "تَمْسَاحٌ" to "turtle", "سُلَحْفَاةٌ" to "turtle", "سلحفاة" to "turtle"
     )
 
     private val bundledDrawables: Map<String, Int> = mapOf(
@@ -417,7 +446,7 @@ object RealWordMediaCatalog {
     )
 
     fun soundCueAr(symbolOrId: String): String = when (symbolOrId) {
-        "أ", "ar_alif" -> "أَ"
+        "أ", "ا", "ar_alif" -> "أَ"
         "ب", "ar_ba" -> "بَ"
         "ت", "ar_ta" -> "تَ"
         "ث", "ar_tha" -> "ثَ"
@@ -425,16 +454,26 @@ object RealWordMediaCatalog {
         "ح", "ar_ha" -> "حَ"
         "خ", "ar_kha" -> "خَ"
         "د", "ar_dal" -> "دَ"
+        "ذ", "ar_dhal" -> "ذَ"
         "ر", "ar_ra" -> "رَ"
+        "ز", "ar_zay" -> "زَ"
         "س", "ar_sin" -> "سَ"
         "ش", "ar_shin" -> "شَ"
+        "ص", "ar_sad" -> "صَ"
+        "ض", "ar_dad" -> "ضَ"
+        "ط", "ar_ta2" -> "طَ"
+        "ظ", "ar_zha" -> "ظَ"
         "ع", "ar_ain" -> "عَ"
+        "غ", "ar_ghain" -> "غَ"
         "ف", "ar_fa" -> "فَ"
         "ق", "ar_qaf" -> "قَ"
+        "ك", "ar_kaf" -> "كَ"
         "ل", "ar_lam" -> "لَ"
         "م", "ar_mim" -> "مَ"
         "ن", "ar_nun" -> "نَ"
+        "هـ", "ه", "ar_ha2" -> "هَ"
         "و", "ar_waw" -> "وَ"
+        "ي", "ar_ya" -> "يَ"
         else -> symbolOrId
     }
 
@@ -497,68 +536,68 @@ object RealWordMediaCatalog {
         WordEducationalVideo("Wzhx6akI6xE", "ABC Song Without Music (A to Z)", "ABC Phonics Without Music", "Yellow Melon")
     )
 
-    /** Verified educational animal / word cartoon videos per word key. */
+    /** Verified ZERO-MUSIC (بدون موسيقى / بدون إيقاع) educational animal & word videos per word key. */
     fun educationalVideoFor(keyOrCode: String): WordEducationalVideo {
         return when (canonicalKey(keyOrCode)) {
-            "lion" -> WordEducationalVideo(
-                youtubeVideoId = "VKueE5hsjks",
-                titleAr = "معلومات ممتعة عن الأسد ملك الغابة",
-                titleEn = "Fun Lion Facts for Kids",
-                channelName = "عالم الحيوانات للأطفال"
+            "lion", "tiger", "bear", "wolf", "fox" -> WordEducationalVideo(
+                youtubeVideoId = "78i95Ciwlhc",
+                titleAr = "حيوانات الغابة للأطفال وأصواتها (بدون موسيقى)",
+                titleEn = "Forest Animals & Sounds for Kids (No Music)",
+                channelName = "Ms Beno Toddlers (بدون موسيقى)"
             )
-            "elephant" -> WordEducationalVideo(
-                youtubeVideoId = "NCQMmHTRUhU",
-                titleAr = "معلومات عن الفيل (رسوم متحركة ولقطات حقيقية)",
-                titleEn = "Elephant Facts — Cartoon & Real Clips",
-                channelName = "Loma Kids"
+            "elephant", "giraffe", "gazelle" -> WordEducationalVideo(
+                youtubeVideoId = "5mKBh7I3NQk",
+                titleAr = "جولة مع حيوانات الغابة (بدون موسيقى)",
+                titleEn = "Zoo & Wildlife Adventure (No Music)",
+                channelName = "ستوتة للأطفال (بدون موسيقى)"
             )
-            "camel" -> WordEducationalVideo(
-                youtubeVideoId = "tA7-SYVDSj0",
-                titleAr = "معلومات عن الجمل سفينة الصحراء",
-                titleEn = "Amazing Camel Facts for Kids",
-                channelName = "كوكب المرح"
+            "camel", "horse", "sheep", "dog", "cat", "rabbit", "rooster" -> WordEducationalVideo(
+                youtubeVideoId = "m027s-BG3NE",
+                titleAr = "أنشودة الحيوانات للأطفال (بدون موسيقى)",
+                titleEn = "Animals Chant for Kids (No Music)",
+                channelName = "قناة أسرتنا (بدون موسيقى)"
             )
             "bee" -> WordEducationalVideo(
-                youtubeVideoId = "fWarA3WXavE",
-                titleAr = "ما أهمية النحل وكيف يصنع العسل؟",
-                titleEn = "How Bees Make Sweet Honey",
-                channelName = "تعلم مع زكريا"
+                youtubeVideoId = "wtbD0vpbJb4",
+                titleAr = "أنشودة النحلة النشيطة (بدون موسيقى)",
+                titleEn = "Busy Bee Chant (No Music)",
+                channelName = "قناة أسرتنا (بدون موسيقى)"
             )
             "butterfly" -> WordEducationalVideo(
-                youtubeVideoId = "BOT-teEHyNI",
-                titleAr = "دورة حياة الفراشة للأطفال",
-                titleEn = "Butterfly Life Cycle for Kids",
-                channelName = "معلومات عامة للأطفال"
+                youtubeVideoId = "EP4TbwfM-Ps",
+                titleAr = "أنشودة الفراشات الجميلة (بدون إيقاع)",
+                titleEn = "Butterflies Vocals-Only Song (No Music)",
+                channelName = "قناة سنا SANA TV (بدون إيقاع)"
             )
-            "sun", "star", "moon" -> WordEducationalVideo(
-                youtubeVideoId = "plScgNrZHSA",
-                titleAr = "تعرّف على الشمس والفضاء للأطفال",
-                titleEn = "Learn About the Sun & Sky",
-                channelName = "ميمة وغيمة"
+            "bird", "hoopoe", "dove", "falcon", "peacock", "owl", "swan", "duck", "penguin" -> WordEducationalVideo(
+                youtubeVideoId = "Ek8gU_3svMQ",
+                titleAr = "أنشودة الطيور الجميلة (بدون موسيقى)",
+                titleEn = "Birds Chant for Kids (No Music)",
+                channelName = "قناة أسرتنا (بدون موسيقى)"
             )
-            "fish", "whale", "dolphin", "water" -> WordEducationalVideo(
-                youtubeVideoId = "xCpl5iquXvU",
-                titleAr = "مغامرة حيوانات البحر (صل الكلمة بالصورة)",
-                titleEn = "Sea Animals Adventure for Kids",
-                channelName = "تعلم مع زكريا"
+            "sun", "star", "moon", "cloud" -> WordEducationalVideo(
+                youtubeVideoId = "NM_0uYTS3FI",
+                titleAr = "الشمس والقمر للأطفال (بدون إيقاع)",
+                titleEn = "Sun & Moon for Kids (No Music)",
+                channelName = "قناة مرح (بدون إيقاع)"
             )
-            "duck", "rabbit", "apple" -> WordEducationalVideo(
-                youtubeVideoId = "1bD-KhrmQvQ",
-                titleAr = "مغامرة الحروف: أ أرنب، ب بطة، ت تفاحة",
-                titleEn = "Letters & Words Cartoon (Rabbit, Duck, Apple)",
-                channelName = "مغامرة الحروف"
+            "fish", "whale", "dolphin", "water", "turtle", "frog" -> WordEducationalVideo(
+                youtubeVideoId = "r41ja7-qyY8",
+                titleAr = "حيوانات البحر للأطفال (بدون موسيقى)",
+                titleEn = "Sea Animals for Kids (No Music)",
+                channelName = "قناة أسرتنا (بدون موسيقى)"
             )
-            "cat", "dog", "fox", "sheep", "horse", "giraffe", "bear", "owl", "panda" -> WordEducationalVideo(
-                youtubeVideoId = "MBh6SoTbBvY",
-                titleAr = "تعرّف على الحيوانات الجميلة للأطفال",
-                titleEn = "Cute Animals Video for Kids",
-                channelName = "Broccole"
+            "apple", "banana", "lemon", "orange", "grape", "watermelon", "strawberry", "pomegranate", "date_palm" -> WordEducationalVideo(
+                youtubeVideoId = "WPPcRtFojpA",
+                titleAr = "الحروف والكلمات الجميلة (بدون موسيقى)",
+                titleEn = "Letters & Fruits Chant (No Music)",
+                channelName = "قناة كوكب الحكمة (بدون موسيقى)"
             )
             else -> WordEducationalVideo(
                 youtubeVideoId = "8HstGAv3sDY",
-                titleAr = "أنشودة الحروف والكلمات (بدون موسيقى)",
-                titleEn = "Alphabet & Words Cartoon (No Music)",
-                channelName = "تعلم مع نور"
+                titleAr = "أنشودة الحروف: ألف أرنب (بدون موسيقى)",
+                titleEn = "Arabic Alphabet Chant (No Music)",
+                channelName = "تعلّم مع نور (بدون موسيقى)"
             )
         }
     }

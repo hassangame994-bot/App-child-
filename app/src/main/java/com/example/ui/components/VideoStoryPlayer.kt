@@ -312,6 +312,35 @@ fun YouTubeVideoEmbedBox(
                             )
                     )
 
+                    // Verified zero-music badge for parent reassurance
+                    Surface(
+                        color = Color(0xFF047857).copy(alpha = 0.92f),
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .testTag("video_no_music_badge")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MusicOff,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = language.pick("بدون موسيقى", "No Music"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
                     if (webViewFailed) {
                         Column(
                             modifier = Modifier

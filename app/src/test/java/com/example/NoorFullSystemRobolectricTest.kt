@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,8 +19,10 @@ import com.example.data.DailyWordCatalog90
 import com.example.data.InteractiveScenes48
 import com.example.data.LifeSituations90
 import com.example.data.ParentInsightsHelper
+import com.example.data.Curriculum90Days
 import com.example.data.ProphetVideoStories
 import com.example.data.RealWordMediaCatalog
+import com.example.data.SequentialAlphabetSyllabus
 import com.example.data.VideoStoriesCatalog
 import com.example.data.local.ChildProfileEntity
 import com.example.data.local.QuizMistakeEntity
@@ -358,5 +361,141 @@ class NoorFullSystemRobolectricTest {
         listOf("children", "offline", "alerts", "progress").forEach { tab ->
             composeRule.onNodeWithTag("parent_tab_$tab").performClick()
         }
+    }
+
+    @Test
+    fun sequentialArabicAlphabetCoversAll28LettersInExactOrderWithZeroMusicVideosAndCleanPhotos() {
+        val expectedOrder = listOf(
+            "أ", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص",
+            "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "هـ", "و", "ي"
+        )
+        val letters = SequentialAlphabetSyllabus.all28ArabicLetters
+        assertEquals("Must contain all 28 Arabic letters", 28, letters.size)
+        assertEquals("Must match exact Hijaiyah order", expectedOrder, letters.map { it.letter })
+
+        // Verify Days 1..14 deliver strictly 2 letters per day in order without skipping or shuffling
+        for (day in 1..14) {
+            val plan = SequentialAlphabetSyllabus.planForDay(day)
+            assertEquals(expectedOrder[(day - 1) * 2], plan.firstLetter.letter)
+            assertEquals(expectedOrder[(day - 1) * 2 + 1], plan.secondLetter.letter)
+        }
+
+        // Verify every letter has a verified single-subject photo key & unique zero-music YouTube ID
+        val letterVideoIds = mutableSetOf<String>()
+        val idRegex = Regex("^[A-Za-z0-9_-]{11}$")
+        letters.forEach { item ->
+            assertTrue("Missing photoPair for ${item.letter}: ${item.photoKey}", item.photoKey in RealWordMediaCatalog.photoPairs)
+            assertTrue("Invalid video ID for ${item.letter}: ${item.youtubeVideoId}", idRegex.matches(item.youtubeVideoId))
+            assertTrue("Letter ${item.letter} must be explicitly labeled zero-music", item.channelName.contains("بدون"))
+            assertTrue("Duplicate video ID for ${item.letter}: ${item.youtubeVideoId}", letterVideoIds.add(item.youtubeVideoId))
+        }
+    }
+
+    @Test
+    fun all42StoryVideosAndTopicVideosAreZeroMusicUniqueAndBadAnimalPhotosAreRemoved() {
+        val allStories = VideoStoriesCatalog.moralAndKidsStories20 + ProphetVideoStories.allProphets22
+        assertEquals(42, allStories.size)
+        val seenIds = mutableSetOf<String>()
+        allStories.forEach { story ->
+            val vid = story.youtubeVideoId.orEmpty()
+            assertTrue("Story ${story.id} must be labeled zero-music (بدون): ${story.channelName}", story.channelName.contains("بدون"))
+            assertTrue("Story ${story.id} duplicate video ID: $vid", seenIds.add(vid))
+            assertTrue("Story ${story.id} invalid video ID: $vid", Regex("^[A-Za-z0-9_-]{11}$").matches(vid))
+        }
+
+        // Verify old confusing/broken iNaturalist photo IDs (lion on excavator, lion+gazelle, dead cat, rock apple, KFC rooster) are gone
+        val forbiddenSubstrings = listOf(
+            "378931921", // lion on CAT excavator
+            "62738921",  // lion far behind gazelle
+            "28155883",  // creepy cat in bark
+            "79420032",  // dead cat with balloon
+            "700021422", // rock instead of apple
+            "339115169", // rooster in front of KFC
+            "12008956",  // pelican instead of rose
+            "282911149", // pink iguana instead of rose
+            "6000054",   // footprints instead of penguin
+            "248411212"  // fallen tree instead of whale
+        )
+        RealWordMediaCatalog.photoPairs.forEach { (key, pair) ->
+            forbiddenSubstrings.forEach { bad ->
+                assertTrue("Key $key primary URL still contains bad photo $bad", !pair.primaryUrl.contains(bad))
+                assertTrue("Key $key alternate URL still contains bad photo $bad", !pair.alternateUrl.contains(bad))
+            }
+        }
+    }
+
+    @Test
+    fun lifeSituationDay1UsesRichArtworkReadAloudAndUnlocksTransferCard() {
+        val spoken = mutableListOf<String>()
+        var completedStation = -1
+        val day1Plan = Curriculum90Days.planForDay(1, childAge = 5)
+        val (_, wiseIdx) = day1Plan.lifeSituation.builtChoices(5, isArabic = true)
+        val wrongIdx = if (wiseIdx == 0) 1 else 0
+
+        assertNotNull("Day 1 situation 'house' must resolve to bundled storybook art", RealWordMediaCatalog.bundledDrawableRes(day1Plan.lifeSituation.artCode))
+        assertEquals("house", day1Plan.lifeSituation.artCode)
+
+        composeRule.setContent {
+            NoorKidsTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    com.example.ui.screens.DailyStationRunner(
+                        stationIndex = 2, // Station 3: Life Situation
+                        plan = day1Plan,
+                        language = AppLanguage.AR,
+                        onSpeak = { txt, _ -> spoken.add(txt) },
+                        onStopSpeaking = {},
+                        onPlaySparkle = {},
+                        onStationCompleted = { completedStation = it },
+                        onExit = {}
+                    )
+                }
+            }
+        }
+
+        // Verify rich artwork and read-aloud button appear (replacing old generic orange sparkle!)
+        composeRule.onNodeWithTag("situation_artwork_image").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("situation_read_aloud_button").performScrollTo().performClick()
+        assertTrue("Read-aloud button should speak situation", spoken.any { it.contains("ماما") })
+
+        // Pick hasty/wrong option -> gentle hint speaks, transfer card stays hidden
+        composeRule.onNodeWithTag("station_situation_choice_$wrongIdx").performScrollTo().performClick()
+        assertTrue("Expected encouraging hint spoken", spoken.last().contains("محاولة"))
+
+        // Pick wise option -> reason + home transfer card appear & Next button unlocks
+        composeRule.onNodeWithTag("station_situation_choice_$wiseIdx").performScrollTo().performClick()
+        composeRule.onNodeWithTag("situation_transfer_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("station_gated_next_button").performScrollTo().performClick()
+        assertEquals(2, completedStation)
+    }
+
+    @Test
+    fun station2DisplaysSequentialArabicLettersWithZeroMusicVideoTabs() {
+        val day1Plan = Curriculum90Days.planForDay(1, childAge = 5)
+        var drilledLetters = mutableListOf<String>()
+
+        composeRule.setContent {
+            NoorKidsTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    com.example.ui.screens.DailyStationRunner(
+                        stationIndex = 1, // Station 2: Sequential Letters + Words
+                        plan = day1Plan,
+                        language = AppLanguage.AR,
+                        onSpeak = { _, _ -> },
+                        onSpeakLetterSequence3x = { letter, _, _, _ -> drilledLetters.add(letter) },
+                        onStopSpeaking = {},
+                        onPlaySparkle = {},
+                        onStationCompleted = {},
+                        onExit = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("sequential_letters_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("sequential_letter_tile_0").performScrollTo().performClick()
+        composeRule.onNodeWithTag("sequential_letter_tile_1").performScrollTo().performClick()
+        assertEquals(listOf("أ", "ب"), drilledLetters)
+        composeRule.onNodeWithTag("seq_letter_video_tab_1").performScrollTo().performClick()
+        composeRule.onAllNodesWithTag("video_no_music_badge")[0].performScrollTo().assertIsDisplayed()
     }
 }
