@@ -543,6 +543,10 @@ class NoorViewModel(application: Application) : AndroidViewModel(application) {
 
     fun stopQuran() = quranPlayer.stop()
     fun setQuranRepeat(target: Int) = quranPlayer.setRepeatTarget(target)
+    fun setQuranReciter(reciter: com.example.data.QuranReciter) = quranPlayer.setReciter(reciter)
+    fun setQuranListenRepeatMode(enabled: Boolean) = quranPlayer.setListenRepeatMode(enabled)
+    fun setQuranRepeatFullSurah(enabled: Boolean) = quranPlayer.setRepeatFullSurah(enabled)
+    fun skipQuranChildRepeat() = quranPlayer.skipChildRepeatWait()
 
     fun toggleAyahMemorized(surah: QuranSurah, ayah: QuranAyah, currentlyMemorized: Boolean) {
         val child = uiState.value.activeChild ?: return

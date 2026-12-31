@@ -9,15 +9,21 @@ import org.junit.Test
 class NoorContentUnitTest {
 
     @Test
-    fun quranAudioUrlsFollowMinshawiTeacherFormat() {
-        val urlRegex = Regex("^https://everyayah\\.com/data/Minshawy_Teacher_128kbps/\\d{6}\\.mp3$")
+    fun quranAudioUrlsFollowHusaryDefaultAndMinshawiTeacherFormat() {
+        val husaryRegex = Regex("^https://everyayah\\.com/data/Husary_Muallim_128kbps/\\d{6}\\.mp3$")
+        val minshawiRegex = Regex("^https://everyayah\\.com/data/Minshawy_Teacher_128kbps/\\d{6}\\.mp3$")
+        assertEquals("Expected 13 surahs (Al-Fatihah + last 12)", 13, IslamicContent.surahs.size)
         IslamicContent.surahs.forEach { surah ->
             assertTrue("Surah ${surah.number} must have ayat", surah.ayat.isNotEmpty())
             surah.ayat.forEach { ayah ->
-                val url = ayah.audioUrl(surah.number)
-                assertTrue("Invalid Minshawi URL: $url", urlRegex.matches(url))
-                val mirrors = ayah.audioMirrorUrls(surah.number)
-                assertEquals("Expected 3 Al-Minshawi mirrors for ${surah.number}:${ayah.number}", 3, mirrors.size)
+                val defaultUrl = ayah.audioUrl(surah.number)
+                assertTrue("Invalid default Husary URL: $defaultUrl", husaryRegex.matches(defaultUrl))
+                val husaryMirrors = ayah.audioMirrorUrls(surah.number, com.example.data.QuranReciter.HUSARY)
+                assertEquals("Expected 3 Al-Husary mirrors for ${surah.number}:${ayah.number}", 3, husaryMirrors.size)
+                val minshawiUrl = ayah.audioUrl(surah.number, com.example.data.QuranReciter.MINSHAWI)
+                assertTrue("Invalid Minshawi URL: $minshawiUrl", minshawiRegex.matches(minshawiUrl))
+                val minshawiMirrors = ayah.audioMirrorUrls(surah.number, com.example.data.QuranReciter.MINSHAWI)
+                assertEquals("Expected 3 Al-Minshawi mirrors for ${surah.number}:${ayah.number}", 3, minshawiMirrors.size)
                 assertTrue(ayah.globalAyahNumber(surah.number) in 1..6236)
             }
         }

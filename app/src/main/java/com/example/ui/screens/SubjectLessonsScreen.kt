@@ -131,7 +131,7 @@ fun SubjectLessonsScreen(
                 onStopNasheedTrack = onStopNasheedTrack,
                 onEarnReward = onEarnReward
             )
-            SubjectId.MATH -> MathPlayground(language, onSpeak, onEarnReward)
+            SubjectId.MATH -> NumbersAndArithmeticHub(language, onSpeak, onEarnReward)
             SubjectId.VALUES -> ValuesPlayground(language, onSpeak, onEarnReward)
             SubjectId.SCIENCE -> DiscoveryPlayground(
                 subject = SubjectId.SCIENCE,
@@ -165,6 +165,7 @@ private fun LettersPlayground(
 ) {
     var showArabicScript by remember(language) { mutableStateOf(language.isArabic) }
     var tracingMode by remember { mutableStateOf(false) }
+    var useEnhancedArabicLevels by remember(language) { mutableStateOf(language.isArabic) }
     var showYoutubeAlphabetPlayer by remember { mutableStateOf(false) }
     val letters = if (showArabicScript) CurriculumContent.arabicLetters else CurriculumContent.englishLetters
     var selected by remember(showArabicScript) { mutableStateOf(letters.first()) }
@@ -181,8 +182,8 @@ private fun LettersPlayground(
         onSpeakLetterSequence3x(letterName, soundCue, wordText, card.isArabicScript)
     }
 
-    LaunchedEffect(selected.id, tracingMode) {
-        if (!tracingMode) {
+    LaunchedEffect(selected.id, tracingMode, useEnhancedArabicLevels, showArabicScript) {
+        if (!tracingMode && !(showArabicScript && useEnhancedArabicLevels)) {
             triggerSelected3x(selected)
         } else {
             onStopLetterSequence()
@@ -227,32 +228,68 @@ private fun LettersPlayground(
             )
         }
 
-        // Listen vs Finger Tracing toggle
+        // Levels & Games / Listen / Finger Tracing toggle
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val accent = if (showArabicScript) NoorCoral else NoorOcean
+            if (showArabicScript) {
+                Surface(
+                    onClick = {
+                        tracingMode = false
+                        useEnhancedArabicLevels = true
+                    },
+                    color = if (!tracingMode && useEnhancedArabicLevels) accent.copy(alpha = 0.16f) else NoorWarmSurface,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, if (!tracingMode && useEnhancedArabicLevels) accent else NoorOutline, CircleShape)
+                        .testTag("arabic_levels_tab")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Rounded.SportsEsports, contentDescription = null, tint = if (!tracingMode && useEnhancedArabicLevels) accent else NoorInkMuted, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = language.pick("مستويات وألعاب", "Levels"),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (!tracingMode && useEnhancedArabicLevels) accent else NoorInkMuted,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
             Surface(
-                onClick = { tracingMode = false },
-                color = if (!tracingMode) accent.copy(alpha = 0.16f) else NoorWarmSurface,
+                onClick = {
+                    tracingMode = false
+                    useEnhancedArabicLevels = false
+                },
+                color = if (!tracingMode && !(showArabicScript && useEnhancedArabicLevels)) accent.copy(alpha = 0.16f) else NoorWarmSurface,
                 shape = CircleShape,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .border(1.dp, if (!tracingMode) accent else NoorOutline, CircleShape)
+                    .border(1.dp, if (!tracingMode && !(showArabicScript && useEnhancedArabicLevels)) accent else NoorOutline, CircleShape)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = if (!tracingMode) accent else NoorInkMuted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = if (!tracingMode && !(showArabicScript && useEnhancedArabicLevels)) accent else NoorInkMuted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
-                        text = language.pick("استمع وتعلم", "Listen"),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (!tracingMode) accent else NoorInkMuted
+                        text = language.pick("فيديو وصوت", "Listen"),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (!tracingMode && !(showArabicScript && useEnhancedArabicLevels)) accent else NoorInkMuted,
+                        maxLines = 1
                     )
                 }
             }
@@ -267,16 +304,18 @@ private fun LettersPlayground(
                     .testTag("letter_tracing_tab")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Rounded.Draw, contentDescription = null, tint = if (tracingMode) accent else NoorInkMuted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.Draw, contentDescription = null, tint = if (tracingMode) accent else NoorInkMuted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
-                        text = language.pick("تتبّع بإصبعك", "Trace"),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (tracingMode) accent else NoorInkMuted
+                        text = language.pick("تتبّع", "Trace"),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (tracingMode) accent else NoorInkMuted,
+                        maxLines = 1
                     )
                 }
             }
@@ -284,6 +323,16 @@ private fun LettersPlayground(
 
         val activeAccent = if (showArabicScript) NoorCoral else NoorOcean
         val activeAccentDark = if (showArabicScript) NoorCoralDark else NoorOceanDark
+
+        if (showArabicScript && !tracingMode && useEnhancedArabicLevels) {
+            ArabicLettersEnhancedView(
+                language = language,
+                onSpeak = onSpeak,
+                onSpeakLetterSequence3x = onSpeakLetterSequence3x,
+                onEarnReward = onEarnReward
+            )
+            return@Column
+        }
 
         if (tracingMode) {
             LetterTracingPad(
@@ -649,6 +698,53 @@ private fun LettersPlayground(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NumbersAndArithmeticHub(
+    language: AppLanguage,
+    onSpeak: (String, Boolean) -> Unit,
+    onEarnReward: (String, Int, Int, String, String) -> Unit
+) {
+    var showCounting by remember { mutableStateOf(true) }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ChunkyButton(
+                text = language.pick("الأرقام والعدّ ١–٢٠", "Numbers 1–20"),
+                onClick = { showCounting = true },
+                containerColor = if (showCounting) NoorOcean else NoorWarmSurface,
+                lipColor = if (showCounting) NoorOceanDark else NoorOutline,
+                contentColor = if (showCounting) Color.White else NoorInk,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("math_tab_counting")
+            )
+            ChunkyButton(
+                text = language.pick("العمليات الحسابية", "Math Puzzles"),
+                onClick = { showCounting = false },
+                containerColor = if (!showCounting) NoorMeadow else NoorWarmSurface,
+                lipColor = if (!showCounting) NoorTealDark else NoorOutline,
+                contentColor = if (!showCounting) Color.White else NoorInk,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("math_tab_arithmetic")
+            )
+        }
+
+        if (showCounting) {
+            NumbersCountingPlayground(
+                language = language,
+                onSpeak = onSpeak,
+                onEarnReward = onEarnReward
+            )
+        } else {
+            MathPlayground(language, onSpeak, onEarnReward)
         }
     }
 }

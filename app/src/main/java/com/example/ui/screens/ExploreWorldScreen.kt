@@ -25,6 +25,7 @@ import com.example.model.AppLanguage
 import com.example.model.SubjectId
 import com.example.model.pick
 import com.example.ui.components.BouncyCard
+import com.example.ui.components.QuickLearningCardsRow
 import com.example.ui.theme.*
 
 enum class WorldDestination {
@@ -75,7 +76,7 @@ fun ExploreWorldScreen(
         WorldTileDef(
             WorldDestination.QURAN,
             "القرآن والأذكار", "Quran & Adhkar",
-            "المنشاوي المعلم • الأذان • أحاديث", "Minshawi • Adhan • Hadith",
+            "الحصري والمنشاوي • ١٣ سورة", "Al-Husary & Minshawi • 13",
             Icons.Rounded.RecordVoiceOver, Color(0xFF0F766E), Color(0xFF115E59)
         ),
         WorldTileDef(
@@ -143,6 +144,16 @@ fun ExploreWorldScreen(
                     color = NoorInkMuted
                 )
             }
+        }
+
+        // Prominent Quick-Access Cards: Quran (Al-Husary), Numbers (1-20), Arabic Letters (28)
+        item {
+            QuickLearningCardsRow(
+                language = language,
+                onOpenQuran = { onOpenDestination(WorldDestination.QURAN) },
+                onOpenSubject = onOpenSubject,
+                tagPrefix = "world_quick"
+            )
         }
 
         // Big 2-column toddler-friendly visual shelf

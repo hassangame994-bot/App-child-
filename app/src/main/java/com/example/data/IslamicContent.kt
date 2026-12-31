@@ -3,6 +3,29 @@ package com.example.data
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.*
 
+enum class QuranReciter(
+    val id: String,
+    val nameAr: String,
+    val shortNameAr: String,
+    val nameEn: String,
+    val shortNameEn: String
+) {
+    HUSARY(
+        id = "husary",
+        nameAr = "الشيخ محمود خليل الحصري (المعلّم)",
+        shortNameAr = "الحصري المعلّم",
+        nameEn = "Sheikh Al-Husary (Teacher)",
+        shortNameEn = "Al-Husary"
+    ),
+    MINSHAWI(
+        id = "minshawi",
+        nameAr = "الشيخ محمد صديق المنشاوي (المعلّم)",
+        shortNameAr = "المنشاوي المعلّم",
+        nameEn = "Sheikh Al-Minshawi (Teacher)",
+        shortNameEn = "Al-Minshawi"
+    )
+}
+
 data class QuranAyah(
     val number: Int,
     val arabicText: String,
@@ -14,22 +37,45 @@ data class QuranAyah(
     fun globalAyahNumber(surahNumber: Int): Int? = when (surahNumber) {
         1 -> number
         103 -> 6176 + number
+        104 -> 6179 + number
+        105 -> 6188 + number
+        106 -> 6193 + number
+        107 -> 6197 + number
         108 -> 6204 + number
+        109 -> 6207 + number
+        110 -> 6213 + number
+        111 -> 6216 + number
         112 -> 6221 + number
         113 -> 6225 + number
         114 -> 6230 + number
         else -> null
     }
 
-    fun audioUrl(surahNumber: Int): String =
-        "https://everyayah.com/data/Minshawy_Teacher_128kbps/${key(surahNumber)}.mp3"
+    fun audioUrl(surahNumber: Int, reciter: QuranReciter = QuranReciter.HUSARY): String =
+        when (reciter) {
+            QuranReciter.HUSARY ->
+                "https://everyayah.com/data/Husary_Muallim_128kbps/${key(surahNumber)}.mp3"
+            QuranReciter.MINSHAWI ->
+                "https://everyayah.com/data/Minshawy_Teacher_128kbps/${key(surahNumber)}.mp3"
+        }
 
-    fun audioMirrorUrls(surahNumber: Int): List<String> = buildList {
+    fun audioMirrorUrls(surahNumber: Int, reciter: QuranReciter = QuranReciter.HUSARY): List<String> = buildList {
         val ayahKey = key(surahNumber)
-        add("https://everyayah.com/data/Minshawy_Teacher_128kbps/$ayahKey.mp3")
-        add("https://everyayah.com/data/Minshawy_Murattal_128kbps/$ayahKey.mp3")
-        globalAyahNumber(surahNumber)?.let { globalNum ->
-            add("https://cdn.islamic.network/quran/audio/128/ar.minshawi/$globalNum.mp3")
+        when (reciter) {
+            QuranReciter.HUSARY -> {
+                add("https://everyayah.com/data/Husary_Muallim_128kbps/$ayahKey.mp3")
+                add("https://everyayah.com/data/Husary_128kbps/$ayahKey.mp3")
+                globalAyahNumber(surahNumber)?.let { globalNum ->
+                    add("https://cdn.islamic.network/quran/audio/128/ar.husary/$globalNum.mp3")
+                }
+            }
+            QuranReciter.MINSHAWI -> {
+                add("https://everyayah.com/data/Minshawy_Teacher_128kbps/$ayahKey.mp3")
+                add("https://everyayah.com/data/Minshawy_Murattal_128kbps/$ayahKey.mp3")
+                globalAyahNumber(surahNumber)?.let { globalNum ->
+                    add("https://cdn.islamic.network/quran/audio/128/ar.minshawi/$globalNum.mp3")
+                }
+            }
         }
     }
 }
@@ -130,17 +176,19 @@ object IslamicContent {
             )
         ),
         QuranSurah(
-            number = 112,
-            nameAr = "سُورَةُ الْإِخْلَاصِ",
-            nameEn = "Surah Al-Ikhlas",
-            subtitleAr = "توحيد الله • ٤ آيات",
-            subtitleEn = "Sincerity • 4 verses",
-            accent = NoorCoral,
+            number = 114,
+            nameAr = "سُورَةُ النَّاسِ",
+            nameEn = "Surah An-Nas",
+            subtitleAr = "الطمأنينة والحفظ • ٦ آيات",
+            subtitleEn = "Mankind • 6 verses",
+            accent = NoorLavender,
             ayat = listOf(
-                QuranAyah(1, "قُلْ هُوَ اللَّهُ أَحَدٌ", "الله واحد لا شريك له أبداً", "Say: He is Allah, the One."),
-                QuranAyah(2, "اللَّهُ الصَّمَدُ", "كل المخلوقات تحتاج إلى الله وحده", "Allah, whom all creation depends upon."),
-                QuranAyah(3, "لَمْ يَلِدْ وَلَمْ يُولَدْ", "الله لا يشبه البشر ولا بداية له", "He neither gives birth nor was He born."),
-                QuranAyah(4, "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", "لا يوجد شيء يساوي الله أو يشبهه", "And there is nothing equal to Him.")
+                QuranAyah(1, "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", "أحتمي بالله الذي يرعى الناس كلهم", "Say: I seek protection in the Lord of mankind."),
+                QuranAyah(2, "مَلِكِ النَّاسِ", "الله هو الملك العظيم لكل الناس", "The King of mankind."),
+                QuranAyah(3, "إِلَٰهِ النَّاسِ", "الله هو الإله الواحد الذي نعبده", "The God of mankind."),
+                QuranAyah(4, "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", "ليحميني الله من الأفكار السيئة", "From the whispers that push us to do wrong."),
+                QuranAyah(5, "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", "التي تحاول إزعاج القلوب", "That whisper into hearts."),
+                QuranAyah(6, "مِنَ الْجِنَّةِ وَالنَّاسِ", "الله حافظنا من كل سوء في كل وقت", "From every harmful whisper, so we stay safe with Allah.")
             )
         ),
         QuranSurah(
@@ -159,19 +207,61 @@ object IslamicContent {
             )
         ),
         QuranSurah(
-            number = 114,
-            nameAr = "سُورَةُ النَّاسِ",
-            nameEn = "Surah An-Nas",
-            subtitleAr = "الطمأنينة • ٦ آيات",
-            subtitleEn = "Mankind • 6 verses",
-            accent = NoorLavender,
+            number = 112,
+            nameAr = "سُورَةُ الْإِخْلَاصِ",
+            nameEn = "Surah Al-Ikhlas",
+            subtitleAr = "توحيد الله • ٤ آيات",
+            subtitleEn = "Sincerity • 4 verses",
+            accent = NoorCoral,
             ayat = listOf(
-                QuranAyah(1, "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", "أحتمي بالله الذي يرعى الناس كلهم", "Say: I seek protection in the Lord of mankind."),
-                QuranAyah(2, "مَلِكِ النَّاسِ", "الله هو الملك العظيم لكل الناس", "The King of mankind."),
-                QuranAyah(3, "إِلَٰهِ النَّاسِ", "الله هو الإله الواحد الذي نعبده", "The God of mankind."),
-                QuranAyah(4, "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", "ليحميني الله من الأفكار السيئة", "From the whispers that push us to do wrong."),
-                QuranAyah(5, "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", "التي تحاول إزعاج القلوب", "That whisper into hearts."),
-                QuranAyah(6, "مِنَ الْجِنَّةِ وَالنَّاسِ", "الله حافظنا من كل سوء في كل وقت", "From every harmful whisper, so we stay safe with Allah.")
+                QuranAyah(1, "قُلْ هُوَ اللَّهُ أَحَدٌ", "الله واحد لا شريك له أبداً", "Say: He is Allah, the One."),
+                QuranAyah(2, "اللَّهُ الصَّمَدُ", "كل المخلوقات تحتاج إلى الله وحده", "Allah, whom all creation depends upon."),
+                QuranAyah(3, "لَمْ يَلِدْ وَلَمْ يُولَدْ", "الله لا يشبه البشر ولا بداية له", "He neither gives birth nor was He born."),
+                QuranAyah(4, "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", "لا يوجد شيء يساوي الله أو يشبهه", "And there is nothing equal to Him.")
+            )
+        ),
+        QuranSurah(
+            number = 111,
+            nameAr = "سُورَةُ الْمَسَدِ",
+            nameEn = "Surah Al-Masad",
+            subtitleAr = "العدل ونصرة الحق • ٥ آيات",
+            subtitleEn = "The Palm Fiber • 5 verses",
+            accent = NoorRose,
+            ayat = listOf(
+                QuranAyah(1, "تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ", "من يؤذي النبي ورسالة الخير يخسر", "Harming the Prophet and truth leads to loss."),
+                QuranAyah(2, "مَا أَغْنَىٰ عَنْهُ مَالُهُ وَمَا كَسَبَ", "المال لا ينفع الإنسان إن كان يفعل الشر", "Wealth cannot help someone who chooses wrongdoing."),
+                QuranAyah(3, "سَيَصْلَىٰ نَارًا ذَاتَ لَهَبٍ", "الله عادل ويجازي الظالم بعمله", "Allah is always fair and judges every action."),
+                QuranAyah(4, "وَامْرَأَتُهُ حَمَّالَةَ الْحَطَبِ", "ومن تساعد على الأذى تنال نفس الجزاء", "Helping others do harm is never right."),
+                QuranAyah(5, "فِي جِيدِهَا حَبْلٌ مِّن مَّسَدٍ", "لنتعاون على الخير والمحبة دائماً", "So we always help each other do goodness.")
+            )
+        ),
+        QuranSurah(
+            number = 110,
+            nameAr = "سُورَةُ النَّصْرِ",
+            nameEn = "Surah An-Nasr",
+            subtitleAr = "الفرح والشكر • ٣ آيات",
+            subtitleEn = "The Victory • 3 verses",
+            accent = NoorMeadow,
+            ayat = listOf(
+                QuranAyah(1, "إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ", "عندما ينصر الله الحق والخير", "When Allah's help and victory come."),
+                QuranAyah(2, "وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا", "ويحب الناس دين الله ويدخلونه سعداء", "And you see people entering Islam happily in groups."),
+                QuranAyah(3, "فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا", "نشكر الله ونسبّحه ونطلب مغفرته لأنه رحيم تواب", "Praise Allah, thank Him, and ask forgiveness — He is ever forgiving.")
+            )
+        ),
+        QuranSurah(
+            number = 109,
+            nameAr = "سُورَةُ الْكَافِرُونَ",
+            nameEn = "Surah Al-Kafirun",
+            subtitleAr = "الثبات على الإيمان • ٦ آيات",
+            subtitleEn = "The Disbelievers • 6 verses",
+            accent = NoorLavenderDark,
+            ayat = listOf(
+                QuranAyah(1, "قُلْ يَا أَيُّهَا الْكَافِرُونَ", "نعلن إيماننا الواضح بالله الواحد", "Say clearly with kindness and firmness in faith."),
+                QuranAyah(2, "لَا أَعْبُدُ مَا تَعْبُدُونَ", "أنا لا أعبد الأصنام أبداً", "I do not worship what idols you worship."),
+                QuranAyah(3, "وَلَا أَنتُمْ عَابِدُونَ مَا أَعْبُدُ", "وأنتم لا تعبدون الله الواحد الذي أعبده", "And you do not worship the One Allah I worship."),
+                QuranAyah(4, "وَلَا أَنَا عَابِدٌ مَّا عَبَدتُّمْ", "ولن أترك عبادة الله الواحد أبداً", "I will always stay faithful to Allah alone."),
+                QuranAyah(5, "وَلَا أَنتُمْ عَابِدُونَ مَا أَعْبُدُ", "عبادتنا خالصة لله وحده بكل حب", "Our worship belongs purely to Allah."),
+                QuranAyah(6, "لَكُمْ دِينُكُمْ وَلِيَ دِينِ", "نحن نتمسك بديننا الإسلامي الجميل بكل احترام", "To you is your way, and to me is my faith in Allah.")
             )
         ),
         QuranSurah(
@@ -180,11 +270,76 @@ object IslamicContent {
             nameEn = "Surah Al-Kawthar",
             subtitleAr = "الشكر والكرم • ٣ آيات",
             subtitleEn = "Abundance • 3 verses",
-            accent = NoorMeadow,
+            accent = NoorTealDark,
             ayat = listOf(
                 QuranAyah(1, "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ", "الله أعطى نبينا خيراً كثيراً ونعماً عظيمة", "We have granted you abundant goodness."),
                 QuranAyah(2, "فَصَلِّ لِرَبِّكَ وَانْحَرْ", "فنشكر الله بالصلاة والخير والكرم", "So pray to your Lord and give generously."),
                 QuranAyah(3, "إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ", "الخير والذكر الحسن يبقى مع المؤمن دائماً", "Goodness always endures with those who love Allah.")
+            )
+        ),
+        QuranSurah(
+            number = 107,
+            nameAr = "سُورَةُ الْمَاعُونِ",
+            nameEn = "Surah Al-Ma'un",
+            subtitleAr = "مساعدة الآخرين • ٧ آيات",
+            subtitleEn = "Small Kindnesses • 7 verses",
+            accent = NoorOceanDark,
+            ayat = listOf(
+                QuranAyah(1, "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ", "المؤمن يؤمن بيوم الحساب ويعمل الخير", "True faith shows through kind actions."),
+                QuranAyah(2, "فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ", "فلا نقسو على اليتيم بل نرحمه ونحبه", "We must always be gentle and kind to orphans."),
+                QuranAyah(3, "وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ", "بل نحب أن نطعم المحتاجين ونساعدهم", "And encourage sharing food with those in need."),
+                QuranAyah(4, "فَوَيْلٌ لِّلْمُصَلِّينَ", "نتذكر أن الصلاة تحتاج قلباً حاضراً وجميلاً", "Prayer matters most when done with care."),
+                QuranAyah(5, "الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ", "نحافظ على صلاتنا في وقتها ولا نؤخرها", "We pray on time and never neglect our prayers."),
+                QuranAyah(6, "الَّذِينَ هُمْ يُرَاءُونَ", "نعمل الخير لله وحده لا ليصفق الناس لنا", "We do good deeds for Allah alone."),
+                QuranAyah(7, "وَيَمْنَعُونَ الْمَاعُونَ", "ونحب أن نتشارك الأشياء المفيدة مع غيرنا", "And gladly lend helpful things to neighbors and friends.")
+            )
+        ),
+        QuranSurah(
+            number = 106,
+            nameAr = "سُورَةُ قُرَيْشٍ",
+            nameEn = "Surah Quraysh",
+            subtitleAr = "نِعَم الأمن والطعام • ٤ آيات",
+            subtitleEn = "Quraysh • 4 verses",
+            accent = NoorGoldDark,
+            ayat = listOf(
+                QuranAyah(1, "لِإِيلَافِ قُرَيْشٍ", "يذكّرنا الله بنعمة الألفة والمحبة والأمان", "Remember Allah's blessing of peace and unity."),
+                QuranAyah(2, "إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ", "كانوا يسافرون آمنين في الشتاء والصيف", "Safe travels in both winter and summer."),
+                QuranAyah(3, "فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ", "فلنشكر الله ربّ الكعبة المشرّفة ونعبده", "So thank and worship the Lord of the Sacred House."),
+                QuranAyah(4, "الَّذِي أَطْعَمَهُم مِّن جُوعٍ وَآمَنَهُم مِّنْ خَوْفٍ", "الله الذي يطعمنا ويبعد عنا الخوف ويعطينا الأمان", "Who gives us food when hungry and safety from fear.")
+            )
+        ),
+        QuranSurah(
+            number = 105,
+            nameAr = "سُورَةُ الْفِيلِ",
+            nameEn = "Surah Al-Fil",
+            subtitleAr = "قصة أصحاب الفيل • ٥ آيات",
+            subtitleEn = "The Elephant • 5 verses",
+            accent = NoorTeal,
+            ayat = listOf(
+                QuranAyah(1, "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ", "يحمي الله الكعبة المشرفة دائماً بقدرته العظيمة", "See how Allah protected the Kaaba from the army of elephants."),
+                QuranAyah(2, "أَلَمْ يَجْعَلْ كَيْدَهُمْ فِي تَضْلِيلٍ", "أبطل الله خطتهم السيئة وحفظ بيته", "Allah stopped their harmful plan completely."),
+                QuranAyah(3, "وَأَرْسَلَ عَلَيْهِمْ طَيْرًا أَبَابِيلَ", "وأرسل الله طيوراً كثيرة لتحمي البيت الحرام", "He sent flocks of birds soaring in the sky."),
+                QuranAyah(4, "تَرْمِيهِم بِحِجَارَةٍ مِّن سِجِّيلٍ", "معها حجارة صغيرة بقدرة الله العظيمة", "Carrying small stones by Allah's command."),
+                QuranAyah(5, "فَجَعَلَهُمْ كَعَصْفٍ مَّأْكُولٍ", "فانتصر الحق وبقيت الكعبة آمنة محمية", "Truth won and the Sacred House stayed safe forever.")
+            )
+        ),
+        QuranSurah(
+            number = 104,
+            nameAr = "سُورَةُ الْهُمَزَةِ",
+            nameEn = "Surah Al-Humazah",
+            subtitleAr = "الكلمة الطيبة والاحترام • ٩ آيات",
+            subtitleEn = "The Backbiter • 9 verses",
+            accent = NoorCoral,
+            ayat = listOf(
+                QuranAyah(1, "وَيْلٌ لِّكُلِّ هُمَزَةٍ لُّمَزَةٍ", "لا نسخر من أحد ولا نقول كلاماً يجرح الناس", "Never tease or say hurtful words to anyone."),
+                QuranAyah(2, "الَّذِي جَمَعَ مَالًا وَعَدَّدَهُ", "المهم هو القلب الطيب لا جمع المال فقط", "A kind heart matters more than counting money."),
+                QuranAyah(3, "يَحْسَبُ أَنَّ مَالَهُ أَخْلَدَهُ", "المال لا يجعل أحداً يعيش للأبد", "Things do not last forever — good deeds do."),
+                QuranAyah(4, "كَلَّا ۖ لَيُنبَذَنَّ فِي الْحُطَمَةِ", "الله يعلم كل شيء ويحاسب على الأذى", "Allah sees everything and teaches fairness."),
+                QuranAyah(5, "وَمَا أَدْرَاكَ مَا الْحُطَمَةُ", "لهذا نبتعد عن السخرية والكلام السيئ", "So we stay far away from mocking others."),
+                QuranAyah(6, "نَارُ اللَّهِ الْمُوقَدَةُ", "ونحرص على الكلمة الطيبة والابتسامة الجميلة", "Let's choose sweet, respectful words instead."),
+                QuranAyah(7, "الَّتِي تَطَّلِعُ عَلَى الْأَفْئِدَةِ", "الله يطّلع على القلوب الطيبة الصادقة", "Allah knows every gentle, sincere heart."),
+                QuranAyah(8, "إِنَّهَا عَلَيْهِم مُّؤْصَدَةٌ", "فلنكن رحماء محترمين مع كل أصدقائنا", "Be kind and caring toward every friend."),
+                QuranAyah(9, "فِي عَمَدٍ مُّمَدَّدَةٍ", "المسلم يحترم الجميع ويحب الخير لهم", "A good Muslim spreads respect and joy.")
             )
         ),
         QuranSurah(
@@ -193,7 +348,7 @@ object IslamicContent {
             nameEn = "Surah Al-Asr",
             subtitleAr = "قيمة الوقت • ٣ آيات",
             subtitleEn = "Time • 3 verses",
-            accent = NoorGoldDark,
+            accent = NoorMeadow,
             ayat = listOf(
                 QuranAyah(1, "وَالْعَصْرِ", "الوقت نعمة ثمينة جداً في حياتنا", "By time, which is so precious."),
                 QuranAyah(2, "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ", "من يضيع وقته بلا فائدة يخسر", "Whoever wastes time loses out."),

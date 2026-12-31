@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.util.Log
 import com.example.data.QuranAyah
+import com.example.data.QuranReciter
 import com.example.data.QuranSurah
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,21 +28,26 @@ data class QuranPlaybackState(
     val activeAyahKey: String? = null,
     val isLoading: Boolean = false,
     val isPlaying: Boolean = false,
-    val repeatTarget: Int = 3, // 1, 3, 5, or 0 for continuous loop
+    val reciter: QuranReciter = QuranReciter.HUSARY,
+    val repeatTarget: Int = 3, // 1, 3, 5, or 0 for continuous loop on current ayah
     val repeatCountDone: Int = 0,
+    val listenRepeatMode: Boolean = false, // Pause after each ayah so child can repeat aloud
+    val isWaitingForChildRepeat: Boolean = false,
+    val childRepeatSecondsLeft: Int = 0,
+    val repeatFullSurah: Boolean = false, // Loop back to ayah 1 after finishing the surah
     val errorAr: String? = null,
     val errorEn: String? = null
 )
 
 /**
- * Streams & locally caches Sheikh Muhammad Siddiq Al-Minshawi (Al-Mu'allim / Teacher Edition)
- * verse-by-verse recitations via OkHttp with multi-CDN fallback, then plays the cached MP3
- * reliably from disk via MediaPlayer (avoiding Android Stagefright HTTPS/HTTP2 failures and
- * making 3x/5x Hifz repeats instantaneous and offline-ready).
+ * Streams & locally caches Sheikh Mahmoud Khalil Al-Husary (default Teacher Edition) and
+ * Sheikh Muhammad Siddiq Al-Minshawi verse-by-verse recitations via OkHttp with multi-CDN
+ * fallback into per-reciter cache folders, then plays the cached MP3 reliably from disk.
+ * Includes a Listen-and-Repeat child pause countdown and full-surah looping.
  */
 class QuranAudioPlayer(context: Context) {
 
-    private val cacheDir = File(context.applicationContext.cacheDir, "quran_minshawi").apply { mkdirs() }
+    private val rootCacheDir = context.applicationContext.cacheDir
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val httpClient: OkHttpClient by lazy {
@@ -54,6 +61,7 @@ class QuranAudioPlayer(context: Context) {
 
     private var mediaPlayer: MediaPlayer? = null
     private var activeJob: Job? = null
+    private var pauseCountdownJob: Job? = null
     private var currentSurah: QuranSurah? = null
     private var currentAyahIndex: Int = -1
     private var onAyahCompleted: ((QuranSurah, QuranAyah) -> Unit)? = null
@@ -61,8 +69,50 @@ class QuranAudioPlayer(context: Context) {
     private val _state = MutableStateFlow(QuranPlaybackState())
     val state: StateFlow<QuranPlaybackState> = _state.asStateFlow()
 
+    private fun reciterCacheDir(reciter: QuranReciter): File =
+        File(rootCacheDir, "quran_${reciter.id}").apply { mkdirs() }
+
+    fun setReciter(reciter: QuranReciter) {
+        if (_state.value.reciter == reciter) return
+        val wasSurah = currentSurah
+        val wasIdx = currentAyahIndex
+        val shouldRestart = _state.value.activeAyahKey != null && (_state.value.isPlaying || _state.value.isLoading)
+        cancelPauseCountdown()
+        activeJob?.cancel()
+        releasePlayerOnly()
+        _state.value = _state.value.copy(
+            reciter = reciter,
+            isLoading = false,
+            isPlaying = false,
+            isWaitingForChildRepeat = false,
+            childRepeatSecondsLeft = 0,
+            errorAr = null,
+            errorEn = null
+        )
+        if (shouldRestart && wasSurah != null && wasIdx in wasSurah.ayat.indices) {
+            startPlayback(wasSurah, wasSurah.ayat[wasIdx], resetRepeats = true)
+        }
+    }
+
     fun setRepeatTarget(target: Int) {
         _state.value = _state.value.copy(repeatTarget = target, repeatCountDone = 0)
+    }
+
+    fun setListenRepeatMode(enabled: Boolean) {
+        if (!enabled) {
+            cancelPauseCountdown()
+            _state.value = _state.value.copy(
+                listenRepeatMode = false,
+                isWaitingForChildRepeat = false,
+                childRepeatSecondsLeft = 0
+            )
+        } else {
+            _state.value = _state.value.copy(listenRepeatMode = true)
+        }
+    }
+
+    fun setRepeatFullSurah(enabled: Boolean) {
+        _state.value = _state.value.copy(repeatFullSurah = enabled)
     }
 
     fun setOnAyahCompletedListener(listener: (QuranSurah, QuranAyah) -> Unit) {
@@ -74,15 +124,29 @@ class QuranAudioPlayer(context: Context) {
         val ayah = surah.ayat[safeIndex]
         val ayahKey = ayah.key(surah.number)
 
-        // Toggle pause/resume if tapping currently active ayah
-        if (_state.value.activeAyahKey == ayahKey && mediaPlayer != null && !_state.value.isLoading && _state.value.errorAr == null) {
+        // Toggle pause/resume if tapping currently active ayah while loaded cleanly
+        if (_state.value.activeAyahKey == ayahKey &&
+            mediaPlayer != null &&
+            !_state.value.isLoading &&
+            !_state.value.isWaitingForChildRepeat &&
+            _state.value.errorAr == null
+        ) {
             togglePlayPause()
             return
         }
 
+        cancelPauseCountdown()
         currentSurah = surah
         currentAyahIndex = safeIndex
         startPlayback(surah, ayah, resetRepeats = true)
+    }
+
+    fun skipChildRepeatWait() {
+        val surah = currentSurah ?: return
+        if (!_state.value.isWaitingForChildRepeat) return
+        cancelPauseCountdown()
+        _state.value = _state.value.copy(isWaitingForChildRepeat = false, childRepeatSecondsLeft = 0)
+        proceedAfterAyah(surah, surah.ayat.getOrNull(currentAyahIndex) ?: return)
     }
 
     fun togglePlayPause() {
@@ -101,17 +165,21 @@ class QuranAudioPlayer(context: Context) {
     }
 
     private fun startPlayback(surah: QuranSurah, ayah: QuranAyah, resetRepeats: Boolean) {
+        cancelPauseCountdown()
         activeJob?.cancel()
         releasePlayerOnly()
 
         val ayahKey = ayah.key(surah.number)
-        val prevDone = if (resetRepeats) 0 else _state.value.repeatCountDone
-        val repeatTarget = _state.value.repeatTarget
+        val currentState = _state.value
+        val prevDone = if (resetRepeats) 0 else currentState.repeatCountDone
+        val reciter = currentState.reciter
 
-        _state.value = _state.value.copy(
+        _state.value = currentState.copy(
             activeAyahKey = ayahKey,
             isLoading = true,
             isPlaying = false,
+            isWaitingForChildRepeat = false,
+            childRepeatSecondsLeft = 0,
             repeatCountDone = prevDone,
             errorAr = null,
             errorEn = null
@@ -120,32 +188,33 @@ class QuranAudioPlayer(context: Context) {
         activeJob = scope.launch {
             try {
                 val audioFile = withContext(Dispatchers.IO) {
-                    ensureCachedAudio(surah.number, ayah)
+                    ensureCachedAudio(surah.number, ayah, reciter)
                 }
-                playLocalFile(surah, ayah, audioFile, repeatTarget)
+                playLocalFile(surah, ayah, audioFile)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to load Al-Minshawi recitation for $ayahKey", e)
+                Log.e(TAG, "Failed to load ${reciter.id} recitation for $ayahKey", e)
                 _state.value = _state.value.copy(
                     isLoading = false,
                     isPlaying = false,
-                    errorAr = "تعذر تحميل تلاوة الشيخ المنشاوي للآية. تأكد من اتصال الإنترنت وحاول مجدداً.",
-                    errorEn = "Could not download Sheikh Al-Minshawi recitation. Check internet and tap to retry."
+                    errorAr = "تعذر تحميل تلاوة ${reciter.shortNameAr} للآية. تأكد من الإنترنت واضغط لإعادة المحاولة.",
+                    errorEn = "Could not download ${reciter.shortNameEn} recitation. Check internet and tap to retry."
                 )
                 releasePlayerOnly()
             }
         }
     }
 
-    private fun ensureCachedAudio(surahNumber: Int, ayah: QuranAyah): File {
+    private fun ensureCachedAudio(surahNumber: Int, ayah: QuranAyah, reciter: QuranReciter): File {
+        val dir = reciterCacheDir(reciter)
         val ayahKey = ayah.key(surahNumber)
-        val finalFile = File(cacheDir, "$ayahKey.mp3")
+        val finalFile = File(dir, "$ayahKey.mp3")
         if (finalFile.exists() && finalFile.length() > MIN_AUDIO_BYTES) {
             return finalFile
         }
 
-        val urls = ayah.audioMirrorUrls(surahNumber)
+        val urls = ayah.audioMirrorUrls(surahNumber, reciter)
         var lastError: Exception? = null
 
         for (url in urls) {
@@ -165,7 +234,7 @@ class QuranAudioPlayer(context: Context) {
                     if (bytes.size <= MIN_AUDIO_BYTES) {
                         throw IllegalStateException("Audio payload too small (${bytes.size} bytes) for $url")
                     }
-                    val tempFile = File(cacheDir, "$ayahKey.tmp")
+                    val tempFile = File(dir, "$ayahKey.tmp")
                     tempFile.writeBytes(bytes)
                     if (finalFile.exists()) finalFile.delete()
                     if (!tempFile.renameTo(finalFile)) {
@@ -175,20 +244,20 @@ class QuranAudioPlayer(context: Context) {
                     return finalFile
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Quran mirror failed ($url): ${e.message}")
+                Log.w(TAG, "Quran mirror failed (${reciter.id} $url): ${e.message}")
                 lastError = e
             }
         }
-        throw lastError ?: IllegalStateException("All Quran audio mirrors failed for $ayahKey")
+        throw lastError ?: IllegalStateException("All Quran audio mirrors failed for ${reciter.id}/$ayahKey")
     }
 
     private fun playLocalFile(
         surah: QuranSurah,
         ayah: QuranAyah,
-        audioFile: File,
-        repeatTarget: Int
+        audioFile: File
     ) {
         releasePlayerOnly()
+        var durationSeconds = 4
         val mp = MediaPlayer().apply {
             setAudioAttributes(
                 AudioAttributes.Builder()
@@ -198,6 +267,7 @@ class QuranAudioPlayer(context: Context) {
             )
             setDataSource(audioFile.absolutePath)
             setOnPreparedListener { prepared ->
+                durationSeconds = ((prepared.duration / 1000) + 1).coerceIn(3, 9)
                 prepared.start()
                 _state.value = _state.value.copy(
                     isLoading = false,
@@ -207,11 +277,10 @@ class QuranAudioPlayer(context: Context) {
                 )
             }
             setOnCompletionListener {
-                handleCompletion(surah, ayah, repeatTarget)
+                handleCompletion(surah, ayah, durationSeconds)
             }
             setOnErrorListener { _, what, extra ->
                 Log.e(TAG, "Local Quran MediaPlayer error what=$what extra=$extra file=${audioFile.name}")
-                // Delete potentially corrupted cached file so next tap re-fetches cleanly
                 runCatching { audioFile.delete() }
                 _state.value = _state.value.copy(
                     isLoading = false,
@@ -227,36 +296,85 @@ class QuranAudioPlayer(context: Context) {
         mediaPlayer = mp
     }
 
-    private fun handleCompletion(surah: QuranSurah, ayah: QuranAyah, repeatTarget: Int) {
-        val nextDone = _state.value.repeatCountDone + 1
+    private fun handleCompletion(surah: QuranSurah, ayah: QuranAyah, lastDurationSeconds: Int) {
         onAyahCompleted?.invoke(surah, ayah)
 
-        // repeatTarget == 0 means infinite loop on same ayah
-        if (repeatTarget == 0 || nextDone < repeatTarget) {
-            _state.value = _state.value.copy(repeatCountDone = nextDone)
-            startPlayback(surah, ayah, resetRepeats = false)
+        if (_state.value.listenRepeatMode) {
+            releasePlayerOnly()
+            startChildRepeatPause(surah, ayah, lastDurationSeconds)
         } else {
-            // Advance automatically to next ayah in the surah
-            val nextIdx = currentAyahIndex + 1
-            if (nextIdx <= surah.ayat.lastIndex) {
-                currentAyahIndex = nextIdx
-                startPlayback(surah, surah.ayat[nextIdx], resetRepeats = true)
-            } else {
-                releasePlayerOnly()
+            proceedAfterAyah(surah, ayah)
+        }
+    }
+
+    private fun startChildRepeatPause(surah: QuranSurah, ayah: QuranAyah, pauseSeconds: Int) {
+        cancelPauseCountdown()
+        pauseCountdownJob = scope.launch {
+            for (sec in pauseSeconds downTo 1) {
                 _state.value = _state.value.copy(
                     isPlaying = false,
                     isLoading = false,
-                    repeatCountDone = 0
+                    isWaitingForChildRepeat = true,
+                    childRepeatSecondsLeft = sec
                 )
+                delay(1000L)
             }
+            _state.value = _state.value.copy(
+                isWaitingForChildRepeat = false,
+                childRepeatSecondsLeft = 0
+            )
+            proceedAfterAyah(surah, ayah)
+        }
+    }
+
+    private fun proceedAfterAyah(surah: QuranSurah, ayah: QuranAyah) {
+        val currentState = _state.value
+        val repeatTarget = currentState.repeatTarget
+        val nextDone = currentState.repeatCountDone + 1
+
+        // repeatTarget == 0 means infinite loop on the same ayah
+        if (repeatTarget == 0 || nextDone < repeatTarget) {
+            _state.value = currentState.copy(repeatCountDone = nextDone)
+            startPlayback(surah, ayah, resetRepeats = false)
+            return
+        }
+
+        val nextIdx = currentAyahIndex + 1
+        if (nextIdx <= surah.ayat.lastIndex) {
+            currentAyahIndex = nextIdx
+            startPlayback(surah, surah.ayat[nextIdx], resetRepeats = true)
+        } else if (currentState.repeatFullSurah) {
+            currentAyahIndex = 0
+            startPlayback(surah, surah.ayat[0], resetRepeats = true)
+        } else {
+            releasePlayerOnly()
+            _state.value = currentState.copy(
+                isPlaying = false,
+                isLoading = false,
+                isWaitingForChildRepeat = false,
+                childRepeatSecondsLeft = 0,
+                repeatCountDone = 0
+            )
         }
     }
 
     fun stop() {
+        cancelPauseCountdown()
         activeJob?.cancel()
         activeJob = null
         releasePlayerOnly()
-        _state.value = QuranPlaybackState(repeatTarget = _state.value.repeatTarget)
+        val prev = _state.value
+        _state.value = QuranPlaybackState(
+            reciter = prev.reciter,
+            repeatTarget = prev.repeatTarget,
+            listenRepeatMode = prev.listenRepeatMode,
+            repeatFullSurah = prev.repeatFullSurah
+        )
+    }
+
+    private fun cancelPauseCountdown() {
+        pauseCountdownJob?.cancel()
+        pauseCountdownJob = null
     }
 
     private fun releasePlayerOnly() {
@@ -272,6 +390,7 @@ class QuranAudioPlayer(context: Context) {
     }
 
     fun release() {
+        cancelPauseCountdown()
         activeJob?.cancel()
         activeJob = null
         releasePlayerOnly()

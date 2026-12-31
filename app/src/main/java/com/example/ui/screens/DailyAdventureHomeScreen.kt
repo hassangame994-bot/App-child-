@@ -61,6 +61,8 @@ fun DailyAdventureHomeScreen(
     onAdvanceToNextDay: () -> Unit,
     onOpenDayOnMap: (Int) -> Unit,
     onOpenParentGate: () -> Unit,
+    onOpenQuran: () -> Unit = {},
+    onOpenSubject: (com.example.model.SubjectId) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val activeDay = (child?.currentDay ?: 1).coerceIn(1, Curriculum90Days.TOTAL_DAYS)
@@ -436,6 +438,16 @@ fun DailyAdventureHomeScreen(
                         }
                     }
                 }
+            }
+
+            // Prominent Quick-Access Cards: Quran (Al-Husary), Numbers (1-20), Arabic Letters (28)
+            item {
+                QuickLearningCardsRow(
+                    language = language,
+                    onOpenQuran = onOpenQuran,
+                    onOpenSubject = onOpenSubject,
+                    tagPrefix = "home_quick"
+                )
             }
 
             // Golden Day Trophy Celebration Card (or Day-90 Graduation Trophy!)

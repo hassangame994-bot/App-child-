@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +58,10 @@ fun IslamicHubScreen(
     onPlayAyah: (QuranSurah, Int) -> Unit,
     onStopQuran: () -> Unit,
     onSetRepeat: (Int) -> Unit,
+    onSetReciter: (QuranReciter) -> Unit = {},
+    onSetListenRepeatMode: (Boolean) -> Unit = {},
+    onSetRepeatFullSurah: (Boolean) -> Unit = {},
+    onSkipChildRepeat: () -> Unit = {},
     onToggleMemorized: (QuranSurah, QuranAyah, Boolean) -> Unit,
     onToggleDhikr: (String, Boolean) -> Unit,
     onSpeak: (String, Boolean) -> Unit,
@@ -83,6 +88,10 @@ fun IslamicHubScreen(
             onPlayAyah = { idx -> onPlayAyah(selectedSurah!!, idx) },
             onStop = onStopQuran,
             onSetRepeat = onSetRepeat,
+            onSetReciter = onSetReciter,
+            onSetListenRepeatMode = onSetListenRepeatMode,
+            onSetRepeatFullSurah = onSetRepeatFullSurah,
+            onSkipChildRepeat = onSkipChildRepeat,
             onToggleMemorized = { ayah, isMem ->
                 onToggleMemorized(selectedSurah!!, ayah, isMem)
                 if (!isMem) {
@@ -150,8 +159,8 @@ fun IslamicHubScreen(
                         )
                         Text(
                             text = language.pick(
-                                "بصوت الشيخ المنشاوي المعلم • الأذان • الأذكار • الأحاديث",
-                                "Sheikh Al-Minshawi • Adhan • Adhkar • Sahih Hadith"
+                                "بصوت ${playback.reciter.shortNameAr} • ١٣ سورة للحفظ • الأذكار",
+                                "${playback.reciter.shortNameEn} • 13 Surahs • Adhan • Adhkar"
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.92f)
@@ -221,45 +230,59 @@ fun IslamicHubScreen(
                         lipHeight = 4.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                IconBadge(Icons.Rounded.RecordVoiceOver, NoorTeal, size = 42.dp, iconSize = 22.dp)
-                                Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    IconBadge(Icons.Rounded.RecordVoiceOver, NoorTeal, size = 42.dp, iconSize = 22.dp)
+                                    Column {
+                                        Text(
+                                            text = language.pick(
+                                                "المصحف المعلّم — ${playback.reciter.shortNameAr}",
+                                                "Teacher Edition — ${playback.reciter.shortNameEn}"
+                                            ),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = NoorInk,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = language.pick(
+                                                "تم حفظ ${memorizedAyahKeys.size} آية من ${IslamicContent.surahs.size} سورة",
+                                                "${memorizedAyahKeys.size} verses memorized across ${IslamicContent.surahs.size} surahs"
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = NoorTealDark
+                                        )
+                                    }
+                                }
+                                Surface(color = NoorGold, shape = CircleShape) {
                                     Text(
-                                        text = language.pick("المصحف المعلم — الشيخ المنشاوي", "Teacher Edition — Al-Minshawi"),
+                                        text = "${memorizedAyahKeys.size}",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = NoorInk,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = language.pick(
-                                            "تم حفظ ${memorizedAyahKeys.size} آية حتى الآن",
-                                            "${memorizedAyahKeys.size} verses memorized so far"
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = NoorTealDark
+                                        color = Color(0xFF7C2D12),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                     )
                                 }
                             }
-                            Surface(color = NoorGold, shape = CircleShape) {
-                                Text(
-                                    text = "${memorizedAyahKeys.size}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color(0xFF7C2D12),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                )
-                            }
+                            ReciterSelectorRow(
+                                selectedReciter = playback.reciter,
+                                language = language,
+                                accent = NoorTeal,
+                                onSelect = onSetReciter
+                            )
                         }
                     }
                 }
@@ -570,6 +593,58 @@ fun IslamicHubScreen(
 }
 
 @Composable
+private fun ReciterSelectorRow(
+    selectedReciter: QuranReciter,
+    language: AppLanguage,
+    accent: Color,
+    onSelect: (QuranReciter) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        QuranReciter.entries.forEach { reciter ->
+            val isSelected = selectedReciter == reciter
+            Surface(
+                onClick = { onSelect(reciter) },
+                color = if (isSelected) accent else Color.White,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .minimumInteractiveComponentSize()
+                    .border(
+                        width = if (isSelected) 0.dp else 1.dp,
+                        color = if (isSelected) Color.Transparent else accent.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .testTag("quran_reciter_${reciter.id}")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (isSelected) Icons.Rounded.GraphicEq else Icons.Rounded.RecordVoiceOver,
+                        contentDescription = null,
+                        tint = if (isSelected) Color.White else accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = language.pick(reciter.shortNameAr, reciter.shortNameEn),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) Color.White else NoorInk,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SurahHifzView(
     surah: QuranSurah,
     language: AppLanguage,
@@ -578,6 +653,10 @@ private fun SurahHifzView(
     onPlayAyah: (Int) -> Unit,
     onStop: () -> Unit,
     onSetRepeat: (Int) -> Unit,
+    onSetReciter: (QuranReciter) -> Unit,
+    onSetListenRepeatMode: (Boolean) -> Unit,
+    onSetRepeatFullSurah: (Boolean) -> Unit,
+    onSkipChildRepeat: () -> Unit,
     onToggleMemorized: (QuranAyah, Boolean) -> Unit,
     onBack: () -> Unit
 ) {
@@ -585,8 +664,19 @@ private fun SurahHifzView(
 
     val repeatOptions = listOf(1 to "1×", 3 to "3×", 5 to "5×", 0 to "∞")
     var showMeaning by remember { mutableStateOf(true) }
+    val listState = rememberLazyListState()
+
+    // Synchronize scroll to the currently reciting verse (+3 header items)
+    LaunchedEffect(playback.activeAyahKey, surah.number) {
+        val activeKey = playback.activeAyahKey ?: return@LaunchedEffect
+        val idx = surah.ayat.indexOfFirst { it.key(surah.number) == activeKey }
+        if (idx >= 0) {
+            listState.animateScrollToItem((idx + 2).coerceAtLeast(0))
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .widthIn(max = 700.dp),
@@ -623,21 +713,21 @@ private fun SurahHifzView(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = language.pick("الشيخ محمد صديق المنشاوي (المعلم)", "Sheikh Al-Minshawi (Teacher)"),
+                            text = language.pick(playback.reciter.nameAr, playback.reciter.nameEn),
                             style = MaterialTheme.typography.labelMedium,
                             color = surah.accent
                         )
                     }
                 }
-                if (playback.isPlaying || playback.isLoading) {
-                    IconButton(onClick = onStop) {
+                if (playback.isPlaying || playback.isLoading || playback.isWaitingForChildRepeat) {
+                    IconButton(onClick = onStop, modifier = Modifier.testTag("stop_quran_button")) {
                         Icon(Icons.Rounded.StopCircle, contentDescription = "Stop", tint = NoorCoral, modifier = Modifier.size(32.dp))
                     }
                 }
             }
         }
 
-        // Repeat loop controls & meaning toggle
+        // Reciter selector, Listen-and-Repeat mode, repeat counts & full-surah loop
         item {
             BouncyCard(
                 containerColor = NoorWarmSurface,
@@ -652,6 +742,13 @@ private fun SurahHifzView(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    ReciterSelectorRow(
+                        selectedReciter = playback.reciter,
+                        language = language,
+                        accent = surah.accent,
+                        onSelect = onSetReciter
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -672,7 +769,9 @@ private fun SurahHifzView(
                                     onClick = { onSetRepeat(value) },
                                     color = if (selected) surah.accent else NoorSoftMint,
                                     shape = CircleShape,
-                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("quran_repeat_$value")
                                 ) {
                                     Text(
                                         text = "\u200E$label\u200E",
@@ -686,20 +785,50 @@ private fun SurahHifzView(
                         }
                     }
 
+                    // Listen-and-repeat & Full-surah loop chips
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ChunkyButton(
-                            text = language.pick("تشغيل السورة كاملة", "Play Full Surah"),
-                            onClick = { onPlayAyah(0) },
-                            containerColor = surah.accent,
-                            lipColor = surah.accent.copy(alpha = 0.72f),
-                            leadingIcon = {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+                        FilterChip(
+                            selected = playback.listenRepeatMode,
+                            onClick = { onSetListenRepeatMode(!playback.listenRepeatMode) },
+                            label = {
+                                Text(
+                                    language.pick("استمع ثم ردّد", "Listen & Repeat"),
+                                    fontWeight = FontWeight.Bold
+                                )
                             },
-                            modifier = Modifier.testTag("play_full_surah")
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Mic,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("quran_listen_repeat_toggle")
+                        )
+                        FilterChip(
+                            selected = playback.repeatFullSurah,
+                            onClick = { onSetRepeatFullSurah(!playback.repeatFullSurah) },
+                            label = {
+                                Text(language.pick("تكرار السورة كاملة", "Loop Surah"))
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Loop,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("quran_loop_surah_toggle")
                         )
                         FilterChip(
                             selected = showMeaning,
@@ -709,20 +838,105 @@ private fun SurahHifzView(
                         )
                     }
 
+                    ChunkyButton(
+                        text = language.pick(
+                            if (playback.isPlaying) "إعادة تشغيل السورة من البداية" else "تشغيل السورة كاملة",
+                            if (playback.isPlaying) "Restart Surah" else "Play Full Surah"
+                        ),
+                        onClick = { onPlayAyah(0) },
+                        containerColor = surah.accent,
+                        lipColor = surah.accent.copy(alpha = 0.72f),
+                        leadingIcon = {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("play_full_surah")
+                    )
+
+                    if (playback.isWaitingForChildRepeat) {
+                        Surface(
+                            color = Color(0xFFFFF8E1),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(2.dp, NoorGold, RoundedCornerShape(18.dp))
+                                .testTag("child_repeat_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(NoorGold),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${playback.childRepeatSecondsLeft}",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = Color(0xFF7C2D12),
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = language.pick(
+                                                "دورك يا بطل! ردّد الآية الآن",
+                                                "Your turn hero! Repeat the verse"
+                                            ),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = Color(0xFF7C2D12),
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            text = language.pick(
+                                                "نكمل تلقائياً بعد انتهاء العدّ",
+                                                "Continuing automatically after countdown"
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color(0xFF92400E)
+                                        )
+                                    }
+                                }
+                                TextButton(
+                                    onClick = onSkipChildRepeat,
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text(
+                                        language.pick("التالي", "Next"),
+                                        color = NoorTealDark,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     val err = language.pick(playback.errorAr.orEmpty(), playback.errorEn.orEmpty())
                     if (err.isNotBlank()) {
                         Surface(
-                            color = Color(0xFFFFE4E6),
+                            color = Color(0xFFFFF4E5),
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, NoorGold, RoundedCornerShape(14.dp))
                         ) {
                             Row(
                                 modifier = Modifier.padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.WifiOff, contentDescription = null, tint = NoorRose, modifier = Modifier.size(18.dp))
-                                Text(text = err, style = MaterialTheme.typography.bodySmall, color = Color(0xFF9F1239))
+                                Icon(Icons.Rounded.WifiOff, contentDescription = null, tint = NoorGoldDark, modifier = Modifier.size(18.dp))
+                                Text(text = err, style = MaterialTheme.typography.bodySmall, color = Color(0xFF92400E))
                             }
                         }
                     }
@@ -737,16 +951,28 @@ private fun SurahHifzView(
 
             BouncyCard(
                 containerColor = when {
+                    isActive && playback.isWaitingForChildRepeat -> Color(0xFFFFFBEB)
                     isActive -> surah.accent.copy(alpha = 0.14f)
                     isMemorized -> NoorSoftMint
                     else -> NoorWarmSurface
                 },
-                lipColor = if (isActive || isMemorized) surah.accent.copy(alpha = 0.55f) else NoorOutline,
+                lipColor = when {
+                    isActive && playback.isWaitingForChildRepeat -> NoorGold
+                    isActive || isMemorized -> surah.accent.copy(alpha = 0.6f)
+                    else -> NoorOutline
+                },
                 cornerRadius = 24.dp,
-                lipHeight = 4.dp,
+                lipHeight = if (isActive) 6.dp else 4.dp,
                 onClick = { onPlayAyah(idx) },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (isActive) Modifier.border(
+                            width = 2.dp,
+                            color = if (playback.isWaitingForChildRepeat) NoorGold else surah.accent,
+                            shape = RoundedCornerShape(24.dp)
+                        ) else Modifier
+                    )
                     .testTag("ayah_card_$key")
             ) {
                 Column(
@@ -760,19 +986,43 @@ private fun SurahHifzView(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(if (isActive) surah.accent else surah.accent.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "${ayah.number}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (isActive) Color.White else surah.accent,
-                                fontWeight = FontWeight.ExtraBold
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isActive) surah.accent else surah.accent.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${ayah.number}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (isActive) Color.White else surah.accent,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            if (isActive && playback.repeatTarget != 1) {
+                                Surface(
+                                    color = if (playback.isWaitingForChildRepeat) NoorGold else surah.accent.copy(alpha = 0.16f),
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        text = if (playback.isWaitingForChildRepeat) {
+                                            language.pick("ردّد الآن", "Repeat")
+                                        } else {
+                                            val totalLabel = if (playback.repeatTarget == 0) "∞" else "${playback.repeatTarget}"
+                                            "\u200E${playback.repeatCountDone + 1}/$totalLabel\u200E"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (playback.isWaitingForChildRepeat) Color(0xFF7C2D12) else surah.accent,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -806,7 +1056,7 @@ private fun SurahHifzView(
                         text = ayah.arabicText,
                         style = MaterialTheme.typography.headlineMedium,
                         color = NoorInk,
-                        lineHeight = 42.sp,
+                        lineHeight = 44.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -929,7 +1179,7 @@ private fun HadithLearningCard(
                         },
                         color = when {
                             solved && isRight -> NoorMeadow
-                            isWrong -> Color(0xFFFFE4E6)
+                            isWrong -> Color(0xFFFFF4E5)
                             else -> Color(0xFFF6EFE7)
                         },
                         shape = RoundedCornerShape(14.dp),

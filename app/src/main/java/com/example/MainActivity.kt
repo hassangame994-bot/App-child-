@@ -297,6 +297,10 @@ private fun NoorKidsApp(
                                                 onPlayAyah = viewModel::playQuranAyah,
                                                 onStopQuran = viewModel::stopQuran,
                                                 onSetRepeat = viewModel::setQuranRepeat,
+                                                onSetReciter = viewModel::setQuranReciter,
+                                                onSetListenRepeatMode = viewModel::setQuranListenRepeatMode,
+                                                onSetRepeatFullSurah = viewModel::setQuranRepeatFullSurah,
+                                                onSkipChildRepeat = viewModel::skipQuranChildRepeat,
                                                 onToggleMemorized = viewModel::toggleAyahMemorized,
                                                 onToggleDhikr = viewModel::toggleDhikrCompleted,
                                                 onSpeak = viewModel::speak,
@@ -496,7 +500,15 @@ private fun NoorKidsApp(
                                             onCompleteStation = viewModel::completeDailyStation,
                                             onAdvanceToNextDay = viewModel::advanceToNextDay,
                                             onOpenDayOnMap = viewModel::openDayOnMap,
-                                            onOpenParentGate = { showParentGate = true }
+                                            onOpenParentGate = { showParentGate = true },
+                                            onOpenQuran = {
+                                                viewModel.audioEngine.playPop()
+                                                activeWorldDestination = WorldDestination.QURAN
+                                            },
+                                            onOpenSubject = { subject ->
+                                                viewModel.audioEngine.playPop()
+                                                activeSubject = subject
+                                            }
                                         )
                                         AppTab.WORLD -> ExploreWorldScreen(
                                             language = lang,
